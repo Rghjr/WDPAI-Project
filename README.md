@@ -165,6 +165,56 @@ erDiagram
     }
 ```
 
+## Logowanie i role
+
+Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `GET /logout`):
+- Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, a po poprawnym logowaniu wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`.
+- Parametry ciasteczka sesyjnego ustawiane w `public/index.php`: `httponly: true`, `samesite: Lax`, `lifetime: 0`, `secure` włączane przy HTTPS.
+- Wylogowanie (`/logout`) czyści `$_SESSION`, wygasza ciasteczko sesyjne, wywołuje `session_destroy()` i przekierowuje na `/login`.
+
+Role w systemie:
+- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
+- `TECHNICIAN` — dostęp do tras wymagających zalogowania oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
+
+Konta demonstracyjne (widok `public/views/login.html.php`):
+
+| Rola | E-mail | Hasło |
+|---|---|---|
+| `ADMIN` (Menedżer) | `admin@assetfix.ai` | `Admin123!` |
+| `TECHNICIAN` (Technik) | `technik@assetfix.ai` | `Technik123!` |
+
+## Trasy aplikacji (`public/index.php`)
+
+| Metoda | Ścieżka | Kontroler i akcja | Dostęp |
+|---|---|---|---|
+| `GET` | `/` | `DefaultController::index` | Zalogowany |
+| `GET` | `/tickets` | `TicketController::index` | Publiczny |
+| `GET` | `/tickets/add` | `TicketController::add` | Publiczny |
+| `POST` | `/tickets/add` | `TicketController::store` | Publiczny (trasa w `index.php`) |
+| `GET` | `/tickets/{id}` | `TicketController::show` | Publiczny |
+| `POST` | `/tickets/{id}` | `TicketController::updateStatus` | `ADMIN` lub przypisany `TECHNICIAN` |
+| `GET` | `/assets` | `AssetController::index` | Zalogowany |
+| `GET` | `/assets/add` | `AssetController::add` | `ADMIN` |
+| `POST` | `/assets` | `AssetController::store` | `ADMIN` |
+| `GET` | `/assets/{id}` | `AssetController::show` | Zalogowany |
+| `GET` | `/map` | `DispatchController::map` | Zalogowany |
+| `GET` | `/schedule` | `DispatchController::schedule` | Zalogowany |
+| `GET` | `/maintenance` | `DispatchController::schedule` | Zalogowany |
+| `GET` | `/diagnostics` | `DiagnosticController::index` | Zalogowany |
+| `GET` | `/admin/users` | `UserController::index` | `ADMIN` |
+| `GET` | `/profile` | `UserController::profile` | Zalogowany |
+| `GET` | `/login` | `SecurityController::login` | Publiczny |
+| `POST` | `/login` | `SecurityController::login` | Publiczny |
+| `GET` | `/logout` | `SecurityController::logout` | Publiczny |
+
+## Czego jeszcze nie ma
+
+- **Testy jednostkowe** — brak skonfigurowanych testów (np. PHPUnit).
+- **PHPMailer** — brak integracji wysyłki wiadomości e-mail przez SMTP.
+- **Upload plików** — brak obsługi przesyłania zdjęć/załączników z formularzy.
+- **CRON** — brak cyklicznych skryptów przypomnień i zadań w tle.
+- **Fetch API** — brak asynchronicznej komunikacji JS z backendem (JSON).
+
 ## Zasady developmentu
 
 - Branch dla każdej funkcji.

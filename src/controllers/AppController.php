@@ -17,4 +17,51 @@ abstract class AppController
         extract($variables, EXTR_SKIP);
         require $templatePath;
     }
+
+    protected function isPost(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+    }
+
+    protected function redirect(string $path): never
+    {
+        header('Location: ' . $path, true, 303);
+        exit;
+    }
+
+    protected function csrfToken(): string
+    {
+        if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    protected function isCsrfTokenValid(string $token): bool
+    {
+        return isset($_SESSION['csrf_token'])
+            && is_string($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
+    protected function requireLogin(): void
+    {
+        if (!isset($_SESSION['user_id'])) {
+            $this->redirect('/login');
+        }
+    }
+
+    protected function requireRole(string ...$roles): void
+    {
+        $this->requireLogin();
+
+        $role = $_SESSION['role'] ?? null;
+
+        if (!is_string($role) || !in_array($role, $roles, true)) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            exit;
+        }
+    }
 }

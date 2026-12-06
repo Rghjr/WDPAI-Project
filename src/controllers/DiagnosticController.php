@@ -18,6 +18,8 @@ final class DiagnosticController extends AppController
     // Trasa zwykła: /diagnostics (Centrum Predykcyjnej Analityki i Smart Diagnosis AI)
     public function index(): void
     {
+        $this->requireLogin();
+
         $this->render('diagnostics', [
             'pageTitle' => 'Centrum Analityki Predykcyjnej – Smart Diagnosis AI (Ollama)',
             'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident(),

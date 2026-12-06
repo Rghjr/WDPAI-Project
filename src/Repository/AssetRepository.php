@@ -115,6 +115,55 @@ final class AssetRepository
     /**
      * @return array<int, array<string, mixed>>
      */
+    public function findTechnicians(): array
+    {
+        $stmt = $this->pdo->query(
+            "SELECT u.id, CONCAT(u.first_name, ' ', u.last_name) AS name
+             FROM users u
+             JOIN roles r ON r.id = u.role_id
+             WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE
+             ORDER BY u.first_name ASC, u.last_name ASC"
+        );
+
+        return $stmt->fetchAll();
+    }
+
+    public function categoryExists(int $id): bool
+    {
+        return $this->recordExists('asset_categories', $id);
+    }
+
+    public function clientExists(int $id): bool
+    {
+        return $this->recordExists('clients', $id);
+    }
+
+    public function technicianExists(int $id): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT EXISTS (
+                SELECT 1
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                WHERE u.id = :id AND r.name = 'TECHNICIAN' AND u.is_active = TRUE
+            )"
+        );
+        $stmt->execute(['id' => $id]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function serialNumberExists(string $serialNumber): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT EXISTS (SELECT 1 FROM assets WHERE serial_number = :serial_number)');
+        $stmt->execute(['serial_number' => $serialNumber]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function findUpcomingInspections(int $days = 60): array
     {
         $stmt = $this->pdo->prepare(
@@ -186,14 +235,18 @@ final class AssetRepository
         ?int $productionYear = null,
         ?string $udtNumber = null,
         ?string $locationDetails = null,
+        ?int $assignedTechnicianId = null,
+        ?string $nextInspectionAt = null,
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO assets (
                 client_id, category_id, name, serial_number, status,
-                manufacturer, model, production_year, udt_number, location_details
+                manufacturer, model, production_year, udt_number, location_details,
+                assigned_technician_id, next_inspection_at
             ) VALUES (
                 :client_id, :category_id, :name, :serial_number, :status::asset_status,
-                :manufacturer, :model, :production_year, :udt_number, :location_details
+                :manufacturer, :model, :production_year, :udt_number, :location_details,
+                :assigned_technician_id, :next_inspection_at
             )
             RETURNING id'
         );
@@ -208,8 +261,23 @@ final class AssetRepository
             'production_year' => $productionYear,
             'udt_number' => $udtNumber,
             'location_details' => $locationDetails,
+            'assigned_technician_id' => $assignedTechnicianId,
+            'next_inspection_at' => $nextInspectionAt,
         ]);
 
         return (int) $stmt->fetchColumn();
+    }
+
+    private function recordExists(string $table, int $id): bool
+    {
+        $allowedTables = ['asset_categories', 'clients'];
+        if (!in_array($table, $allowedTables, true)) {
+            throw new \InvalidArgumentException('Unsupported table name.');
+        }
+
+        $stmt = $this->pdo->prepare("SELECT EXISTS (SELECT 1 FROM {$table} WHERE id = :id)");
+        $stmt->execute(['id' => $id]);
+
+        return (bool) $stmt->fetchColumn();
     }
 }
