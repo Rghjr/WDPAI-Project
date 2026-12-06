@@ -25,36 +25,55 @@
             </header>
 
             <form action="/tickets/add" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
+                <?php if (isset($errors['form'])): ?>
+                    <p role="alert" class="form-error"><?= htmlspecialchars($errors['form']) ?></p>
+                <?php endif; ?>
+
                 <div class="form-group">
                     <label for="asset_id">Wybierz urządzenie / maszynę z bazy:</label>
                     <select id="asset_id" name="asset_id" class="form-select" required>
                         <option value="">-- Wybierz maszynę z rejestru EAM --</option>
-                        <option value="1">#1 – Turbina Wiatrowa V90 #04 (Margonin • S/N: TURB-2024-9004)</option>
-                        <option value="2">#2 – Winda Osobowa KONE B3 (Biurowiec Pixel • S/N: ELEV-8832-K3)</option>
-                        <option value="3">#3 – Sprężarka śrubowa Atlas Copco GA 75 (Solaris Bolechowo • S/N: COMP-AC-7599)</option>
-                        <option value="4">#4 – Agregat Chłodniczy Carrier 30XA (Komorniki • S/N: HVAC-CAR-011)</option>
+                        <?php foreach ($assets as $asset): ?>
+                            <option value="<?= $asset->id ?>" <?= ($old['asset_id'] ?? '') === (string) $asset->id ? 'selected' : '' ?>>
+                                #<?= $asset->id ?> – <?= htmlspecialchars($asset->name) ?> (<?= htmlspecialchars($asset->clientName) ?> • S/N: <?= htmlspecialchars($asset->serialNumber) ?>)
+                            </option>
+                        <?php endforeach; ?>
                     </select>
+                    <?php if (isset($errors['asset_id'])): ?>
+                        <span class="form-error" role="alert"><?= htmlspecialchars($errors['asset_id']) ?></span>
+                    <?php endif; ?>
                     <span class="form-hint">Możesz też zeskanować kod QR na maszynie kamerą telefonu.</span>
                 </div>
 
                 <div class="form-group">
                     <label for="priority">Poziom pilności / SLA:</label>
                     <select id="priority" name="priority" class="form-select" required>
-                        <option value="CRITICAL">Krytyczny (Zatrzymanie produkcji • Czas reakcji &lt; 2h)</option>
-                        <option value="HIGH">Wysoki (Ograniczona wydajność • Czas reakcji &lt; 6h)</option>
-                        <option value="NORMAL" selected>Standardowy (Usterka bieżąca • Czas reakcji &lt; 24h)</option>
-                        <option value="LOW">Niski (Planowany przegląd lub drobna regulacja)</option>
+                        <option value="CRITICAL" <?= ($old['priority'] ?? 'MEDIUM') === 'CRITICAL' ? 'selected' : '' ?>>Krytyczny (Zatrzymanie produkcji • Czas reakcji &lt; 2h)</option>
+                        <option value="HIGH" <?= ($old['priority'] ?? 'MEDIUM') === 'HIGH' ? 'selected' : '' ?>>Wysoki (Ograniczona wydajność • Czas reakcji &lt; 6h)</option>
+                        <option value="MEDIUM" <?= ($old['priority'] ?? 'MEDIUM') === 'MEDIUM' ? 'selected' : '' ?>>Standardowy (Usterka bieżąca • Czas reakcji &lt; 24h)</option>
+                        <option value="LOW" <?= ($old['priority'] ?? 'MEDIUM') === 'LOW' ? 'selected' : '' ?>>Niski (Planowany przegląd lub drobna regulacja)</option>
                     </select>
+                    <?php if (isset($errors['priority'])): ?>
+                        <span class="form-error" role="alert"><?= htmlspecialchars($errors['priority']) ?></span>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-group">
                     <label for="title">Tytuł zgłoszenia / krótki opis problemu:</label>
-                    <input type="text" id="title" name="title" class="form-input" placeholder="np. Spadek ciśnienia oleju w przekładni, nietypowe wibracje" required>
+                    <input type="text" id="title" name="title" class="form-input" maxlength="120" value="<?= htmlspecialchars($old['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="np. Spadek ciśnienia oleju w przekładni, nietypowe wibracje" required>
+                    <?php if (isset($errors['title'])): ?>
+                        <span class="form-error" role="alert"><?= htmlspecialchars($errors['title']) ?></span>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-group">
                     <label for="description">Szczegółowy opis objawów (dane dla modelu AI Ollama):</label>
-                    <textarea id="description" name="description" class="form-textarea" rows="5" placeholder="Opisz objawy, kody błędów z falownika/sterownika PLC, odczyty wibracji i temperatury..." required></textarea>
+                    <textarea id="description" name="description" class="form-textarea" rows="5" placeholder="Opisz objawy, kody błędów z falownika/sterownika PLC, odczyty wibracji i temperatury..." required><?= htmlspecialchars($old['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                    <?php if (isset($errors['description'])): ?>
+                        <span class="form-error" role="alert"><?= htmlspecialchars($errors['description']) ?></span>
+                    <?php endif; ?>
                     <span class="form-hint">
                         <i class="fa-solid fa-brain text-ai"></i>
                         Im dokładniejszy opis parametrów, tym trafniejsze sugestie wygeneruje lokalny model Ollama.

@@ -78,6 +78,33 @@ final class TicketController extends AppController
             return;
         }
 
+        // CSRF validation
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
+            http_response_code(403);
+            $this->render('ticket', [
+                'pageTitle' => 'Szczegóły Awarii #' . $id,
+                'ticket' => $ticket,
+                'history' => $this->ticketRepository->findHistoryByTicketId($id),
+                'photos' => $this->ticketRepository->findPhotosByTicketId($id),
+                'statusError' => 'Nieprawidłowy token bezpieczeństwa.',
+                'csrfToken' => $this->csrfToken(),
+            ]);
+            return;
+        }
+
+        // Role-based access control
+        $userRole = $_SESSION['role'] ?? '';
+        $isAdmin = $userRole === 'ADMIN';
+        $isTechnician = $userRole === 'TECHNICIAN';
+        $isAssigned = (int)($ticket->assignedTo ?? 0) === (int)$_SESSION['user_id'];
+
+        if (!$isAdmin && (!$isTechnician || !$isAssigned)) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
         $statusValue = isset($_POST['status']) && is_string($_POST['status'])
             ? strtoupper($_POST['status'])
             : '';
@@ -91,12 +118,28 @@ final class TicketController extends AppController
                 'history' => $this->ticketRepository->findHistoryByTicketId($id),
                 'photos' => $this->ticketRepository->findPhotosByTicketId($id),
                 'statusError' => 'Wybierz poprawny status zgłoszenia.',
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
 
+        // Transition to CLOSED or RESOLVED requires non-empty note
         $note = isset($_POST['notes']) && is_string($_POST['notes']) ? trim($_POST['notes']) : null;
-        $this->ticketRepository->updateStatus($id, $status, null, $note);
+        $isFinalStatus = in_array($status->value, ['CLOSED', 'RESOLVED'], true);
+        if ($isFinalStatus && ($note === null || trim($note) === '')) {
+            http_response_code(422);
+            $this->render('ticket', [
+                'pageTitle' => 'Szczegóły Awarii #' . $id,
+                'ticket' => $ticket,
+                'history' => $this->ticketRepository->findHistoryByTicketId($id),
+                'photos' => $this->ticketRepository->findPhotosByTicketId($id),
+                'statusError' => 'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.',
+                'csrfToken' => $this->csrfToken(),
+            ]);
+            return;
+        }
+
+        $this->ticketRepository->updateStatus($id, $status, $_SESSION['user_id'], $note);
 
         header('Location: /tickets/' . $id, true, 303);
         exit;

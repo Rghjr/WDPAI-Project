@@ -82,6 +82,8 @@ $statusValue = $ticket->status->value;
                 <section class="card-block">
                     <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Aktualizacja statusu przez serwisanta</h2>
                     <form action="/tickets/<?= $ticketId ?>" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
                         <div class="form-group">
                             <label for="status">Zmień bieżący status zlecenia:</label>
                             <select id="status" name="status" class="form-select">
