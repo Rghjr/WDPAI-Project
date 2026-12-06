@@ -189,8 +189,8 @@ Konta demonstracyjne (widok `public/views/login.html.php`):
 |---|---|---|---|
 | `GET` | `/` | `DefaultController::index` | Zalogowany |
 | `GET` | `/tickets` | `TicketController::index` | Publiczny |
-| `GET` | `/tickets/add` | `TicketController::add` | Publiczny |
-| `POST` | `/tickets/add` | `TicketController::store` | Publiczny (trasa w `index.php`) |
+| `GET` | `/tickets/add` | `TicketController::add` | Zalogowany |
+| `POST` | `/tickets/add` | `TicketController::store` | Zalogowany |
 | `GET` | `/tickets/{id}` | `TicketController::show` | Publiczny |
 | `POST` | `/tickets/{id}` | `TicketController::updateStatus` | `ADMIN` lub przypisany `TECHNICIAN` |
 | `GET` | `/assets` | `AssetController::index` | Zalogowany |
