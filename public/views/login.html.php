@@ -25,9 +25,19 @@
             </div>
 
             <form action="/login" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+
+                <?php if (isset($errors) && is_array($errors)): ?>
+                    <ul>
+                        <?php foreach ($errors as $error): ?>
+                            <li><?= htmlspecialchars($error) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
                 <div class="form-group">
                     <label for="email">E-mail służbowy:</label>
-                    <input type="email" id="email" name="email" class="form-input" placeholder="nazwisko@assetfix.ai" required autocomplete="email">
+                    <input type="email" id="email" name="email" class="form-input" placeholder="nazwisko@assetfix.ai" value="<?= htmlspecialchars($email ?? '') ?>" required autocomplete="email">
                 </div>
 
                 <div class="form-group">

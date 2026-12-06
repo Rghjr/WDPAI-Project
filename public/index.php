@@ -6,6 +6,7 @@ use App\Controller\AssetController;
 use App\Controller\DefaultController;
 use App\Controller\DiagnosticController;
 use App\Controller\DispatchController;
+use App\Controller\SecurityController;
 use App\Controller\TicketController;
 use App\Controller\UserController;
 use App\Database;
@@ -15,6 +16,17 @@ use App\Repository\UserRepository;
 use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
 
 $database = Database::getConnection();
 $ticketRepository = new TicketRepository($database);
@@ -40,6 +52,10 @@ $routing->register(
     static fn (): UserController => new UserController($userRepository),
 );
 $routing->register(
+    SecurityController::class,
+    static fn (): SecurityController => new SecurityController($userRepository),
+);
+$routing->register(
     DispatchController::class,
     static fn (): DispatchController => new DispatchController($assetRepository, $userRepository, $ticketRepository),
 );
@@ -54,12 +70,14 @@ $routing->get('/', DefaultController::class, 'index');
 // Moduł Zgłoszeń i Awarie (TicketController)
 $routing->get('/tickets', TicketController::class, 'index');
 $routing->get('/tickets/add', TicketController::class, 'add');
+$routing->post('/tickets/add', TicketController::class, 'store');
 $routing->get('/tickets/{id}', TicketController::class, 'show');
 $routing->post('/tickets/{id}', TicketController::class, 'updateStatus');
 
 // Moduł EAM – Park Maszynowy i Paszport Techniczny (AssetController)
 $routing->get('/assets', AssetController::class, 'index');
 $routing->get('/assets/add', AssetController::class, 'add');
+$routing->post('/assets', AssetController::class, 'store');
 $routing->get('/assets/{id}', AssetController::class, 'show');
 
 // Moduł Centrum Dyspozytorskiego, Mapy GIS i Harmonogramów UR (DispatchController)
@@ -73,7 +91,11 @@ $routing->get('/diagnostics', DiagnosticController::class, 'index');
 // Moduł Użytkowników, Kwalifikacji i Auth (UserController)
 $routing->get('/admin/users', UserController::class, 'index');
 $routing->get('/profile', UserController::class, 'profile');
-$routing->get('/login', UserController::class, 'login');
+
+// Moduł uwierzytelniania i sesji (SecurityController)
+$routing->get('/login', SecurityController::class, 'login');
+$routing->post('/login', SecurityController::class, 'login');
+$routing->get('/logout', SecurityController::class, 'logout');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],

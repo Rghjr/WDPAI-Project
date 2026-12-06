@@ -75,6 +75,65 @@ final class UserRepository
         return $row === false ? null : User::fromRow($row);
     }
 
+    public function findById(int $id): ?User
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT
+                u.id,
+                u.email,
+                u.first_name,
+                u.last_name,
+                u.employee_code,
+                u.phone,
+                u.base_location,
+                u.is_active,
+                u.created_at,
+                r.name AS role_name,
+                fn_open_tickets_for_technician(u.id) AS open_tickets_count,
+                (
+                    SELECT COUNT(*)::int
+                    FROM tickets t
+                    WHERE t.assigned_to = u.id AND t.status IN ('RESOLVED', 'CLOSED')
+                ) AS completed_tickets_count
+             FROM users u
+             JOIN roles r ON r.id = u.role_id
+             WHERE u.id = :id
+             LIMIT 1"
+        );
+        $stmt->execute(['id' => $id]);
+
+        /** @var array<string, mixed>|false $row */
+        $row = $stmt->fetch();
+
+        return $row === false ? null : User::fromRow($row);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findAuthByEmail(string $email): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT
+                u.id,
+                u.email,
+                u.password_hash,
+                u.first_name,
+                u.last_name,
+                r.name AS role_name
+             FROM users u
+             JOIN roles r ON r.id = u.role_id
+             WHERE LOWER(u.email) = LOWER(:email)
+             LIMIT 1'
+        );
+        $stmt->execute(['email' => $email]);
+
+        /** @var array<string, mixed>|false $row */
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
     /**
      * @return array<string, int>
      */

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = parse_url($currentUri, PHP_URL_PATH) ?: '/';
+$userName = $_SESSION['user_name'] ?? '';
+$isLoggedIn = is_string($userName) && $userName !== '';
+$isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
 ?>
 <nav class="site-navigation" aria-label="Nawigacja główna">
     <div class="site-navigation__brand-wrapper">
@@ -53,12 +56,14 @@ $path = parse_url($currentUri, PHP_URL_PATH) ?: '/';
                 <span class="nav-ai-pill">AI</span>
             </a>
         </li>
+        <?php if ($isAdmin): ?>
         <li>
             <a href="/admin/users" class="<?= ($path === '/admin/users' ? 'active' : '') ?>">
                 <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
                 <span>Zespół</span>
             </a>
         </li>
+        <?php endif; ?>
     </ul>
 
     <div class="site-navigation__actions">
@@ -71,10 +76,16 @@ $path = parse_url($currentUri, PHP_URL_PATH) ?: '/';
             <span class="theme-toggle__icon" aria-hidden="true">☾</span>
         </button>
 
-        <a href="/profile" class="user-pill <?= ($path === '/profile' ? 'active' : '') ?>" title="Karta i profil serwisanta (Piotr Kowalski)">
+        <?php if ($isLoggedIn): ?>
+        <a href="/profile" class="user-pill <?= ($path === '/profile' ? 'active' : '') ?>" title="Karta i profil serwisanta">
             <span class="user-pill__avatar"><i class="fa-solid fa-user-gear" aria-hidden="true"></i></span>
-            <span class="user-pill__name">Piotr Kowalski</span>
+            <span class="user-pill__name"><?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?></span>
         </a>
+        <a href="/logout" class="user-pill" title="Wyloguj się">
+            <span class="user-pill__avatar"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span>
+            <span class="user-pill__name">Wyloguj</span>
+        </a>
+        <?php endif; ?>
     </div>
 </nav>
 <script src="/js/theme.js" defer></script>
