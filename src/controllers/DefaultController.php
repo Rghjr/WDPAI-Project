@@ -19,6 +19,8 @@ final class DefaultController extends AppController
 
     public function index(): void
     {
+        $this->requireLogin();
+
         $this->render('home', [
             'pageTitle' => 'Pulpit Operacyjny | AssetFix AI',
             'currentUser' => $this->userRepository->findDefaultTechnician(),

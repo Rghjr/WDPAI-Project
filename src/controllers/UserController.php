@@ -16,6 +16,8 @@ final class UserController extends AppController
     // Trasa zwykła: /admin/users (Panel zarządzania zespołem i uprawnieniami)
     public function index(): void
     {
+        $this->requireRole('ADMIN');
+
         $this->render('users', [
             'pageTitle' => 'Zarządzanie Zespołem i Uprawnieniami',
             'users' => $this->userRepository->findAll(),
@@ -26,19 +28,19 @@ final class UserController extends AppController
     // Trasa zwykła: /profile (Karta profilowa serwisanta i uprawnienia)
     public function profile(): void
     {
-        $user = $this->userRepository->findDefaultTechnician();
+        $this->requireLogin();
+
+        $userId = $_SESSION['user_id'];
+
+        if (!is_int($userId)) {
+            $this->redirect('/login');
+        }
+
+        $user = $this->userRepository->findById($userId);
 
         $this->render('profile', [
             'pageTitle' => 'Karta Serwisanta – ' . ($user !== null ? $user->fullName() : 'Profil'),
             'user' => $user,
-        ]);
-    }
-
-    // Trasa zwykła: /login
-    public function login(): void
-    {
-        $this->render('login', [
-            'pageTitle' => 'Logowanie do systemu AssetFix AI',
         ]);
     }
 }

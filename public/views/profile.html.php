@@ -129,25 +129,7 @@
                     </div>
                 </section>
 
-                <!-- Bezpieczeństwo konta i zmiana hasła -->
-                <section class="card-block">
-                    <h2><i class="fa-solid fa-lock" aria-hidden="true"></i> Bezpieczeństwo i Zmiana Hasła</h2>
-                    <form action="/profile" method="POST" onsubmit="event.preventDefault(); alert('Hasło zostało pomyślnie zaktualizowane (hashowanie bcrypt/argon2id).');">
-                        <div class="form-grid-2">
-                            <div class="form-group">
-                                <label for="current_password">Bieżące hasło:</label>
-                                <input type="password" id="current_password" name="current_password" class="form-input" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="new_password">Nowe hasło (min. 8 znaków):</label>
-                                <input type="password" id="new_password" name="new_password" class="form-input" required minlength="8">
-                            </div>
-                        </div>
-                        <button type="submit" class="btn-primary mt-sm">
-                            <i class="fa-solid fa-key" aria-hidden="true"></i> Zaktualizuj hasło
-                        </button>
-                    </form>
-                </section>
+                <!-- TODO: Dodać bezpieczną zmianę hasła z walidacją po stronie serwera. -->
 
             </div>
 

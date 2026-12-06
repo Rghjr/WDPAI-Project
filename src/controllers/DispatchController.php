@@ -20,6 +20,8 @@ final class DispatchController extends AppController
     // Trasa zwykła: /map (Centrum Dyspozytorskie i Mapa Operacyjna)
     public function map(): void
     {
+        $this->requireLogin();
+
         $this->render('map', [
             'pageTitle' => 'Centrum Dyspozytorskie – Mapa Operacyjna GIS',
             'locations' => $this->assetRepository->findClientLocations(),
@@ -31,6 +33,8 @@ final class DispatchController extends AppController
     // Trasa zwykła: /schedule (Harmonogram i Dyspozycja Techników + Dozór UDT)
     public function schedule(): void
     {
+        $this->requireLogin();
+
         $activeTab = isset($_GET['tab']) && is_string($_GET['tab']) ? $_GET['tab'] : 'dispatch';
 
         $this->render('schedule', [
