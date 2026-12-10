@@ -43,6 +43,20 @@ final class Database
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]);
         } catch (PDOException $exception) {
+            $appEnv = self::env('APP_ENV', $env) ?: 'development';
+
+            if ($appEnv === 'production') {
+                error_log(sprintf(
+                    'Błąd połączenia z bazą danych: %s (host: %s, port: %s, dbname: %s, user: %s)',
+                    $exception->getMessage(),
+                    $host,
+                    $port,
+                    $dbName,
+                    $user
+                ));
+                throw new RuntimeException('Wystąpił błąd podczas łączenia z bazą danych.');
+            }
+
             throw new RuntimeException('Nie udało się połączyć z bazą danych.', 0, $exception);
         }
 
