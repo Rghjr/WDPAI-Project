@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\TicketPriority;
+use App\Model\TicketStatus;
 use App\Repository\AssetRepository;
 use App\Repository\TicketRepository;
-use App\Model\TicketStatus;
 
 final class TicketController extends AppController
 {
@@ -62,10 +63,69 @@ final class TicketController extends AppController
     // Trasa zwykła: /tickets/add
     public function add(): void
     {
-        $this->render('add-ticket', [
-            'pageTitle' => 'Zgłoś Nową Awarię',
-            'assets' => $this->assetRepository->findAll(),
-        ]);
+        $this->requireLogin();
+
+        $this->renderAddTicket();
+    }
+
+    public function store(): void
+    {
+        $this->requireLogin();
+
+        $old = $this->addFormValues();
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
+            http_response_code(403);
+            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+
+            return;
+        }
+
+        $errors = [];
+
+        $assetId = ctype_digit($old['asset_id']) ? (int) $old['asset_id'] : 0;
+        if ($assetId <= 0 || $this->assetRepository->findById($assetId) === null) {
+            $errors['asset_id'] = 'Wybierz poprawną maszynę z bazy.';
+        }
+
+        $priority = TicketPriority::tryFrom(strtoupper($old['priority']));
+        if ($priority === null) {
+            $errors['priority'] = 'Wybierz poprawny poziom pilności.';
+        }
+
+        $title = trim($old['title']);
+        $titleLength = preg_match_all('/./u', $title);
+        if ($titleLength === false || $titleLength === 0 || $titleLength > 120) {
+            $errors['title'] = 'Tytuł zgłoszenia jest wymagany i może mieć maksymalnie 120 znaków.';
+        }
+
+        $description = trim($old['description']);
+        if ($description === '') {
+            $errors['description'] = 'Opis objawów jest wymagany.';
+        }
+
+        if ($errors !== [] || $priority === null) {
+            http_response_code(422);
+            $this->renderAddTicket($errors, $old);
+
+            return;
+        }
+
+        $reportedBy = $_SESSION['user_id'] ?? null;
+        if (!is_int($reportedBy)) {
+            $this->redirect('/login');
+        }
+
+        $ticketId = $this->ticketRepository->create(
+            $assetId,
+            $reportedBy,
+            null,
+            $title,
+            $description,
+            $priority,
+        );
+
+        $this->redirect('/tickets/' . $ticketId);
     }
 
     public function updateStatus(int $id): void
@@ -143,5 +203,30 @@ final class TicketController extends AppController
 
         header('Location: /tickets/' . $id, true, 303);
         exit;
+    }
+
+    /** @param array<string, string> $errors @param array<string, string> $old */
+    private function renderAddTicket(array $errors = [], array $old = []): void
+    {
+        $this->render('add-ticket', [
+            'pageTitle' => 'Zgłoś Nową Awarię',
+            'assets' => $this->assetRepository->findAll(),
+            'csrfToken' => $this->csrfToken(),
+            'errors' => $errors,
+            'old' => $old,
+        ]);
+    }
+
+    /** @return array<string, string> */
+    private function addFormValues(): array
+    {
+        $fields = ['asset_id', 'priority', 'title', 'description'];
+        $values = [];
+        foreach ($fields as $field) {
+            $value = $_POST[$field] ?? '';
+            $values[$field] = is_string($value) ? $value : '';
+        }
+
+        return $values;
     }
 }
