@@ -1,6 +1,8 @@
 -- AssetFix AI — PostgreSQL 16 Database Schema
 -- Kryteria: 10 (PostgreSQL), 11 (Złożoność bazy), 23 (Role), 26 (Referencje / ON DELETE)
 
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- ============================================================================
 -- 1. TYPY WYLICZENIOWE (ENUM)
 -- ============================================================================
