@@ -22,7 +22,7 @@ INSERT INTO users (
     (
         (SELECT id FROM roles WHERE name = 'ADMIN'),
         'admin@assetfix.ai',
-        '$2y$10$hMN..IBAr0VoYT/mLMWjzOzysqlg8RoEp3oDGOa.wMtjR01rA0qlS',
+        crypt('AssetFix2026!', gen_salt('bf', 10)),
         'Janina',
         'Wiśniewska',
         'MGR-001',
