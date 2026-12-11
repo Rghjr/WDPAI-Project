@@ -6,13 +6,13 @@ namespace App\Controller;
 
 use App\Repository\AssetRepository;
 use App\Repository\TicketRepository;
-use App\Repository\UserRepository;
+use App\Repository\UserRepositoryInterface;
 
 final class DispatchController extends AppController
 {
     public function __construct(
         private AssetRepository $assetRepository,
-        private UserRepository $userRepository,
+        private UserRepositoryInterface $userRepository,
         private TicketRepository $ticketRepository,
     ) {
     }
