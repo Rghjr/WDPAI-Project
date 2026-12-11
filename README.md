@@ -189,7 +189,7 @@ Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFi
 | `TECHNICIAN` | Karolina Mazur | `karolina.mazur@assetfix.ai` | `AssetFix2026!` |
 | `TECHNICIAN` | Dawid Lewandowski | `dawid.lewandowski@assetfix.ai` | `AssetFix2026!` |
 
-> Konto `dawid.lewandowski@assetfix.ai` ma w seedzie `is_active = FALSE`; obecna wersja logowania nie sprawdza tego pola. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
+> Konto `dawid.lewandowski@assetfix.ai` ma w seedzie `is_active = FALSE`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
 
 ## Trasy aplikacji (`public/index.php`)
 
