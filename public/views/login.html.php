@@ -61,6 +61,7 @@
             </form>
 
             <!-- Konta demonstracyjne dla oceniającego (Kryterium 20 i 23) -->
+            <?php if ($showDemoAccounts): ?>
             <?php
             $demoAccounts = [
                 ['role' => 'ADMIN', 'name' => 'Janina Wiśniewska', 'email' => 'admin@assetfix.ai', 'badge' => 'badge-blue'],
@@ -93,6 +94,7 @@
                     <?php endforeach; ?>
                 </div>
             </div>
+            <?php endif; ?>
 
         </div>
     </main>

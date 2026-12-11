@@ -82,6 +82,7 @@ final class SecurityController extends AppController
             'pageTitle' => 'Logowanie do systemu AssetFix AI',
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
+            'showDemoAccounts' => $this->appEnvironment() !== 'production',
         ]);
     }
 }
