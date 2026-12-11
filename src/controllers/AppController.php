@@ -87,4 +87,15 @@ abstract class AppController
 
         return true;
     }
+
+    protected function readFormFields(array $fields): array
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            $value = $_POST[$field] ?? '';
+            $values[$field] = is_string($value) ? $value : '';
+        }
+
+        return $values;
+    }
 }
