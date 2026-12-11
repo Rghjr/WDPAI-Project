@@ -61,26 +61,36 @@
             </form>
 
             <!-- Konta demonstracyjne dla oceniającego (Kryterium 20 i 23) -->
+            <?php
+            $demoAccounts = [
+                ['role' => 'ADMIN', 'name' => 'Janina Wiśniewska', 'email' => 'admin@assetfix.ai', 'badge' => 'badge-blue'],
+                ['role' => 'ADMIN', 'name' => 'Tomasz Kaczmarek', 'email' => 'tomasz.kaczmarek@assetfix.ai', 'badge' => 'badge-blue'],
+                ['role' => 'TECHNICIAN', 'name' => 'Piotr Kowalski', 'email' => 'piotr.kowalski@assetfix.ai', 'badge' => 'badge-green'],
+                ['role' => 'TECHNICIAN', 'name' => 'Marek Nowak', 'email' => 'marek.nowak@assetfix.ai', 'badge' => 'badge-green'],
+                ['role' => 'TECHNICIAN', 'name' => 'Anna Zielińska', 'email' => 'anna.zielinska@assetfix.ai', 'badge' => 'badge-green'],
+                ['role' => 'TECHNICIAN', 'name' => 'Łukasz Wójcik', 'email' => 'lukasz.wojcik@assetfix.ai', 'badge' => 'badge-green'],
+                ['role' => 'TECHNICIAN', 'name' => 'Karolina Mazur', 'email' => 'karolina.mazur@assetfix.ai', 'badge' => 'badge-green'],
+                ['role' => 'TECHNICIAN', 'name' => 'Dawid Lewandowski', 'email' => 'dawid.lewandowski@assetfix.ai', 'badge' => 'badge-green'],
+            ];
+            $demoPassword = 'AssetFix2026!';
+            ?>
             <div class="demo-credentials">
                 <div class="demo-title">
                     <i class="fa-solid fa-key" aria-hidden="true"></i> Szybkie logowanie demo:
                 </div>
+                <p class="text-muted text-xs mb-sm text-center">
+                    Wspólne hasło: <strong><?= htmlspecialchars($demoPassword, ENT_QUOTES, 'UTF-8') ?></strong>
+                </p>
                 <div class="demo-badges">
-                    <div class="demo-account-pill" onclick="document.getElementById('email').value='admin@assetfix.ai'; document.getElementById('password').value='Admin123!';">
-                        <div>
-                            <strong>Menedżer (ADMIN)</strong>
-                            <div class="text-muted text-xs">admin@assetfix.ai • pełne uprawnienia</div>
+                    <?php foreach ($demoAccounts as $account): ?>
+                        <div class="demo-account-pill" onclick="document.getElementById('email').value='<?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?>'; document.getElementById('password').value='<?= htmlspecialchars($demoPassword, ENT_QUOTES, 'UTF-8') ?>';">
+                            <div>
+                                <strong><?= htmlspecialchars($account['name'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($account['role'], ENT_QUOTES, 'UTF-8') ?>)</strong>
+                                <div class="text-muted text-xs"><?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?></div>
+                            </div>
+                            <span class="<?= htmlspecialchars($account['badge'], ENT_QUOTES, 'UTF-8') ?> text-xs">Wstaw</span>
                         </div>
-                        <span class="badge-blue text-xs">Wstaw</span>
-                    </div>
-
-                    <div class="demo-account-pill" onclick="document.getElementById('email').value='technik@assetfix.ai'; document.getElementById('password').value='Technik123!';">
-                        <div>
-                            <strong>Technik (TECHNICIAN)</strong>
-                            <div class="text-muted text-xs">technik@assetfix.ai • zlecenia i diagnoza</div>
-                        </div>
-                        <span class="badge-green text-xs">Wstaw</span>
-                    </div>
+                    <?php endforeach; ?>
                 </div>
             </div>
 
