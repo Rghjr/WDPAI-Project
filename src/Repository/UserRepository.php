@@ -6,10 +6,31 @@ namespace App\Repository;
 
 use App\Database;
 use App\Model\User;
+use App\Model\UserCredentials;
 use PDO;
 
-final class UserRepository
+final class UserRepository implements UserRepositoryInterface
 {
+    private const USER_SELECT = "SELECT
+                u.id,
+                u.email,
+                u.first_name,
+                u.last_name,
+                u.employee_code,
+                u.phone,
+                u.base_location,
+                u.is_active,
+                u.created_at,
+                r.name AS role_name,
+                fn_open_tickets_for_technician(u.id) AS open_tickets_count,
+                (
+                    SELECT COUNT(*)::int
+                    FROM tickets t
+                    WHERE t.assigned_to = u.id AND t.status IN ('RESOLVED', 'CLOSED')
+                ) AS completed_tickets_count
+             FROM users u
+             JOIN roles r ON r.id = u.role_id";
+
     private PDO $pdo;
 
     public function __construct(?PDO $pdo = null)
@@ -22,54 +43,20 @@ final class UserRepository
      */
     public function findAll(): array
     {
-        $stmt = $this->pdo->query(
-            "SELECT
-                u.id,
-                u.email,
-                u.first_name,
-                u.last_name,
-                u.employee_code,
-                u.phone,
-                u.base_location,
-                u.is_active,
-                u.created_at,
-                r.name AS role_name,
-                fn_open_tickets_for_technician(u.id) AS open_tickets_count,
-                0 AS completed_tickets_count
-             FROM users u
-             JOIN roles r ON r.id = u.role_id
-             ORDER BY r.name ASC, u.last_name ASC"
+        $stmt = $this->pdo->prepare(
+            self::USER_SELECT . ' ORDER BY r.name ASC, u.last_name ASC'
         );
+        $stmt->execute();
 
         return array_map(User::fromRow(...), $stmt->fetchAll());
     }
 
     public function findDefaultTechnician(): ?User
     {
-        $stmt = $this->pdo->query(
-            "SELECT
-                u.id,
-                u.email,
-                u.first_name,
-                u.last_name,
-                u.employee_code,
-                u.phone,
-                u.base_location,
-                u.is_active,
-                u.created_at,
-                r.name AS role_name,
-                fn_open_tickets_for_technician(u.id) AS open_tickets_count,
-                (
-                    SELECT COUNT(*)::int
-                    FROM tickets t
-                    WHERE t.assigned_to = u.id AND t.status IN ('RESOLVED', 'CLOSED')
-                ) AS completed_tickets_count
-             FROM users u
-             JOIN roles r ON r.id = u.role_id
-             WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE
-             ORDER BY u.id ASC
-             LIMIT 1"
+        $stmt = $this->pdo->prepare(
+            self::USER_SELECT . " WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE ORDER BY u.id ASC LIMIT 1"
         );
+        $stmt->execute();
         $row = $stmt->fetch();
 
         return $row === false ? null : User::fromRow($row);
@@ -78,27 +65,7 @@ final class UserRepository
     public function findById(int $id): ?User
     {
         $stmt = $this->pdo->prepare(
-            "SELECT
-                u.id,
-                u.email,
-                u.first_name,
-                u.last_name,
-                u.employee_code,
-                u.phone,
-                u.base_location,
-                u.is_active,
-                u.created_at,
-                r.name AS role_name,
-                fn_open_tickets_for_technician(u.id) AS open_tickets_count,
-                (
-                    SELECT COUNT(*)::int
-                    FROM tickets t
-                    WHERE t.assigned_to = u.id AND t.status IN ('RESOLVED', 'CLOSED')
-                ) AS completed_tickets_count
-             FROM users u
-             JOIN roles r ON r.id = u.role_id
-             WHERE u.id = :id
-             LIMIT 1"
+            self::USER_SELECT . ' WHERE u.id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
 
@@ -108,18 +75,40 @@ final class UserRepository
         return $row === false ? null : User::fromRow($row);
     }
 
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function findAuthByEmail(string $email): ?array
+    public function findByEmail(string $email): ?User
+    {
+        $stmt = $this->pdo->prepare(
+            self::USER_SELECT . ' WHERE LOWER(u.email) = LOWER(:email) LIMIT 1'
+        );
+        $stmt->execute(['email' => $email]);
+
+        /** @var array<string, mixed>|false $row */
+        $row = $stmt->fetch();
+
+        return $row === false ? null : User::fromRow($row);
+    }
+
+    public function existsByEmail(string $email): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT EXISTS (
+                SELECT 1
+                FROM users u
+                WHERE LOWER(u.email) = LOWER(:email)
+             )'
+        );
+        $stmt->execute(['email' => $email]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function findCredentialsByEmail(string $email): ?UserCredentials
     {
         $stmt = $this->pdo->prepare(
             'SELECT
                 u.id,
-                u.email,
                 u.password_hash,
-                u.first_name,
-                u.last_name,
+                u.is_active,
                 r.name AS role_name
              FROM users u
              JOIN roles r ON r.id = u.role_id
@@ -131,7 +120,64 @@ final class UserRepository
         /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
-        return $row === false ? null : $row;
+        return $row === false ? null : UserCredentials::fromRow($row);
+    }
+
+    public function create(
+        int $roleId,
+        string $email,
+        string $passwordHash,
+        string $firstName,
+        string $lastName,
+        ?string $employeeCode = null,
+        ?string $phone = null,
+        ?string $baseLocation = null,
+        bool $isActive = true,
+    ): int {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO users (
+                role_id,
+                email,
+                password_hash,
+                first_name,
+                last_name,
+                employee_code,
+                phone,
+                base_location,
+                is_active
+             ) VALUES (
+                :role_id,
+                :email,
+                :password_hash,
+                :first_name,
+                :last_name,
+                :employee_code,
+                :phone,
+                :base_location,
+                :is_active
+             ) RETURNING id'
+        );
+
+        $stmt->bindValue(':role_id', $roleId, PDO::PARAM_INT);
+        $stmt->bindValue(':email', $email);
+        $stmt->bindValue(':password_hash', $passwordHash);
+        $stmt->bindValue(':first_name', $firstName);
+        $stmt->bindValue(':last_name', $lastName);
+        $stmt->bindValue(
+            ':employee_code',
+            $employeeCode,
+            $employeeCode === null ? PDO::PARAM_NULL : PDO::PARAM_STR
+        );
+        $stmt->bindValue(':phone', $phone, $phone === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $stmt->bindValue(
+            ':base_location',
+            $baseLocation,
+            $baseLocation === null ? PDO::PARAM_NULL : PDO::PARAM_STR
+        );
+        $stmt->bindValue(':is_active', $isActive ? 'true' : 'false');
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
     }
 
     /**
@@ -139,7 +185,7 @@ final class UserRepository
      */
     public function getStats(): array
     {
-        $stmt = $this->pdo->query(
+        $stmt = $this->pdo->prepare(
             "SELECT
                 COUNT(*)::int AS total,
                 COUNT(*) FILTER (WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE)::int AS active_technicians,
@@ -147,6 +193,7 @@ final class UserRepository
              FROM users u
              JOIN roles r ON r.id = u.role_id"
         );
+        $stmt->execute();
 
         /** @var array<string, int> $row */
         $row = $stmt->fetch() ?: [];
