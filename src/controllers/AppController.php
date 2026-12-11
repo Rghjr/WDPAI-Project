@@ -75,4 +75,16 @@ abstract class AppController
             exit;
         }
     }
+
+    protected function validateCsrfOrFail(string $token, callable $onCsrfFail): bool
+    {
+        if (!is_string($token) || !$this->isCsrfTokenValid($token)) {
+            http_response_code(403);
+            $onCsrfFail();
+
+            return false;
+        }
+
+        return true;
+    }
 }

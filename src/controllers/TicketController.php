@@ -74,9 +74,9 @@ final class TicketController extends AppController
 
         $old = $this->addFormValues();
         $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            http_response_code(403);
-            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
+            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old)) {
 
             return;
         }
@@ -140,8 +140,8 @@ final class TicketController extends AppController
 
         // CSRF validation
         $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            http_response_code(403);
+
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
             $this->render('ticket', [
                 'pageTitle' => 'Szczegóły Awarii #' . $id,
                 'ticket' => $ticket,
@@ -150,6 +150,8 @@ final class TicketController extends AppController
                 'statusError' => 'Nieprawidłowy token bezpieczeństwa.',
                 'csrfToken' => $this->csrfToken(),
             ]);
+        }) {
+
             return;
         }
 
