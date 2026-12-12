@@ -95,7 +95,7 @@ $routing->get('/profile', UserController::class, 'profile');
 // Moduł uwierzytelniania i sesji (SecurityController)
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'login');
-$routing->get('/logout', SecurityController::class, 'logout');
+$routing->post('/logout', SecurityController::class, 'logout');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],
