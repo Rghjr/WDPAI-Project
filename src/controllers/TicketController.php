@@ -20,6 +20,8 @@ final class TicketController extends AppController
     // Trasa zwykła: /tickets
     public function index(): void
     {
+        $this->requireLogin();
+
         $status = isset($_GET['status']) && is_string($_GET['status']) ? strtoupper($_GET['status']) : null;
         $priority = isset($_GET['priority']) && is_string($_GET['priority']) ? strtoupper($_GET['priority']) : null;
         $filter = isset($_GET['filter']) && is_string($_GET['filter']) ? strtolower($_GET['filter']) : null;
@@ -38,6 +40,8 @@ final class TicketController extends AppController
     // Trasa z parametrem: /tickets/{id}
     public function show(int $id): void
     {
+        $this->requireLogin();
+
         if ($id <= 0) {
             http_response_code(400);
             $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
@@ -57,6 +61,7 @@ final class TicketController extends AppController
             'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
+            'csrfToken' => $this->csrfToken(),
         ]);
     }
 
@@ -130,6 +135,8 @@ final class TicketController extends AppController
 
     public function updateStatus(int $id): void
     {
+        $this->requireLogin();
+
         $ticket = $this->ticketRepository->findById($id);
 
         if ($ticket === null) {
@@ -141,9 +148,9 @@ final class TicketController extends AppController
         // CSRF validation
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () {
+        if (!$this->validateCsrfOrFail($csrfToken, function () use ($id): void {
             $this->render('ticket', $this->buildTicketViewContext($id, 'Nieprawidłowy token bezpieczeństwa.'));
-        }) {
+        })) {
 
             return;
         }
@@ -190,7 +197,7 @@ final class TicketController extends AppController
     {
         return [
             'pageTitle' => 'Szczegóły Awarii #' . $id,
-            'ticket' => $ticket,
+            'ticket' => $this->ticketRepository->findById($id),
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,

@@ -77,14 +77,22 @@ $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
         </button>
 
         <?php if ($isLoggedIn): ?>
+        <?php
+        if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        ?>
         <a href="/profile" class="user-pill <?= ($path === '/profile' ? 'active' : '') ?>" title="Karta i profil serwisanta">
             <span class="user-pill__avatar"><i class="fa-solid fa-user-gear" aria-hidden="true"></i></span>
             <span class="user-pill__name"><?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?></span>
         </a>
-        <a href="/logout" class="user-pill" title="Wyloguj się">
-            <span class="user-pill__avatar"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span>
-            <span class="user-pill__name">Wyloguj</span>
-        </a>
+        <form method="post" action="/logout" style="display:inline;margin:0;">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+            <button type="submit" class="user-pill" title="Wyloguj się" style="border:0;cursor:pointer;font:inherit;">
+                <span class="user-pill__avatar"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span>
+                <span class="user-pill__name">Wyloguj</span>
+            </button>
+        </form>
         <?php endif; ?>
     </div>
 </nav>
