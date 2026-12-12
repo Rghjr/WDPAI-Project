@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Repository\LoginAttemptRepositoryInterface;
+
+final class LoginThrottle
+{
+    private const WINDOW_MINUTES = 15;
+
+    private LoginAttemptRepositoryInterface $repo;
+
+    public function __construct(LoginAttemptRepositoryInterface $repo)
+    {
+        $this->repo = $repo;
+    }
+
+    /**
+     * Records a login attempt or returns rate-limit details when blocked.
+     *
+     * @return array{blocked: true, error: string, retry_after: int}|null
+     */
+    public function checkAndRecordAttempt(string $email, string $ip, bool $success): ?array
+    {
+        $email = strtolower(trim($email));
+
+        if ($success) {
+            $this->repo->recordAttempt($email, $ip, true);
+
+            return null;
+        }
+
+        if ($this->repo->isBlocked($email, $ip)) {
+            return [
+                'blocked' => true,
+                'error' => 'Too many failed login attempts. Please try again later.',
+                'retry_after' => self::WINDOW_MINUTES * 60,
+            ];
+        }
+
+        $this->repo->recordAttempt($email, $ip, false);
+
+        return null;
+    }
+}

@@ -145,6 +145,14 @@ CREATE TABLE reminder_logs (
     CONSTRAINT reminder_logs_unique_asset_date UNIQUE (asset_id, reminder_for_date)
 );
 
+CREATE TABLE login_attempts (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email VARCHAR(150) NOT NULL,
+    ip VARCHAR(45) NOT NULL,
+    attempted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    success BOOLEAN NOT NULL DEFAULT FALSE
+);
+
 -- ============================================================================
 -- 6. INDEKSY WYDAJNOŚCIOWE
 -- ============================================================================
@@ -165,3 +173,4 @@ CREATE INDEX idx_tickets_created_at ON tickets (created_at DESC);
 
 CREATE INDEX idx_ticket_history_ticket_id ON ticket_history (ticket_id, created_at DESC);
 CREATE INDEX idx_ticket_photos_ticket_id ON ticket_photos (ticket_id);
+CREATE INDEX idx_login_attempts_lookup ON login_attempts (email, ip, success, attempted_at DESC);
