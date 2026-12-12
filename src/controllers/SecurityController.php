@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Repository\UserRepository;
+use App\Repository\UserRepositoryInterface;
 
 final class SecurityController extends AppController
 {
     public function __construct(
-        private UserRepository $userRepository,
+        private UserRepositoryInterface $userRepository,
     ) {
     }
 
@@ -32,25 +32,32 @@ final class SecurityController extends AppController
 
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
-        $user = is_string($email) && is_string($password)
-            ? $this->userRepository->findAuthByEmail($email)
+        $credentials = is_string($email) && is_string($password)
+            ? $this->userRepository->findCredentialsByEmail($email)
             : null;
 
         if (
-            $user === null
-            || !isset($user['password_hash'], $user['id'], $user['first_name'], $user['role_name'])
-            || !is_string($user['password_hash'])
-            || !password_verify($password, $user['password_hash'])
+            $credentials === null
+            || !password_verify($password, $credentials->passwordHash)
+            || !$credentials->isActive
         ) {
             $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
 
             return;
         }
 
+        $user = $this->userRepository->findById($credentials->id);
+
+        if ($user === null) {
+            $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
+
+            return;
+        }
+
         session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id'];
-        $_SESSION['user_name'] = (string) $user['first_name'];
-        $_SESSION['role'] = (string) $user['role_name'];
+        $_SESSION['user_id'] = $user->id;
+        $_SESSION['user_name'] = $user->firstName;
+        $_SESSION['role'] = $user->roleName;
 
         $this->redirect('/');
     }
