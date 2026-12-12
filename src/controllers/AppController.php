@@ -45,6 +45,17 @@ abstract class AppController
             && hash_equals($_SESSION['csrf_token'], $token);
     }
 
+    protected function appEnvironment(): string
+    {
+        $value = getenv('APP_ENV');
+
+        if (!is_string($value) || $value === '') {
+            $value = $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? 'development';
+        }
+
+        return is_string($value) ? $value : 'development';
+    }
+
     protected function requireLogin(): void
     {
         if (!isset($_SESSION['user_id'])) {

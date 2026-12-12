@@ -176,12 +176,20 @@ Role w systemie:
 - `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
 - `TECHNICIAN` — dostęp do tras wymagających zalogowania oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
 
-Konta demonstracyjne (widok `public/views/login.html.php`):
+Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
 
-| Rola | E-mail | Hasło |
-|---|---|---|
-| `ADMIN` (Menedżer) | `admin@assetfix.ai` | `Admin123!` |
-| `TECHNICIAN` (Technik) | `technik@assetfix.ai` | `Technik123!` |
+| Rola | Imię i nazwisko | E-mail | Hasło |
+|---|---|---|---|
+| `ADMIN` | Janina Wiśniewska | `admin@assetfix.ai` | `AssetFix2026!` |
+| `ADMIN` | Tomasz Kaczmarek | `tomasz.kaczmarek@assetfix.ai` | `AssetFix2026!` |
+| `TECHNICIAN` | Piotr Kowalski | `piotr.kowalski@assetfix.ai` | `AssetFix2026!` |
+| `TECHNICIAN` | Marek Nowak | `marek.nowak@assetfix.ai` | `AssetFix2026!` |
+| `TECHNICIAN` | Anna Zielińska | `anna.zielinska@assetfix.ai` | `AssetFix2026!` |
+| `TECHNICIAN` | Łukasz Wójcik | `lukasz.wojcik@assetfix.ai` | `AssetFix2026!` |
+| `TECHNICIAN` | Karolina Mazur | `karolina.mazur@assetfix.ai` | `AssetFix2026!` |
+| `TECHNICIAN` | Dawid Lewandowski | `dawid.lewandowski@assetfix.ai` | `AssetFix2026!` |
+
+> Konto `dawid.lewandowski@assetfix.ai` ma w seedzie `is_active = FALSE`; obecna wersja logowania nie sprawdza tego pola. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
 
 ## Uwierzytelnianie i sesje
 
