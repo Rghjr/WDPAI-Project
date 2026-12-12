@@ -70,11 +70,11 @@ final class AssetController extends AppController
     {
         $this->requireRole('ADMIN');
 
-        $old = $this->formValues();
+        $old = $this->readFormFields(['client_id', 'category_id', 'assigned_technician_id', 'name', 'serial_number', 'status', 'manufacturer', 'model', 'production_year', 'udt_number', 'location_details', 'next_inspection_at']);
         $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            http_response_code(403);
-            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
+            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old)) {
 
             return;
         }
@@ -141,19 +141,6 @@ final class AssetController extends AppController
             'errors' => $errors,
             'old' => $old,
         ]);
-    }
-
-    /** @return array<string, string> */
-    private function formValues(): array
-    {
-        $fields = ['client_id', 'category_id', 'assigned_technician_id', 'name', 'serial_number', 'status', 'manufacturer', 'model', 'production_year', 'udt_number', 'location_details', 'next_inspection_at'];
-        $values = [];
-        foreach ($fields as $field) {
-            $value = $_POST[$field] ?? '';
-            $values[$field] = is_string($value) ? $value : '';
-        }
-
-        return $values;
     }
 
     /** @param array<string, string> $errors */

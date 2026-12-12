@@ -72,11 +72,11 @@ final class TicketController extends AppController
     {
         $this->requireLogin();
 
-        $old = $this->addFormValues();
+        $old = $this->readFormFields(['asset_id', 'priority', 'title', 'description']);
         $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            http_response_code(403);
-            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
+            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old)) {
 
             return;
         }
@@ -140,16 +140,11 @@ final class TicketController extends AppController
 
         // CSRF validation
         $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            http_response_code(403);
-            $this->render('ticket', [
-                'pageTitle' => 'Szczegóły Awarii #' . $id,
-                'ticket' => $ticket,
-                'history' => $this->ticketRepository->findHistoryByTicketId($id),
-                'photos' => $this->ticketRepository->findPhotosByTicketId($id),
-                'statusError' => 'Nieprawidłowy token bezpieczeństwa.',
-                'csrfToken' => $this->csrfToken(),
-            ]);
+
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
+            $this->render('ticket', $this->buildTicketViewContext($id, 'Nieprawidłowy token bezpieczeństwa.'));
+        }) {
+
             return;
         }
 
@@ -172,14 +167,7 @@ final class TicketController extends AppController
 
         if ($status === null) {
             http_response_code(422);
-            $this->render('ticket', [
-                'pageTitle' => 'Szczegóły Awarii #' . $id,
-                'ticket' => $ticket,
-                'history' => $this->ticketRepository->findHistoryByTicketId($id),
-                'photos' => $this->ticketRepository->findPhotosByTicketId($id),
-                'statusError' => 'Wybierz poprawny status zgłoszenia.',
-                'csrfToken' => $this->csrfToken(),
-            ]);
+            $this->render('ticket', $this->buildTicketViewContext($id, 'Wybierz poprawny status zgłoszenia.'));
             return;
         }
 
@@ -188,14 +176,7 @@ final class TicketController extends AppController
         $isFinalStatus = in_array($status->value, ['CLOSED', 'RESOLVED'], true);
         if ($isFinalStatus && ($note === null || trim($note) === '')) {
             http_response_code(422);
-            $this->render('ticket', [
-                'pageTitle' => 'Szczegóły Awarii #' . $id,
-                'ticket' => $ticket,
-                'history' => $this->ticketRepository->findHistoryByTicketId($id),
-                'photos' => $this->ticketRepository->findPhotosByTicketId($id),
-                'statusError' => 'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.',
-                'csrfToken' => $this->csrfToken(),
-            ]);
+            $this->render('ticket', $this->buildTicketViewContext($id, 'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.'));
             return;
         }
 
@@ -203,6 +184,18 @@ final class TicketController extends AppController
 
         header('Location: /tickets/' . $id, true, 303);
         exit;
+    }
+
+    private function buildTicketViewContext(int $id, string $statusError): array
+    {
+        return [
+            'pageTitle' => 'Szczegóły Awarii #' . $id,
+            'ticket' => $ticket,
+            'history' => $this->ticketRepository->findHistoryByTicketId($id),
+            'photos' => $this->ticketRepository->findPhotosByTicketId($id),
+            'statusError' => $statusError,
+            'csrfToken' => $this->csrfToken(),
+        ];
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */
@@ -217,16 +210,4 @@ final class TicketController extends AppController
         ]);
     }
 
-    /** @return array<string, string> */
-    private function addFormValues(): array
-    {
-        $fields = ['asset_id', 'priority', 'title', 'description'];
-        $values = [];
-        foreach ($fields as $field) {
-            $value = $_POST[$field] ?? '';
-            $values[$field] = is_string($value) ? $value : '';
-        }
-
-        return $values;
-    }
 }

@@ -23,9 +23,9 @@ final class SecurityController extends AppController
 
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            http_response_code(403);
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
             $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
+        })) {
 
             return;
         }
