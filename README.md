@@ -183,6 +183,143 @@ Konta demonstracyjne (widok `public/views/login.html.php`):
 | `ADMIN` (Menedżer) | `admin@assetfix.ai` | `Admin123!` |
 | `TECHNICIAN` (Technik) | `technik@assetfix.ai` | `Technik123!` |
 
+## Uwierzytelnianie i sesje
+
+### Przepływ uwierzytelniania (Mermaid diagram)
+
+```mermaid
+flowchart TD
+    subgraph Request
+        A[Browser] -->|POST /login| B[public/index.php]
+        B --> C[Routing]
+        C --> D[SecurityController::login()]
+    end
+    subgraph Auth
+        D --> E[Walidacja CSRF]
+        E -->|fail| F[Błąd 403]
+        E -->|ok| G[Walidacja danych: required, email, minLength]
+        G -->|fail| H[Błędy walidacji widoku]
+        G -->|ok| I[Znajdź użytkownika po e-mailu UserRepository::findAuthByEmail()]
+        I -->|nieznany| J[Ten sam komunikat błędu: „E-mail lub hasło są błędne.”]
+        I -->|znany| K[password_verify($hasło, $hash)]
+        K -->|złe| J
+        K -->|prawdziwe| L[session_regenerate_id(true)]
+        L --> M[Zapisz sesję: user_id, user_name, role]
+        M --> N[Ustaw ciasteczko sesyjne]
+        N --> O[redirect 303 na /login?logged=1]
+    end
+    style D fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style E fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style G fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style I fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style J fill:#ffebee,stroke:#c62828,stroke-width:2px
+    style K fill:#ffebee,stroke:#c62828,stroke-width:2px
+    style L fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style M fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style N fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style O fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+```
+
+### Różnica między uwierzytelnianiem a autoryzacją
+
+**Uwierzytelnianie (authentication)** to potwierdzenie tożsamości użytkownika – odpowiedź na pytanie „Kto ty jesteś?”. W kodzie realizowane jest przez:
+
+- `SecurityController::login()` – weryfikacja CSRF i hasła przez `password_verify()`
+- `UserRepository::findAuthByEmail()` – pobieranie hasha hasła z bazy po e-mailu
+- `password_verify($password, $passwordHash)` – porównanie hasła z bazą
+
+Przykład z kodu (`SecurityController.php:70-76`):
+```php
+$password = $_POST['password'] ?? '';
+$validationErrors = $this->validationService->validate(
+    ['email' => $email, 'password' => $password],
+    ['email' => ['required', 'email'], 'password' => ['required', 'minLength:8']],
+);
+```
+Jeśli walidacja przejdzie,.controller sprawdza czy użytkownik istnieje (`findCredentialsByEmail`) i czy hasło się zgadza (implizite przez `password_verify` w dalszej części akcji).
+
+**Autoryzacja (authorization)** to przydzielenie uprawnień – odpowiedź na pytanie „Co możesz robić?”. W systemie realizowane jest przez:
+
+- Role w bazie danych (`roles` tabela: `ADMIN`, `TECHNICIAN`)
+- Sprawdzanie roli w kontrolerach (`$this->requireRole('ADMIN')` lub `$this->requireRole('TECHNICIAN')`)
+- W `AppController::requireRole()` – wyrzuca 403 jeśli sesja nie ma odpowiedniej roli
+
+Przykład z kodu (`AppController.php:81-99`):
+```php
+protected function requireRole(string ...$roles): void
+{
+    $this->requireLogin();
+    $role = $_SESSION['role'] ?? null;
+    if (!is_string($role) || !in_array($role, $roles, true)) {
+        // 403 Forbidden
+        http_response_code(403);
+        // ... render forbidden view
+    }
+}
+```
+
+### Ciasteczko sesyjne (session.cookie)
+
+Parametry ciasteczka ustawiane w `public/index.php` na podstawie `session_set_cookie_params()`:
+
+| Flaga | Wartość | Opis |
+|---|---|---|
+| `httponly` | `true` | Ciasteczko niedostępne dla JavaScript — ochrona przed XSS |
+| `samesite` | `Lax` | Ochrona przed CSRF – ciasteczko wysyłane tylko przy navigacji na tę samą stronę |
+| `lifetime` | `0` (do końca sesji) | Ciasteczko sesyjne – usuwane przy zamknięciu przeglądarki |
+| `secure` | `włączone przy HTTPS` | Ciasteczko transmitowane tylko przez szyfrowane połączenie |
+
+W pliku `public/index.php` (`line 339-351`) ustawiane są:
+```php
+setcookie(session_name(), '', [
+    'expires' => time() - 42000,
+    'path' => $cookieParameters['path'],
+    'domain' => $cookieParameters['domain'],
+    'secure' => $cookieParameters['secure'],
+    'httponly' => $cookieParameters['httponly'],
+    'samesite' => $cookieParameters['samesite'] ?? 'Lax',
+]);
+```
+
+### Wylogowanie (POST + CSRF)
+
+Ścieżka `GET /logout` kończy się błędem 405 (metoda niedozwolona). Wylogowanie wymaga wpisania tokenu CSRF:
+
+1. Użytkownik wysyła `POST /logout` z tokenem CSRF z sesji
+2. `SecurityController::logout()` weryfikuje token przez `validateCsrfOrFail()`
+3. Przy poprawnym tokenie:
+   - `$_SESSION` czyszczy (`$_SESSION = []`)
+   - Ciasteczko sesyjne wygasa (`setcookie(..., time() - 42000)`)
+   - `session_destroy()` kończy sesję
+   - Przekierowuje na `/login` z komunikatem o wylogowaniu
+
+### Limit prób, timeout i audyt
+
+**LoginThrottle** ( `src/Service/LoginThrottle.php` ):
+- Maksymalnie 5 nieudanych prób w oknie 15 minut (`MAX_ATTEMPTS = 5`, `WINDOW_MINUTES = 15`)
+- 5. próba zwraca odpowiedź HTTP 429 z nagłówkiem `Retry-After: 15`
+- Po upływie okna 15 minut licznik resetuje się i kolejne próby są akceptowane
+- Po成功的logowaniu blokada znika i próby policzone są znowu od zera
+
+**Audit** – każde zdarzenie logowania/rejestracji/blokady zapisywane jest przez `AuditService` do tabeli `audit_log`:
+- `login_success` – udane logowanie
+- `login_failed` – nieudane logowanie (zły password, nieznany email, nieaktywne konto)
+- `lockout` – blokada konta po przekroczeniu próby
+- `register` – rejestracja nowego konta
+
+### Świadomie pominięte funkcje (roadmapa)
+
+Poniższe funkcje są celowo odkładane na później lub nie są w zakresie obecnego projektu:
+
+- **Reset hasła mailem** – wymagałoby panelu konfiguracyjnego mailowego, tokenów bezpieczeństwa i bazy użytkowników z polem `reset_token`
+- **Potwierdzenie e-maila** – wymagałoby dodatkowej tabeli weryfikacyjnych tokenów i aktywacji konta
+- **Rola `USER` zastąpiona rolą `CLIENT`** – w bazie aktualnie występują role `ADMIN` i `TECHNICIAN`; nazwa `USER` (domyślna przy rejestracji) mapowana jest na `INACTIVE` w momencie rejestracji (`SecurityController.php:158`), ale nie jest jeszcze eksponowana jako osobna rola uprawnień w trasach
+
+### Komunikacja z backendem (planowane)
+
+- Obecnie wszystkie zmiany stanu odbywają się przez przekierowania (HTML forms)
+- Planowane jest dodanie endpointów JSON obsługujących `Fetch API` z odpowiedziami `200/400/401/429`
+
 ## Trasy aplikacji (`public/index.php`)
 
 | Metoda | Ścieżka | Kontroler i akcja | Dostęp |
