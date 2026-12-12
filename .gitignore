@@ -11,7 +11,11 @@ docker/data/
 AGENTS.md
 docs/
 
-# Dane generowane w czasie działania aplikacji
+# Pokrycie kodu (code coverage) i cache PHPUnit
+coverage/
+.phpunit.cache/
+
+# Dane generowane w czasie dziawania aplikacji
 uploads/
 var/
 *.log
