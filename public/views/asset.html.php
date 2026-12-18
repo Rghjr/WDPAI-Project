@@ -5,20 +5,6 @@ declare(strict_types=1);
 $assetId = $asset->id;
 $isInspectionSoon = $asset->isInspectionSoon();
 ?>
-<!doctype html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars((string) $pageTitle) ?></title>
-    <link rel="stylesheet" href="/css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <script src="https://kit.fontawesome.com/1c520e4603.js" crossorigin="anonymous"></script>
-</head>
-<body>
-    <?php require __DIR__ . '/partials/navigation.html.php'; ?>
-
-    <main class="container">
         <div class="asset-context-bar mb-md">
             <div class="flex-row gap-xs text-xs text-muted">
                 <a href="/assets" class="text-muted hover-underline">Park maszynowy</a>
@@ -161,6 +147,3 @@ $isInspectionSoon = $asset->isInspectionSoon();
                 </div>
             </aside>
         </div>
-    </main>
-</body>
-</html>

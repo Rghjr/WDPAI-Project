@@ -7,20 +7,6 @@ $operationalCount = (int) ($stats['operational_count'] ?? 0);
 $failureCount = (int) ($stats['in_repair_count'] ?? 0) + (int) ($stats['out_of_service_count'] ?? 0);
 $due30Days = (int) ($stats['due_30_days'] ?? 0);
 ?>
-<!doctype html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars((string) $pageTitle) ?></title>
-    <link rel="stylesheet" href="/css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <script src="https://kit.fontawesome.com/1c520e4603.js" crossorigin="anonymous"></script>
-</head>
-<body>
-    <?php require __DIR__ . '/partials/navigation.html.php'; ?>
-
-    <main class="container">
         <header class="dashboard-header mb-lg">
             <div>
                 <h1 class="text-xl font-extrabold flex-row">
@@ -148,6 +134,3 @@ $due30Days = (int) ($stats['due_30_days'] ?? 0);
                 </table>
             </div>
         </div>
-    </main>
-</body>
-</html>
