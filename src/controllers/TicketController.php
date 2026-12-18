@@ -80,8 +80,9 @@ final class TicketController extends AppController
         $old = $this->readFormFields(['asset_id', 'priority', 'title', 'description']);
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () {
-            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old)) {
+        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old): void {
+            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+        })) {
 
             return;
         }
