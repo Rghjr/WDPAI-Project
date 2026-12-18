@@ -7,6 +7,8 @@ $path = parse_url($currentUri, PHP_URL_PATH) ?: '/';
 $userName = $_SESSION['user_name'] ?? '';
 $isLoggedIn = is_string($userName) && $userName !== '';
 $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
+$isAuthScreen = $path === '/login' || $path === '/register';
+$showAppNav = $isLoggedIn && !$isAuthScreen;
 ?>
 <nav class="site-navigation" aria-label="Nawigacja główna">
     <div class="site-navigation__brand-wrapper">
@@ -17,6 +19,7 @@ $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
         <span class="brand-badge">Enterprise EAM / FSM</span>
     </div>
 
+    <?php if ($showAppNav): ?>
     <ul class="site-navigation__links">
         <li>
             <a href="/" class="<?= ($path === '/' ? 'active' : '') ?>">
@@ -65,18 +68,21 @@ $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
         </li>
         <?php endif; ?>
     </ul>
+    <?php endif; ?>
 
     <div class="site-navigation__actions">
+        <?php if ($showAppNav): ?>
         <div class="system-status-indicator" title="Status łączności z infrastrukturą CAN-bus i IoT">
             <span class="status-dot"></span>
             <span class="status-label">Baza Poznań • IoT 99.98%</span>
         </div>
+        <?php endif; ?>
 
         <button class="theme-toggle" type="button" aria-label="Włącz ciemny motyw" aria-pressed="false">
             <span class="theme-toggle__icon" aria-hidden="true">☾</span>
         </button>
 
-        <?php if ($isLoggedIn): ?>
+        <?php if ($showAppNav): ?>
         <?php
         if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
