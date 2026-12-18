@@ -21,9 +21,23 @@ final class DefaultController extends AppController
     {
         $this->requireLogin();
 
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!is_int($userId)) {
+            $this->redirect('/login');
+
+            return;
+        }
+
+        $currentUser = $this->userRepository->findById($userId);
+        if ($currentUser === null) {
+            $this->redirect('/login');
+
+            return;
+        }
+
         $this->render('home', [
             'pageTitle' => 'Pulpit Operacyjny | AssetFix AI',
-            'currentUser' => $this->userRepository->findDefaultTechnician(),
+            'currentUser' => $currentUser,
             'ticketStats' => $this->ticketRepository->getStats(),
             'assetStats' => $this->assetRepository->getStats(),
             'activeTickets' => $this->ticketRepository->findLatestActive(3),
