@@ -43,5 +43,9 @@ $content = $content ?? '';
     <main id="main-content" class="container">
         <?= $content ?>
     </main>
+
+    <footer class="site-footer container">
+        <p>&copy; <?= date('Y') ?> AssetFix AI — System zarządzania serwisem i parkiem maszynowym</p>
+    </footer>
 </body>
 </html>
