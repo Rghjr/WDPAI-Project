@@ -6,20 +6,6 @@ $activeTechs = (int) ($userStats['active_technicians'] ?? 0);
 $openCount = (int) ($ticketStats['open_count'] ?? 0);
 $criticalCount = (int) ($ticketStats['critical_count'] ?? 0);
 ?>
-<!doctype html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars((string) $pageTitle) ?></title>
-    <link rel="stylesheet" href="/css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <script src="https://kit.fontawesome.com/1c520e4603.js" crossorigin="anonymous"></script>
-</head>
-<body>
-    <?php require __DIR__ . '/partials/navigation.html.php'; ?>
-
-    <main class="container">
         <header class="card-block mb-lg">
             <div class="flex-between flex-wrap gap-md">
                 <div class="flex-row gap-sm">
@@ -81,6 +67,3 @@ $criticalCount = (int) ($ticketStats['critical_count'] ?? 0);
                 </table>
             </div>
         </section>
-    </main>
-</body>
-</html>
