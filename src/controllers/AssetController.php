@@ -73,9 +73,8 @@ final class AssetController extends AppController
         $old = $this->readFormFields(['client_id', 'category_id', 'assigned_technician_id', 'name', 'serial_number', 'status', 'manufacturer', 'model', 'production_year', 'udt_number', 'location_details', 'next_inspection_at']);
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old): void {
-            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
-        })) {
+        if (!$this->validateCsrfOrFail($csrfToken, function () {
+            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old)) {
 
             return;
         }
