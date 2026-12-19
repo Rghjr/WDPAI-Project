@@ -27,6 +27,7 @@ CREATE TABLE roles (
 CREATE TABLE users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+    client_id BIGINT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     first_name VARCHAR(80) NOT NULL,
@@ -59,6 +60,10 @@ CREATE TABLE clients (
     longitude NUMERIC(9, 6) NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE users
+    ADD CONSTRAINT fk_users_client_id
+    FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE RESTRICT;
 
 CREATE TABLE asset_categories (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -163,6 +168,7 @@ CREATE TABLE login_attempts (
 -- ============================================================================
 
 CREATE INDEX idx_users_role_id ON users (role_id);
+CREATE INDEX idx_users_client_id ON users (client_id);
 CREATE INDEX idx_users_account_status ON users (account_status);
 CREATE INDEX idx_assets_client_id ON assets (client_id);
 CREATE INDEX idx_assets_category_id ON assets (category_id);
