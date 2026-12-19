@@ -11,6 +11,7 @@ CREATE TYPE ticket_priority AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
 CREATE TYPE ticket_status AS ENUM ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED');
 CREATE TYPE asset_status AS ENUM ('OPERATIONAL', 'IN_REPAIR', 'OUT_OF_SERVICE');
 CREATE TYPE reminder_status AS ENUM ('SENT', 'FAILED');
+CREATE TYPE account_status AS ENUM ('PENDING', 'ACTIVE', 'REJECTED');
 
 -- ============================================================================
 -- 2. TABELE SŁOWNIKOWE I UŻYTKOWNICY
@@ -20,7 +21,7 @@ CREATE TABLE roles (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(32) NOT NULL UNIQUE,
     description VARCHAR(255) NULL,
-    CONSTRAINT roles_name_check CHECK (name IN ('ADMIN', 'TECHNICIAN'))
+    CONSTRAINT roles_name_check CHECK (name IN ('ADMIN', 'TECHNICIAN', 'REPORTER'))
 );
 
 CREATE TABLE users (
@@ -35,8 +36,12 @@ CREATE TABLE users (
     base_location VARCHAR(120) NULL,
     avatar_path VARCHAR(255) NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    account_status account_status NOT NULL DEFAULT 'PENDING',
+    requested_role VARCHAR(32) NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT users_requested_role_check
+        CHECK (requested_role IS NULL OR requested_role IN ('ADMIN', 'TECHNICIAN', 'REPORTER'))
 );
 
 -- ============================================================================
@@ -158,6 +163,7 @@ CREATE TABLE login_attempts (
 -- ============================================================================
 
 CREATE INDEX idx_users_role_id ON users (role_id);
+CREATE INDEX idx_users_account_status ON users (account_status);
 CREATE INDEX idx_assets_client_id ON assets (client_id);
 CREATE INDEX idx_assets_category_id ON assets (category_id);
 CREATE INDEX idx_assets_assigned_technician_id ON assets (assigned_technician_id);
