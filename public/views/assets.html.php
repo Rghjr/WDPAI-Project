@@ -118,6 +118,11 @@ $due30Days = (int) ($stats['due_30_days'] ?? 0);
                                         <a href="/assets/<?= $asset->id ?>" class="btn-secondary btn-sm">
                                             <i class="fa-solid fa-passport"></i> Paszport EAM
                                         </a>
+                                        <?php if (($_SESSION['role'] ?? '') === 'ADMIN' && $asset->approvalStatus === \App\Model\AssetApprovalStatus::PENDING): ?>
+                                            <a href="/assets/<?= $asset->id ?>/review" class="btn-primary btn-sm">
+                                                <i class="fa-solid fa-clipboard-check"></i> Weryfikuj
+                                            </a>
+                                        <?php endif; ?>
                                         <?php if ($asset->activeTicketId !== null): ?>
                                             <a href="/tickets/<?= $asset->activeTicketId ?>" class="btn-primary btn-sm">
                                                 <i class="fa-solid fa-wrench"></i> Serwis

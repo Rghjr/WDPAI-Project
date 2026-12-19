@@ -163,8 +163,18 @@ final class AssetRepository
         return (bool) $stmt->fetchColumn();
     }
 
-    public function serialNumberExists(string $serialNumber): bool
+    public function serialNumberExists(string $serialNumber, ?int $excludeAssetId = null): bool
     {
+        if ($excludeAssetId !== null) {
+            $stmt = $this->pdo->prepare('SELECT EXISTS (SELECT 1 FROM assets WHERE serial_number = :serial_number AND id <> :id)');
+            $stmt->execute([
+                'serial_number' => $serialNumber,
+                'id' => $excludeAssetId,
+            ]);
+
+            return (bool) $stmt->fetchColumn();
+        }
+
         $stmt = $this->pdo->prepare('SELECT EXISTS (SELECT 1 FROM assets WHERE serial_number = :serial_number)');
         $stmt->execute(['serial_number' => $serialNumber]);
 
@@ -276,6 +286,68 @@ final class AssetRepository
         ]);
 
         return (int) $stmt->fetchColumn();
+    }
+
+    public function updateAndReview(
+        int $id,
+        int $clientId,
+        int $categoryId,
+        string $name,
+        string $serialNumber,
+        AssetStatus $status,
+        ?string $manufacturer,
+        ?string $model,
+        ?int $productionYear,
+        ?string $udtNumber,
+        ?string $locationDetails,
+        ?int $assignedTechnicianId,
+        ?string $nextInspectionAt,
+        AssetApprovalStatus $approvalStatus,
+    ): void {
+        $stmt = $this->pdo->prepare(
+            'UPDATE assets SET
+                client_id = :client_id,
+                category_id = :category_id,
+                name = :name,
+                serial_number = :serial_number,
+                status = :status::asset_status,
+                manufacturer = :manufacturer,
+                model = :model,
+                production_year = :production_year,
+                udt_number = :udt_number,
+                location_details = :location_details,
+                assigned_technician_id = :assigned_technician_id,
+                next_inspection_at = :next_inspection_at,
+                approval_status = :approval_status::asset_approval_status
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'client_id' => $clientId,
+            'category_id' => $categoryId,
+            'name' => $name,
+            'serial_number' => $serialNumber,
+            'status' => $status->value,
+            'manufacturer' => $manufacturer,
+            'model' => $model,
+            'production_year' => $productionYear,
+            'udt_number' => $udtNumber,
+            'location_details' => $locationDetails,
+            'assigned_technician_id' => $assignedTechnicianId,
+            'next_inspection_at' => $nextInspectionAt,
+            'approval_status' => $approvalStatus->value,
+        ]);
+    }
+
+    public function updateApprovalStatus(int $id, AssetApprovalStatus $approvalStatus): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE assets SET approval_status = :approval_status::asset_approval_status WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'approval_status' => $approvalStatus->value,
+        ]);
     }
 
     private function recordExists(string $table, int $id): bool

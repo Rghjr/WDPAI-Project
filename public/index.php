@@ -78,6 +78,8 @@ $routing->post('/tickets/{id}', TicketController::class, 'updateStatus');
 $routing->get('/assets', AssetController::class, 'index');
 $routing->get('/assets/add', AssetController::class, 'add');
 $routing->post('/assets', AssetController::class, 'store');
+$routing->get('/assets/{id}/review', AssetController::class, 'review');
+$routing->post('/assets/{id}/review', AssetController::class, 'handleReview');
 $routing->get('/assets/{id}', AssetController::class, 'show');
 
 // Moduł Centrum Dyspozytorskiego, Mapy GIS i Harmonogramów UR (DispatchController)
