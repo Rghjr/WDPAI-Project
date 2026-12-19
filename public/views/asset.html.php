@@ -33,6 +33,7 @@ $isInspectionSoon = $asset->isInspectionSoon();
 
                     <div class="flex-row flex-wrap gap-xs">
                         <span class="<?= $asset->status->badgeClass() ?>"><i class="fa-solid <?= $asset->status->iconClass() ?>"></i> <?= htmlspecialchars($asset->status->label()) ?></span>
+                        <span class="<?= $asset->approvalStatus->badgeClass() ?>"><i class="fa-solid <?= $asset->approvalStatus->iconClass() ?>"></i> <?= htmlspecialchars($asset->approvalStatus->label()) ?></span>
                         <span class="meta-pill text-xs">
                             <i class="fa-solid fa-tag"></i> Kategoria: <?= htmlspecialchars($asset->categoryName) ?>
                         </span>
@@ -46,9 +47,16 @@ $isInspectionSoon = $asset->isInspectionSoon();
                     <button type="button" class="btn-secondary btn-sm" onclick="window.print()">
                         <i class="fa-solid fa-file-pdf"></i> Drukuj paszport DTR
                     </button>
-                    <a href="/tickets/add" class="btn-primary btn-sm">
-                        <i class="fa-solid fa-triangle-exclamation"></i> Nowe zgłoszenie awarii
-                    </a>
+                    <?php if (($_SESSION['role'] ?? '') === 'ADMIN' && $asset->approvalStatus === \App\Model\AssetApprovalStatus::PENDING): ?>
+                        <a href="/assets/<?= $asset->id ?>/review" class="btn-primary btn-sm">
+                            <i class="fa-solid fa-clipboard-check"></i> Weryfikuj / Zatwierdź
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($asset->approvalStatus === \App\Model\AssetApprovalStatus::APPROVED): ?>
+                        <a href="/tickets/add" class="btn-primary btn-sm">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Nowe zgłoszenie awarii
+                        </a>
+                    <?php endif; ?>
                 </div>
             </div>
         </header>
