@@ -178,6 +178,13 @@ final class TicketRepository
         return $row;
     }
 
+    public function countOpen(): int
+    {
+        $stmt = $this->pdo->query("SELECT COUNT(*)::int FROM tickets WHERE status = 'OPEN'");
+
+        return (int) $stmt->fetchColumn();
+    }
+
     public function create(
         int $assetId,
         int $reportedBy,
