@@ -9,7 +9,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 INSERT INTO roles (name, description) VALUES
     ('ADMIN', 'Menedżer serwisu i dyspozytor — pełny dostęp do maszyn, zgłoszeń i zespołu'),
-    ('TECHNICIAN', 'Technik serwisu terenowego — realizacja przypisanych zgłoszeń i diagnostyka');
+    ('TECHNICIAN', 'Technik serwisu terenowego — realizacja przypisanych zgłoszeń i diagnostyka'),
+    ('REPORTER', 'Zgłaszający awarie — rejestracja i podgląd zgłoszeń usterek');
 
 -- ============================================================================
 -- 2. UŻYTKOWNICY (2 ADMIN, 6 TECHNICIAN)
@@ -17,7 +18,7 @@ INSERT INTO roles (name, description) VALUES
 
 INSERT INTO users (
     role_id, email, password_hash, first_name, last_name,
-    employee_code, phone, base_location, is_active
+    employee_code, phone, base_location, is_active, account_status
 ) VALUES
     (
         (SELECT id FROM roles WHERE name = 'ADMIN'),
@@ -28,7 +29,8 @@ INSERT INTO users (
         'MGR-001',
         '+48 600 100 200',
         'Poznań (Centrala)',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'ADMIN'),
@@ -39,7 +41,8 @@ INSERT INTO users (
         'MGR-002',
         '+48 600 100 205',
         'Kraków (Oddział Południe)',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
@@ -50,7 +53,8 @@ INSERT INTO users (
         'TECH-042',
         '+48 601 234 567',
         'Poznań (Region Wielkopolska)',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
@@ -61,7 +65,8 @@ INSERT INTO users (
         'TECH-043',
         '+48 602 345 678',
         'Bolechowo / Oborniki',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
@@ -72,7 +77,8 @@ INSERT INTO users (
         'TECH-044',
         '+48 603 456 789',
         'Kraków (Region Małopolska)',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
@@ -83,7 +89,8 @@ INSERT INTO users (
         'TECH-045',
         '+48 604 567 890',
         'Wrocław (Region Dolny Śląsk)',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
@@ -94,7 +101,8 @@ INSERT INTO users (
         'TECH-046',
         '+48 605 678 901',
         'Gdańsk (Region Pomorze)',
-        TRUE
+        TRUE,
+        'ACTIVE'
     ),
     (
         (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
@@ -105,7 +113,8 @@ INSERT INTO users (
         'TECH-047',
         '+48 606 789 012',
         'Łódź (Region Centralny)',
-        FALSE
+        FALSE,
+        'ACTIVE'
     );
 
 -- ============================================================================
