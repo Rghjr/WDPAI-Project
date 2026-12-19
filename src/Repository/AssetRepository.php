@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Database;
 use App\Model\Asset;
+use App\Model\AssetApprovalStatus;
 use App\Model\AssetStatus;
 use PDO;
 
@@ -21,8 +22,12 @@ final class AssetRepository
     /**
      * @return array<int, Asset>
      */
-    public function findAll(?string $category = null, ?string $status = null, ?string $search = null): array
-    {
+    public function findAll(
+        ?string $category = null,
+        ?string $status = null,
+        ?string $search = null,
+        ?AssetApprovalStatus $approvalStatus = null,
+    ): array {
         $sql = "SELECT
                     a.*,
                     ac.name AS category_name,
@@ -59,6 +64,11 @@ final class AssetRepository
         if ($search !== null && trim($search) !== '') {
             $sql .= ' AND (a.name ILIKE :search OR a.serial_number ILIKE :search OR ac.name ILIKE :search OR c.name ILIKE :search OR c.city ILIKE :search)';
             $params['search'] = '%' . trim($search) . '%';
+        }
+
+        if ($approvalStatus !== null) {
+            $sql .= ' AND a.approval_status = :approval_status';
+            $params['approval_status'] = $approvalStatus->value;
         }
 
         $sql .= ' ORDER BY a.id ASC';

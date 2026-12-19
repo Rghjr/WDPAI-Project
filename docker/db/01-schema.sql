@@ -12,6 +12,7 @@ CREATE TYPE ticket_status AS ENUM ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED');
 CREATE TYPE asset_status AS ENUM ('OPERATIONAL', 'IN_REPAIR', 'OUT_OF_SERVICE');
 CREATE TYPE reminder_status AS ENUM ('SENT', 'FAILED');
 CREATE TYPE account_status AS ENUM ('PENDING', 'ACTIVE', 'REJECTED');
+CREATE TYPE asset_approval_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
 
 -- ============================================================================
 -- 2. TABELE SŁOWNIKOWE I UŻYTKOWNICY
@@ -79,6 +80,7 @@ CREATE TABLE assets (
     name VARCHAR(150) NOT NULL,
     serial_number VARCHAR(64) NOT NULL UNIQUE,
     status asset_status NOT NULL DEFAULT 'OPERATIONAL',
+    approval_status asset_approval_status NOT NULL DEFAULT 'PENDING',
     manufacturer VARCHAR(120) NULL,
     model VARCHAR(120) NULL,
     production_year SMALLINT NULL,
@@ -175,6 +177,7 @@ CREATE INDEX idx_assets_category_id ON assets (category_id);
 CREATE INDEX idx_assets_assigned_technician_id ON assets (assigned_technician_id);
 CREATE INDEX idx_assets_next_inspection_at ON assets (next_inspection_at);
 CREATE INDEX idx_assets_status ON assets (status);
+CREATE INDEX idx_assets_approval_status ON assets (approval_status);
 
 CREATE INDEX idx_tickets_asset_id ON tickets (asset_id);
 CREATE INDEX idx_tickets_reported_by ON tickets (reported_by);

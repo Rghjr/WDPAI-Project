@@ -29,6 +29,7 @@ final readonly class Asset
         public string $technicianName,
         public ?string $technicianCode,
         public ?int $activeTicketId,
+        public AssetApprovalStatus $approvalStatus = AssetApprovalStatus::PENDING,
     ) {
     }
 
@@ -60,6 +61,7 @@ final readonly class Asset
             technicianName: trim((string) ($row['technician_name'] ?? '')) ?: 'Nieprzypisany',
             technicianCode: isset($row['technician_code']) ? (string) $row['technician_code'] : null,
             activeTicketId: isset($row['active_ticket_id']) ? (int) $row['active_ticket_id'] : null,
+            approvalStatus: AssetApprovalStatus::tryFrom((string) ($row['approval_status'] ?? '')) ?? AssetApprovalStatus::PENDING,
         );
     }
 

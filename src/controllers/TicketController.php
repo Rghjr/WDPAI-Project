@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\AssetApprovalStatus;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
 use App\Repository\AssetRepository;
@@ -90,8 +91,9 @@ final class TicketController extends AppController
         $errors = [];
 
         $assetId = ctype_digit($old['asset_id']) ? (int) $old['asset_id'] : 0;
-        if ($assetId <= 0 || $this->assetRepository->findById($assetId) === null) {
-            $errors['asset_id'] = 'Wybierz poprawną maszynę z bazy.';
+        $asset = $assetId > 0 ? $this->assetRepository->findById($assetId) : null;
+        if ($asset === null || $asset->approvalStatus !== AssetApprovalStatus::APPROVED) {
+            $errors['asset_id'] = 'Wybierz zatwierdzoną maszynę z bazy.';
         }
 
         $priority = TicketPriority::tryFrom(strtoupper($old['priority']));
@@ -211,7 +213,7 @@ final class TicketController extends AppController
     {
         $this->render('add-ticket', [
             'pageTitle' => 'Zgłoś Nową Awarię',
-            'assets' => $this->assetRepository->findAll(),
+            'assets' => $this->assetRepository->findAll(approvalStatus: AssetApprovalStatus::APPROVED),
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
             'old' => $old,

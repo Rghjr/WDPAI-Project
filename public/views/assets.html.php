@@ -107,6 +107,11 @@ $due30Days = (int) ($stats['due_30_days'] ?? 0);
                                     <td><?= htmlspecialchars($asset->categoryName) ?></td>
                                     <td>
                                         <span class="<?= $asset->status->badgeClass() ?>"><i class="fa-solid <?= $asset->status->iconClass() ?>"></i> <?= $asset->status->label() ?></span>
+                                        <?php if ($asset->approvalStatus !== \App\Model\AssetApprovalStatus::APPROVED): ?>
+                                            <div class="mt-xs">
+                                                <span class="<?= $asset->approvalStatus->badgeClass() ?>"><i class="fa-solid <?= $asset->approvalStatus->iconClass() ?>"></i> <?= $asset->approvalStatus->label() ?></span>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td><?= htmlspecialchars($asset->nextInspectionAt ?? 'Brak danych') ?></td>
                                     <td class="text-right">
