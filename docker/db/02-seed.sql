@@ -196,6 +196,43 @@ INSERT INTO clients (name, address, city, contact_email, contact_phone, latitude
     );
 
 -- ============================================================================
+-- 3a. DODATKOWI UŻYTKOWNICY (1 AKTYWNY REPORTER + 1 KONTO PENDING)
+-- ============================================================================
+
+INSERT INTO users (
+    role_id, client_id, email, password_hash, first_name, last_name,
+    employee_code, phone, base_location, is_active, account_status, requested_role
+) VALUES
+    (
+        (SELECT id FROM roles WHERE name = 'REPORTER'),
+        (SELECT id FROM clients WHERE name = 'Polenergia Farma Margonin S.A.'),
+        'reporter@assetfix.ai',
+        crypt('AssetFix2026!', gen_salt('bf', 10)),
+        'Katarzyna',
+        'Kowalczyk',
+        NULL,
+        '+48 607 890 123',
+        'Margonin (Polenergia)',
+        TRUE,
+        'ACTIVE',
+        NULL
+    ),
+    (
+        (SELECT id FROM roles WHERE name = 'REPORTER'),
+        NULL,
+        'pending.user@assetfix.ai',
+        crypt('AssetFix2026!', gen_salt('bf', 10)),
+        'Michał',
+        'Szymański',
+        NULL,
+        '+48 608 901 234',
+        'Poznań',
+        TRUE,
+        'PENDING',
+        'TECHNICIAN'
+    );
+
+-- ============================================================================
 -- 4. KATEGORIE MASZYN (6 KATEGORII)
 -- ============================================================================
 
@@ -474,6 +511,32 @@ INSERT INTO assets (
     );
 
 UPDATE assets SET approval_status = 'APPROVED';
+
+-- Jedna maszyna oczekująca na akceptację administratora (approval_status = 'PENDING')
+INSERT INTO assets (
+    client_id, category_id, assigned_technician_id,
+    name, serial_number, status, approval_status, manufacturer, model, production_year,
+    udt_number, location_details, last_inspection_at, next_inspection_at,
+    udt_valid_until, operating_hours
+) VALUES
+    (
+        (SELECT id FROM clients WHERE name = 'Polenergia Farma Margonin S.A.'),
+        (SELECT id FROM asset_categories WHERE name = 'OZE / Turbiny Wiatrowe'),
+        NULL,
+        'Turbina Wiatrowa V90 #12',
+        'TURB-2026-9012',
+        'OPERATIONAL',
+        'PENDING',
+        'Vestas Wind Systems A/S',
+        'V90-2.0 MW Pitch Controlled',
+        2024,
+        'UDT-POZ-9012/2024',
+        'Wieża B-19, Sektor Północny',
+        NULL,
+        CURRENT_DATE + INTERVAL '180 days',
+        CURRENT_DATE + INTERVAL '365 days',
+        120
+    );
 
 -- ============================================================================
 -- 6. ZGŁOSZENIA AWARII (20 TICKETÓW)
