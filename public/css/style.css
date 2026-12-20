@@ -1098,6 +1098,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     background: var(--clr-bg-card-subtle);
 }
 
+.table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
 .font-mono {
     font-family: var(--font-mono);
     font-size: 0.85rem;

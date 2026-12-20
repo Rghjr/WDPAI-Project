@@ -19,13 +19,15 @@ final class DiagnosticController extends AppController
     public function index(): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
+        $technicianId = $this->technicianIdOrFail();
 
         $this->render('diagnostics', [
             'pageTitle' => 'Centrum Analityki Predykcyjnej – Smart Diagnosis AI (Ollama)',
-            'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident(),
-            'aiDiagnosedTickets' => $this->ticketRepository->findAiDiagnosed(8),
-            'ticketStats' => $this->ticketRepository->getStats(),
-            'assetStats' => $this->assetRepository->getStats(),
+            'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident($reporterClientId, $technicianId),
+            'aiDiagnosedTickets' => $this->ticketRepository->findAiDiagnosed(8, $reporterClientId, $technicianId),
+            'ticketStats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
+            'assetStats' => $this->assetRepository->getStats($reporterClientId),
         ]);
     }
 }

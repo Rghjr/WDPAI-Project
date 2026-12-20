@@ -20,6 +20,7 @@ final class AssetController extends AppController
     public function index(): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         $category = isset($_GET['category']) && is_string($_GET['category']) ? $_GET['category'] : null;
         $status = isset($_GET['status']) && is_string($_GET['status']) ? strtoupper($_GET['status']) : null;
@@ -27,9 +28,9 @@ final class AssetController extends AppController
 
         $this->render('assets', [
             'pageTitle' => 'EAM – Park Maszynowy i Urządzenia',
-            'assets' => $this->assetRepository->findAll($category, $status, $search),
+            'assets' => $this->assetRepository->findAll($category, $status, $search, clientId: $reporterClientId),
             'categories' => $this->assetRepository->findCategories(),
-            'stats' => $this->assetRepository->getStats(),
+            'stats' => $this->assetRepository->getStats($reporterClientId),
             'activeCategory' => $category ?? '',
             'searchQuery' => $search ?? '',
         ]);
@@ -39,6 +40,7 @@ final class AssetController extends AppController
     public function show(int $id): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         if ($id <= 0) {
             http_response_code(400);
@@ -54,6 +56,12 @@ final class AssetController extends AppController
             return;
         }
 
+        if ($reporterClientId !== null && $asset->clientId !== $reporterClientId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
         $this->render('asset', [
             'pageTitle' => 'Paszport EAM – ' . $asset->name,
             'asset' => $asset,
@@ -63,31 +71,36 @@ final class AssetController extends AppController
     // Trasa zwykła: /assets/add
     public function add(): void
     {
-        $this->requireRole('ADMIN', 'TECHNICIAN');
+        $this->requireRole('ADMIN', 'TECHNICIAN', 'REPORTER');
 
-        $this->renderAddAsset();
+        $lockedClientId = $this->reporterClientIdOrFail();
+        $this->renderAddAsset([], [], $lockedClientId);
     }
 
     public function store(): void
     {
-        $this->requireRole('ADMIN', 'TECHNICIAN');
+        $this->requireRole('ADMIN', 'TECHNICIAN', 'REPORTER');
 
+        $lockedClientId = $this->reporterClientIdOrFail();
         $old = $this->readAssetFormFields();
+        if ($lockedClientId !== null) {
+            $old['client_id'] = (string) $lockedClientId;
+        }
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old): void {
-            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old, $lockedClientId): void {
+            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old, $lockedClientId);
         })) {
 
             return;
         }
 
-        $validated = $this->validateAssetInput($old);
+        $validated = $this->validateAssetInput($old, null, $lockedClientId);
         $errors = $validated['errors'];
 
         if ($errors !== []) {
             http_response_code(422);
-            $this->renderAddAsset($errors, $old);
+            $this->renderAddAsset($errors, $old, $lockedClientId);
 
             return;
         }
@@ -256,10 +269,10 @@ final class AssetController extends AppController
      * @param array<string, string> $old
      * @return array<string, mixed>
      */
-    private function validateAssetInput(array $old, ?int $excludeAssetId = null): array
+    private function validateAssetInput(array $old, ?int $excludeAssetId = null, ?int $lockedClientId = null): array
     {
         $errors = [];
-        $clientId = $this->validatedForeignKey('client_id', 'Wybierz klienta istniejącego w bazie.', $errors, $this->assetRepository->clientExists(...));
+        $clientId = $lockedClientId ?? $this->validatedForeignKey('client_id', 'Wybierz klienta istniejącego w bazie.', $errors, $this->assetRepository->clientExists(...));
         $categoryId = $this->validatedForeignKey('category_id', 'Wybierz kategorię istniejącą w bazie.', $errors, $this->assetRepository->categoryExists(...));
         $assignedTechnicianId = $this->validatedOptionalForeignKey('assigned_technician_id', 'Wybierz aktywnego technika istniejącego w bazie.', $errors, $this->assetRepository->technicianExists(...));
 
@@ -299,12 +312,21 @@ final class AssetController extends AppController
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */
-    private function renderAddAsset(array $errors = [], array $old = []): void
+    private function renderAddAsset(array $errors = [], array $old = [], ?int $lockedClientId = null): void
     {
+        $clients = $this->assetRepository->findClientLocations();
+        if ($lockedClientId !== null) {
+            $clients = array_values(array_filter(
+                $clients,
+                static fn (array $client): bool => (int) $client['id'] === $lockedClientId,
+            ));
+        }
+
         $this->render('add-asset', [
             'pageTitle' => 'Rejestracja Nowej Maszyny w EAM',
             'categories' => $this->assetRepository->findCategories(),
-            'clients' => $this->assetRepository->findClientLocations(),
+            'clients' => $clients,
+            'lockedClientId' => $lockedClientId,
             'technicians' => $this->assetRepository->findTechnicians(),
             'statuses' => AssetStatus::cases(),
             'csrfToken' => $this->csrfToken(),

@@ -20,20 +20,22 @@ final class DispatchController extends AppController
     // Trasa zwykła: /map (Centrum Dyspozytorskie i Mapa Operacyjna)
     public function map(): void
     {
-        $this->requireLogin();
+        $this->requireRole('ADMIN', 'TECHNICIAN');
+        $technicianId = $this->technicianIdOrFail();
 
         $this->render('map', [
             'pageTitle' => 'Centrum Dyspozytorskie – Mapa Operacyjna GIS',
-            'locations' => $this->assetRepository->findClientLocations(),
+            'locations' => $this->assetRepository->findClientLocations($technicianId),
             'userStats' => $this->userRepository->getStats(),
-            'ticketStats' => $this->ticketRepository->getStats(),
+            'ticketStats' => $this->ticketRepository->getStats(null, $technicianId),
         ]);
     }
 
     // Trasa zwykła: /schedule (Harmonogram i Dyspozycja Techników + Dozór UDT)
     public function schedule(): void
     {
-        $this->requireLogin();
+        $this->requireRole('ADMIN', 'TECHNICIAN');
+        $technicianId = $this->technicianIdOrFail();
 
         $activeTab = isset($_GET['tab']) && is_string($_GET['tab']) ? $_GET['tab'] : 'dispatch';
 
@@ -41,9 +43,9 @@ final class DispatchController extends AppController
             'pageTitle' => 'Harmonogram i Dyspozycja Zespołu UR',
             'activeTab' => $activeTab,
             'upcomingInspections' => $this->assetRepository->findUpcomingInspections(90),
-            'scheduledTickets' => $this->ticketRepository->findAll(null, null, null, 'today'),
+            'scheduledTickets' => $this->ticketRepository->findAll(null, null, null, 'today', null, $technicianId),
             'assetStats' => $this->assetRepository->getStats(),
-            'ticketStats' => $this->ticketRepository->getStats(),
+            'ticketStats' => $this->ticketRepository->getStats(null, $technicianId),
         ]);
     }
 }

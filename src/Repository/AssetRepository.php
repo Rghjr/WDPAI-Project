@@ -27,6 +27,7 @@ final class AssetRepository
         ?string $status = null,
         ?string $search = null,
         ?AssetApprovalStatus $approvalStatus = null,
+        ?int $clientId = null,
     ): array {
         $sql = "SELECT
                     a.*,
@@ -69,6 +70,11 @@ final class AssetRepository
         if ($approvalStatus !== null) {
             $sql .= ' AND a.approval_status = :approval_status';
             $params['approval_status'] = $approvalStatus->value;
+        }
+
+        if ($clientId !== null) {
+            $sql .= ' AND a.client_id = :client_id';
+            $params['client_id'] = $clientId;
         }
 
         $sql .= ' ORDER BY a.id ASC';
@@ -200,10 +206,9 @@ final class AssetRepository
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function findClientLocations(): array
+    public function findClientLocations(?int $technicianId = null): array
     {
-        $stmt = $this->pdo->query(
-            "SELECT
+        $sql = "SELECT
                 c.id,
                 c.name,
                 c.address,
@@ -214,10 +219,18 @@ final class AssetRepository
                 COUNT(DISTINCT t.id) FILTER (WHERE t.status IN ('OPEN', 'IN_PROGRESS'))::int AS active_tickets_count
              FROM clients c
              LEFT JOIN assets a ON a.client_id = c.id
-             LEFT JOIN tickets t ON t.asset_id = a.id
-             GROUP BY c.id
-             ORDER BY active_tickets_count DESC, c.name ASC"
-        );
+             LEFT JOIN tickets t ON t.asset_id = a.id";
+        $params = [];
+
+        if ($technicianId !== null) {
+            $sql .= " AND (t.assigned_to = :technician_id OR (t.assigned_to IS NULL AND t.status IN ('OPEN', 'IN_PROGRESS')))";
+            $params['technician_id'] = $technicianId;
+        }
+
+        $sql .= ' GROUP BY c.id ORDER BY active_tickets_count DESC, c.name ASC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
 
         return $stmt->fetchAll();
     }
@@ -225,18 +238,25 @@ final class AssetRepository
     /**
      * @return array<string, int>
      */
-    public function getStats(): array
+    public function getStats(?int $clientId = null): array
     {
-        $stmt = $this->pdo->query(
-            "SELECT
+        $sql = "SELECT
                 COUNT(*)::int AS total,
                 COUNT(*) FILTER (WHERE status = 'OPERATIONAL')::int AS operational_count,
                 COUNT(*) FILTER (WHERE status = 'IN_REPAIR')::int AS in_repair_count,
                 COUNT(*) FILTER (WHERE status = 'OUT_OF_SERVICE')::int AS out_of_service_count,
                 COUNT(*) FILTER (WHERE next_inspection_at IS NOT NULL AND next_inspection_at <= CURRENT_DATE + INTERVAL '30 days')::int AS due_30_days,
                 COUNT(*) FILTER (WHERE next_inspection_at IS NOT NULL AND next_inspection_at <= CURRENT_DATE + INTERVAL '7 days')::int AS due_7_days
-             FROM assets"
-        );
+             FROM assets";
+        $params = [];
+
+        if ($clientId !== null) {
+            $sql .= ' WHERE client_id = :client_id';
+            $params['client_id'] = $clientId;
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
 
         /** @var array<string, int> $row */
         $row = $stmt->fetch() ?: [];
@@ -260,11 +280,11 @@ final class AssetRepository
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO assets (
-                client_id, category_id, name, serial_number, status,
+                client_id, category_id, name, serial_number, status, approval_status,
                 manufacturer, model, production_year, udt_number, location_details,
                 assigned_technician_id, next_inspection_at
             ) VALUES (
-                :client_id, :category_id, :name, :serial_number, :status::asset_status,
+                :client_id, :category_id, :name, :serial_number, :status::asset_status, :approval_status::asset_approval_status,
                 :manufacturer, :model, :production_year, :udt_number, :location_details,
                 :assigned_technician_id, :next_inspection_at
             )
@@ -276,6 +296,7 @@ final class AssetRepository
             'name' => $name,
             'serial_number' => $serialNumber,
             'status' => $status->value,
+            'approval_status' => AssetApprovalStatus::PENDING->value,
             'manufacturer' => $manufacturer,
             'model' => $model,
             'production_year' => $productionYear,

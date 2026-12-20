@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 $ticketId = $ticket->id;
 $statusValue = $ticket->status->value;
+$currentRole = $_SESSION['role'] ?? '';
+$currentUserId = $_SESSION['user_id'] ?? null;
+$canUpdateStatus = $currentRole === 'ADMIN'
+    || ($currentRole === 'TECHNICIAN' && is_int($currentUserId) && $ticket->assignedTo === $currentUserId);
 ?>
         <div class="flex-between mb-lg">
             <a href="/tickets" class="btn-secondary btn-sm">
@@ -65,6 +69,7 @@ $statusValue = $ticket->status->value;
                     </div>
                 </article>
 
+                <?php if ($canUpdateStatus): ?>
                 <section class="card-block">
                     <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Aktualizacja statusu przez serwisanta</h2>
                     <form action="/tickets/<?= $ticketId ?>" method="POST">
@@ -91,6 +96,7 @@ $statusValue = $ticket->status->value;
                         </button>
                     </form>
                 </section>
+                <?php endif; ?>
 
                 <section class="card-block">
                     <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historia zmian statusu (<?= count($history) ?>)</h2>
@@ -133,11 +139,13 @@ $statusValue = $ticket->status->value;
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
+                    <?php if ($canUpdateStatus): ?>
                     <div class="upload-dropzone">
                         <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
                         <p class="font-semibold text-sm">Przeciągnij i upuść pliki lub kliknij poniżej</p>
                         <input type="file" id="ticket-photos" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" class="mt-sm">
                     </div>
+                    <?php endif; ?>
                 </section>
             </div>
 

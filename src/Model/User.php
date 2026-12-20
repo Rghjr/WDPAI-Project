@@ -19,6 +19,7 @@ final readonly class User
         public string $createdAt,
         public int $openTicketsCount,
         public int $completedTicketsCount,
+        public ?int $clientId = null,
     ) {
     }
 
@@ -40,6 +41,7 @@ final readonly class User
             createdAt: (string) $row['created_at'],
             openTicketsCount: (int) ($row['open_tickets_count'] ?? 0),
             completedTicketsCount: (int) ($row['completed_tickets_count'] ?? 0),
+            clientId: isset($row['client_id']) ? (int) $row['client_id'] : null,
         );
     }
 

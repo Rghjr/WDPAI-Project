@@ -97,13 +97,15 @@
                         <div class="text-xs text-muted">Priorytet krytyczny</div>
                     </div>
                 </a>
-<a href="/map" class="action-btn dark" style="display: inline-block;">
+<?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
+                <a href="/map" class="action-btn dark" style="display: inline-block;">
                     <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
                     <div>
                         <strong>Mapa obiektów</strong>
                         <div class="text-xs text-muted">Trasy dojazdu</div>
                     </div>
                 </a>
+                <?php endif; ?>
 <a href="/diagnostics" class="action-btn purple" style="display: inline-block;">
                     <i class="fa-solid fa-brain" aria-hidden="true"></i>
                     <div>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\TicketRepository;
+use App\Repository\UserRepository;
 
 abstract class AppController
 {
@@ -19,7 +20,15 @@ abstract class AppController
 
         if (isset($_SESSION['user_id']) && !array_key_exists('openTicketCount', $variables)) {
             try {
-                $variables['openTicketCount'] = (new TicketRepository())->countOpen();
+                $isReporter = $this->isReporter();
+                $isTechnician = $this->isTechnician();
+                $reporterClientId = $isReporter ? $this->currentReporterClientId() : null;
+                $technicianId = $isTechnician ? $this->currentTechnicianId() : null;
+                if (($isReporter && $reporterClientId === null) || ($isTechnician && $technicianId === null)) {
+                    $variables['openTicketCount'] = 0;
+                } else {
+                    $variables['openTicketCount'] = (new TicketRepository())->countOpen($reporterClientId, $technicianId);
+                }
             } catch (\Throwable) {
                 $variables['openTicketCount'] = 0;
             }
@@ -82,6 +91,73 @@ abstract class AppController
         if (!isset($_SESSION['user_id'])) {
             $this->redirect('/login');
         }
+    }
+
+    protected function isReporter(): bool
+    {
+        return ($_SESSION['role'] ?? '') === 'REPORTER';
+    }
+
+    protected function currentReporterClientId(): ?int
+    {
+        if (!$this->isReporter()) {
+            return null;
+        }
+
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!is_int($userId)) {
+            return null;
+        }
+
+        return (new UserRepository())->findById($userId)?->clientId;
+    }
+
+    protected function reporterClientIdOrFail(): ?int
+    {
+        if (!$this->isReporter()) {
+            return null;
+        }
+
+        $clientId = $this->currentReporterClientId();
+        if ($clientId === null) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+            exit;
+        }
+
+        return $clientId;
+    }
+
+    protected function isTechnician(): bool
+    {
+        return ($_SESSION['role'] ?? '') === 'TECHNICIAN';
+    }
+
+    protected function currentTechnicianId(): ?int
+    {
+        if (!$this->isTechnician()) {
+            return null;
+        }
+
+        $userId = $_SESSION['user_id'] ?? null;
+
+        return is_int($userId) ? $userId : null;
+    }
+
+    protected function technicianIdOrFail(): ?int
+    {
+        if (!$this->isTechnician()) {
+            return null;
+        }
+
+        $technicianId = $this->currentTechnicianId();
+        if ($technicianId === null) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            exit;
+        }
+
+        return $technicianId;
     }
 
     protected function requireRole(string ...$roles): void

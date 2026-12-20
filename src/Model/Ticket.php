@@ -14,6 +14,7 @@ final readonly class Ticket
         public string $categoryName,
         public string $clientName,
         public string $clientCity,
+        public int $clientId,
         public int $reportedBy,
         public string $reporterName,
         public ?int $assignedTo,
@@ -43,6 +44,7 @@ final readonly class Ticket
             categoryName: (string) $row['category_name'],
             clientName: (string) $row['client_name'],
             clientCity: (string) $row['client_city'],
+            clientId: (int) $row['client_id'],
             reportedBy: (int) $row['reported_by'],
             reporterName: (string) $row['reporter_name'],
             assignedTo: isset($row['assigned_to']) ? (int) $row['assigned_to'] : null,
@@ -57,5 +59,11 @@ final readonly class Ticket
             updatedAt: (string) $row['updated_at'],
             closedAt: isset($row['closed_at']) ? (string) $row['closed_at'] : null,
         );
+    }
+
+    public function isVisibleToTechnician(int $technicianId): bool
+    {
+        return $this->assignedTo === $technicianId
+            || ($this->assignedTo === null && in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true));
     }
 }

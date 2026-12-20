@@ -35,13 +35,26 @@ final class DefaultController extends AppController
             return;
         }
 
+        $reporterClientId = null;
+        if ($this->isReporter()) {
+            $reporterClientId = $currentUser->clientId;
+            if ($reporterClientId === null) {
+                http_response_code(403);
+                $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+
+                return;
+            }
+        }
+
+        $technicianId = $this->technicianIdOrFail();
+
         $this->render('home', [
             'pageTitle' => 'Pulpit Operacyjny | AssetFix AI',
             'currentUser' => $currentUser,
-            'ticketStats' => $this->ticketRepository->getStats(),
-            'assetStats' => $this->assetRepository->getStats(),
-            'activeTickets' => $this->ticketRepository->findLatestActive(3),
-            'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident(),
+            'ticketStats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
+            'assetStats' => $this->assetRepository->getStats($reporterClientId),
+            'activeTickets' => $this->ticketRepository->findLatestActive(3, $reporterClientId, $technicianId),
+            'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident($reporterClientId, $technicianId),
         ]);
     }
 

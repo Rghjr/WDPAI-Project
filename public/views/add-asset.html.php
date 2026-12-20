@@ -1,11 +1,11 @@
         <div class="form-card">
             <header class="form-header">
-                <div class="flex-between mb-sm">
+                <div class="form-header__top flex-between mb-sm">
                     <a href="/assets" class="btn-secondary btn-sm"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Wróć do listy maszyn</a>
                     <span class="meta-pill"><i class="fa-solid fa-industry" aria-hidden="true"></i> EAM Asset Management</span>
                 </div>
                 <h1><i class="fa-solid fa-circle-plus text-blue" aria-hidden="true"></i> <?= htmlspecialchars($pageTitle) ?></h1>
-                <p>Wprowadź dane nowego zasobu zgodne z rejestrem EAM.</p>
+                <p>Wprowadź dane nowego zasobu zgodne z rejestrem EAM. Nowa maszyna trafi do akceptacji dyspozytora.</p>
             </header>
             <form action="/assets" method="POST">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -52,9 +52,10 @@
                         <div class="form-group">
                             <label for="client_id">Właściciel / klient:</label>
                             <select id="client_id" name="client_id" class="form-select" required>
-                                <option value="">-- Wybierz klienta --</option>
-                                <?php foreach ($clients as $client): ?><option value="<?= (int) $client['id'] ?>" <?= ($old['client_id'] ?? '') === (string) $client['id'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $client['name']) ?> — <?= htmlspecialchars((string) $client['city']) ?></option><?php endforeach; ?>
+                                <?php if ($lockedClientId === null): ?><option value="">-- Wybierz klienta --</option><?php endif; ?>
+                                <?php foreach ($clients as $client): ?><option value="<?= (int) $client['id'] ?>" <?= ($lockedClientId !== null || ($old['client_id'] ?? '') === (string) $client['id']) ? 'selected' : '' ?>><?= htmlspecialchars((string) $client['name']) ?> — <?= htmlspecialchars((string) $client['city']) ?></option><?php endforeach; ?>
                             </select>
+                            <?php if ($lockedClientId !== null): ?><span class="text-muted text-xs">Maszyna zostanie przypisana do Twojej firmy.</span><?php endif; ?>
                             <?php if (isset($errors['client_id'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['client_id']) ?></span><?php endif; ?>
                         </div>
                         <div class="form-group">
