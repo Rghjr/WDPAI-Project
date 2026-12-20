@@ -310,6 +310,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     gap: 6px;
 }
 
+.site-navigation__links li {
+    flex-shrink: 0;
+}
+
 .site-navigation__links li a {
     display: inline-flex;
     align-items: center;
@@ -319,6 +323,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: var(--clr-text-muted);
     font-weight: 500;
     font-size: 0.9rem;
+    white-space: nowrap;
     transition: all 0.15s ease;
 }
 
@@ -1378,6 +1383,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* ==========================================================================
    15. Responsywność
    ========================================================================== */
+@media (min-width: 841px) and (max-width: 1760px) {
+    .site-navigation {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+
+    .site-navigation__links {
+        order: 3;
+        flex: 1 0 100%;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        gap: 4px;
+    }
+
+    .site-navigation__links li a {
+        padding: 8px 10px;
+    }
+}
+
+@media (min-width: 841px) and (max-width: 1060px) {
+    .site-navigation__links {
+        gap: 3px;
+    }
+
+    .site-navigation__links li a {
+        padding: 8px 8px;
+    }
+}
+
 @media (max-width: 840px) {
     .site-navigation {
         flex-direction: column;
