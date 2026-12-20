@@ -260,11 +260,11 @@ final class AssetRepository
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO assets (
-                client_id, category_id, name, serial_number, status,
+                client_id, category_id, name, serial_number, status, approval_status,
                 manufacturer, model, production_year, udt_number, location_details,
                 assigned_technician_id, next_inspection_at
             ) VALUES (
-                :client_id, :category_id, :name, :serial_number, :status::asset_status,
+                :client_id, :category_id, :name, :serial_number, :status::asset_status, :approval_status::asset_approval_status,
                 :manufacturer, :model, :production_year, :udt_number, :location_details,
                 :assigned_technician_id, :next_inspection_at
             )
@@ -276,6 +276,7 @@ final class AssetRepository
             'name' => $name,
             'serial_number' => $serialNumber,
             'status' => $status->value,
+            'approval_status' => AssetApprovalStatus::PENDING->value,
             'manufacturer' => $manufacturer,
             'model' => $model,
             'production_year' => $productionYear,

@@ -8,11 +8,13 @@ use App\Model\Asset;
 use App\Model\AssetApprovalStatus;
 use App\Model\AssetStatus;
 use App\Repository\AssetRepository;
+use App\Repository\UserRepositoryInterface;
 
 final class AssetController extends AppController
 {
     public function __construct(
         private AssetRepository $assetRepository,
+        private UserRepositoryInterface $userRepository,
     ) {
     }
 
@@ -63,31 +65,36 @@ final class AssetController extends AppController
     // Trasa zwykła: /assets/add
     public function add(): void
     {
-        $this->requireRole('ADMIN', 'TECHNICIAN');
+        $this->requireRole('ADMIN', 'TECHNICIAN', 'REPORTER');
 
-        $this->renderAddAsset();
+        $lockedClientId = $this->lockedClientIdForReporter();
+        $this->renderAddAsset([], [], $lockedClientId);
     }
 
     public function store(): void
     {
-        $this->requireRole('ADMIN', 'TECHNICIAN');
+        $this->requireRole('ADMIN', 'TECHNICIAN', 'REPORTER');
 
+        $lockedClientId = $this->lockedClientIdForReporter();
         $old = $this->readAssetFormFields();
+        if ($lockedClientId !== null) {
+            $old['client_id'] = (string) $lockedClientId;
+        }
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old): void {
-            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old, $lockedClientId): void {
+            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old, $lockedClientId);
         })) {
 
             return;
         }
 
-        $validated = $this->validateAssetInput($old);
+        $validated = $this->validateAssetInput($old, null, $lockedClientId);
         $errors = $validated['errors'];
 
         if ($errors !== []) {
             http_response_code(422);
-            $this->renderAddAsset($errors, $old);
+            $this->renderAddAsset($errors, $old, $lockedClientId);
 
             return;
         }
@@ -256,10 +263,10 @@ final class AssetController extends AppController
      * @param array<string, string> $old
      * @return array<string, mixed>
      */
-    private function validateAssetInput(array $old, ?int $excludeAssetId = null): array
+    private function validateAssetInput(array $old, ?int $excludeAssetId = null, ?int $lockedClientId = null): array
     {
         $errors = [];
-        $clientId = $this->validatedForeignKey('client_id', 'Wybierz klienta istniejącego w bazie.', $errors, $this->assetRepository->clientExists(...));
+        $clientId = $lockedClientId ?? $this->validatedForeignKey('client_id', 'Wybierz klienta istniejącego w bazie.', $errors, $this->assetRepository->clientExists(...));
         $categoryId = $this->validatedForeignKey('category_id', 'Wybierz kategorię istniejącą w bazie.', $errors, $this->assetRepository->categoryExists(...));
         $assignedTechnicianId = $this->validatedOptionalForeignKey('assigned_technician_id', 'Wybierz aktywnego technika istniejącego w bazie.', $errors, $this->assetRepository->technicianExists(...));
 
@@ -299,18 +306,45 @@ final class AssetController extends AppController
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */
-    private function renderAddAsset(array $errors = [], array $old = []): void
+    private function renderAddAsset(array $errors = [], array $old = [], ?int $lockedClientId = null): void
     {
+        $clients = $this->assetRepository->findClientLocations();
+        if ($lockedClientId !== null) {
+            $clients = array_values(array_filter(
+                $clients,
+                static fn (array $client): bool => (int) $client['id'] === $lockedClientId,
+            ));
+        }
+
         $this->render('add-asset', [
             'pageTitle' => 'Rejestracja Nowej Maszyny w EAM',
             'categories' => $this->assetRepository->findCategories(),
-            'clients' => $this->assetRepository->findClientLocations(),
+            'clients' => $clients,
+            'lockedClientId' => $lockedClientId,
             'technicians' => $this->assetRepository->findTechnicians(),
             'statuses' => AssetStatus::cases(),
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
             'old' => $old,
         ]);
+    }
+
+    private function lockedClientIdForReporter(): ?int
+    {
+        if (($_SESSION['role'] ?? '') !== 'REPORTER') {
+            return null;
+        }
+
+        $userId = $_SESSION['user_id'] ?? null;
+        $user = is_int($userId) ? $this->userRepository->findById($userId) : null;
+
+        if ($user === null || $user->clientId === null) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+            exit;
+        }
+
+        return $user->clientId;
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */

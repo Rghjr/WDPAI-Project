@@ -13,6 +13,7 @@ final class UserRepository implements UserRepositoryInterface
 {
     private const USER_SELECT = "SELECT
                 u.id,
+                u.client_id,
                 u.email,
                 u.first_name,
                 u.last_name,

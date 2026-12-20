@@ -6,10 +6,10 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 
 | Obszar | Co działa obecnie |
 |---|---|
-| Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF i `password_verify()` oraz kontrolą ról `ADMIN` i `TECHNICIAN`. |
-| Konta demonstracyjne | Zestaw 8 kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
+| Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF i `password_verify()` oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
+| Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
 | Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). |
-| Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla roli `ADMIN` (`/assets/add`, `POST /assets`). |
+| Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) może dodać maszynę wyłącznie do swojej firmy. |
 | Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`), formularz nowej firmy (`GET`/`POST /clients/add`) oraz edycja istniejącej firmy (`GET`/`POST /clients/{id}/edit`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Kategorie maszyn | Lista kategorii maszyn (`/categories`) wraz z kategoriami z seeda oraz formularz nowej kategorii (`GET`/`POST /categories/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Mapa operacyjna | Podgląd lokalizacji klientów i statystyk zespołu/zgłoszeń na mapie (`/map`, Leaflet JS). |
@@ -178,8 +178,9 @@ Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `
 - Klasy `LoginThrottle` (`src/Service/LoginThrottle.php`) i `ValidationService` (`src/Service/ValidationService.php`) są już w `src/Service/`, natomiast `SecurityController::login()` jeszcze ich nie wywołuje.
 
 Role w systemie:
-- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
-- `TECHNICIAN` — dostęp do tras wymagających zalogowania oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
+- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), akceptowanie i odrzucanie maszyn oczekujących (`GET`/`POST /assets/{id}/review`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
+- `TECHNICIAN` — dostęp do tras wymagających zalogowania, rejestracja maszyny do akceptacji (`GET /assets/add`, `POST /assets`) oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
+- `REPORTER` — dostęp do tras wymagających zalogowania oraz rejestracja maszyny wyłącznie w obrębie przypisanej firmy (`GET /assets/add`, `POST /assets`); każde zgłoszenie maszyny trafia do akceptacji dyspozytora.
 
 Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
 
@@ -193,6 +194,7 @@ Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFi
 | `TECHNICIAN` | Łukasz Wójcik | `lukasz.wojcik@assetfix.ai` | `AssetFix2026!` |
 | `TECHNICIAN` | Karolina Mazur | `karolina.mazur@assetfix.ai` | `AssetFix2026!` |
 | `TECHNICIAN` | Dawid Lewandowski | `dawid.lewandowski@assetfix.ai` | `AssetFix2026!` |
+| `REPORTER` | Katarzyna Kowalczyk | `reporter@assetfix.ai` | `AssetFix2026!` |
 
 > Konto `dawid.lewandowski@assetfix.ai` ma w seedzie `is_active = FALSE`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
 
