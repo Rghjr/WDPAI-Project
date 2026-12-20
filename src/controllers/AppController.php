@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Repository\TicketRepository;
+
 abstract class AppController
 {
     protected function render(string $template, array $variables = []): void
@@ -13,6 +15,14 @@ abstract class AppController
 
         if (!is_file($templatePath)) {
             throw new \RuntimeException('View not found: ' . $template);
+        }
+
+        if (isset($_SESSION['user_id']) && !array_key_exists('openTicketCount', $variables)) {
+            try {
+                $variables['openTicketCount'] = (new TicketRepository())->countOpen();
+            } catch (\Throwable) {
+                $variables['openTicketCount'] = 0;
+            }
         }
 
         extract($variables, EXTR_SKIP);
