@@ -36,12 +36,13 @@ $totalClients = count($clients);
                             <th scope="col">Współrzędne GPS</th>
                             <th scope="col">Maszyny</th>
                             <th scope="col">Otwarte Zgłoszenia</th>
+                            <th scope="col" class="text-right">Akcja</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($clients)): ?>
                             <tr>
-                                <td colspan="7" class="text-muted">Brak firm w bazie. Dodaj pierwszą firmę.</td>
+                                <td colspan="8" class="text-muted">Brak firm w bazie. Dodaj pierwszą firmę.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($clients as $client): ?>
@@ -59,6 +60,11 @@ $totalClients = count($clients);
                                     </td>
                                     <td><span class="font-bold"><?= $client->assetCount ?></span></td>
                                     <td><span class="font-bold"><?= $client->activeTicketsCount ?></span></td>
+                                    <td class="text-right">
+                                        <a href="/clients/<?= $client->id ?>/edit" class="btn-secondary btn-sm">
+                                            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edytuj
+                                        </a>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

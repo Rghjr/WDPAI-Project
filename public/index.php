@@ -105,6 +105,8 @@ $routing->get('/profile', UserController::class, 'profile');
 $routing->get('/clients', ClientController::class, 'index');
 $routing->get('/clients/add', ClientController::class, 'add');
 $routing->post('/clients/add', ClientController::class, 'store');
+$routing->get('/clients/{id}/edit', ClientController::class, 'edit');
+$routing->post('/clients/{id}/edit', ClientController::class, 'update');
 
 // Moduł uwierzytelniania i sesji (SecurityController)
 $routing->get('/login', SecurityController::class, 'login');
