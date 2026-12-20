@@ -520,6 +520,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     border-color: transparent;
 }
 
+.dashboard-header > div {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.dashboard-header .meta-pill,
+.dashboard-header .btn-primary {
+    white-space: nowrap;
+}
+
 /* ==========================================================================
    6. Statystyki KPI (Grid)
    ========================================================================== */
@@ -1126,6 +1136,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     font-size: 0.9rem;
 }
 
+.form-header__top {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.form-header__top .btn-secondary,
+.form-header__top .meta-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -1413,6 +1434,77 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 @media (max-width: 840px) {
+    .data-table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .data-table--stack,
+    .data-table--stack tbody,
+    .data-table--stack tr,
+    .data-table--stack td {
+        display: block;
+        width: 100%;
+    }
+
+    .data-table--stack tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .data-table--stack tbody tr {
+        background: var(--clr-bg-card-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+    }
+
+    .data-table--stack tbody tr:hover {
+        background: var(--clr-bg-card-subtle);
+    }
+
+    .data-table--stack tbody td {
+        display: grid;
+        grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+        justify-items: end;
+        padding: 10px 14px;
+        text-align: right;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table--stack tbody td::before {
+        content: attr(data-label);
+        justify-self: start;
+        font-family: var(--font-main);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--clr-text-muted);
+        text-align: left;
+    }
+
+    .data-table--stack tbody td:not([data-label]) {
+        display: block;
+        text-align: left;
+    }
+
+    .data-table--stack tbody td:not([data-label])::before {
+        content: none;
+    }
+
+    .data-table--stack tbody td:last-child {
+        border-bottom: none;
+    }
+
     .site-navigation {
         flex-direction: column;
         align-items: flex-start;
@@ -1462,11 +1554,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .w-full { width: 100%; }
 .flex-row { display: flex; align-items: center; gap: 10px; }
+.flex-wrap { flex-wrap: wrap; }
 .flex-between { display: flex; justify-content: space-between; align-items: center; }
 .flex-center { display: flex; justify-content: center; align-items: center; }
 .gap-xs { gap: 6px; }
 .gap-sm { gap: 8px; }
 .gap-md { gap: 12px; }
+
+.mt-lg { margin-top: 24px; }
+.mt-xl { margin-top: 32px; }
 
 .mb-xs { margin-bottom: 4px; }
 .mb-sm { margin-bottom: 8px; }
@@ -1559,6 +1655,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     padding: 20px;
     background: var(--clr-bg-card-subtle);
     margin: 0;
+}
+
+.form-section.mt-lg {
+    margin-top: 24px;
 }
 
 .form-actions {

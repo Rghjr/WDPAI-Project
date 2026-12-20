@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Controller\AssetController;
+use App\Controller\CategoryController;
+use App\Controller\ClientController;
 use App\Controller\DefaultController;
 use App\Controller\DiagnosticController;
 use App\Controller\DispatchController;
@@ -10,7 +12,9 @@ use App\Controller\SecurityController;
 use App\Controller\TicketController;
 use App\Controller\UserController;
 use App\Database;
+use App\Repository\AssetCategoryRepository;
 use App\Repository\AssetRepository;
+use App\Repository\ClientRepository;
 use App\Repository\TicketRepository;
 use App\Repository\UserRepository;
 use App\Routing;
@@ -32,6 +36,8 @@ $database = Database::getConnection();
 $ticketRepository = new TicketRepository($database);
 $assetRepository = new AssetRepository($database);
 $userRepository = new UserRepository($database);
+$clientRepository = new ClientRepository($database);
+$assetCategoryRepository = new AssetCategoryRepository($database);
 
 $routing = new Routing();
 
@@ -50,6 +56,14 @@ $routing->register(
 $routing->register(
     UserController::class,
     static fn (): UserController => new UserController($userRepository),
+);
+$routing->register(
+    ClientController::class,
+    static fn (): ClientController => new ClientController($clientRepository),
+);
+$routing->register(
+    CategoryController::class,
+    static fn (): CategoryController => new CategoryController($assetCategoryRepository),
 );
 $routing->register(
     SecurityController::class,
@@ -93,6 +107,18 @@ $routing->get('/diagnostics', DiagnosticController::class, 'index');
 // Moduł Użytkowników, Kwalifikacji i Auth (UserController)
 $routing->get('/admin/users', UserController::class, 'index');
 $routing->get('/profile', UserController::class, 'profile');
+
+// Moduł Firm Klientów (ClientController)
+$routing->get('/clients', ClientController::class, 'index');
+$routing->get('/clients/add', ClientController::class, 'add');
+$routing->post('/clients/add', ClientController::class, 'store');
+$routing->get('/clients/{id}/edit', ClientController::class, 'edit');
+$routing->post('/clients/{id}/edit', ClientController::class, 'update');
+
+// Moduł Kategorii Maszyn (CategoryController)
+$routing->get('/categories', CategoryController::class, 'index');
+$routing->get('/categories/add', CategoryController::class, 'add');
+$routing->post('/categories/add', CategoryController::class, 'store');
 
 // Moduł uwierzytelniania i sesji (SecurityController)
 $routing->get('/login', SecurityController::class, 'login');
