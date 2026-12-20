@@ -10,6 +10,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Konta demonstracyjne | Zestaw 8 kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
 | Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). |
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla roli `ADMIN` (`/assets/add`, `POST /assets`). |
+| Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`) oraz formularz nowej firmy (`GET`/`POST /clients/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Mapa operacyjna | Podgląd lokalizacji klientów i statystyk zespołu/zgłoszeń na mapie (`/map`, Leaflet JS). |
 | Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`). |
 | Konteneryzacja | Środowisko uruchomieniowe oparte o Docker Compose (Nginx, PHP-FPM, PostgreSQL 16). |
@@ -176,7 +177,7 @@ Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `
 - Klasy `LoginThrottle` (`src/Service/LoginThrottle.php`) i `ValidationService` (`src/Service/ValidationService.php`) są już w `src/Service/`, natomiast `SecurityController::login()` jeszcze ich nie wywołuje.
 
 Role w systemie:
-- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
+- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista firm i dodawanie nowej firmy (`GET /clients`, `GET`/`POST /clients/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
 - `TECHNICIAN` — dostęp do tras wymagających zalogowania oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
 
 Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
@@ -230,6 +231,9 @@ flowchart TD
 | `GET` | `/assets/add` | `AssetController::add` | `ADMIN` |
 | `POST` | `/assets` | `AssetController::store` | `ADMIN` |
 | `GET` | `/assets/{id}` | `AssetController::show` | Zalogowany |
+| `GET` | `/clients` | `ClientController::index` | `ADMIN` |
+| `GET` | `/clients/add` | `ClientController::add` | `ADMIN` |
+| `POST` | `/clients/add` | `ClientController::store` | `ADMIN` |
 | `GET` | `/map` | `DispatchController::map` | Zalogowany |
 | `GET` | `/schedule` | `DispatchController::schedule` | Zalogowany |
 | `GET` | `/maintenance` | `DispatchController::schedule` | Zalogowany |

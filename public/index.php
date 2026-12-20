@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controller\AssetController;
+use App\Controller\ClientController;
 use App\Controller\DefaultController;
 use App\Controller\DiagnosticController;
 use App\Controller\DispatchController;
@@ -11,6 +12,7 @@ use App\Controller\TicketController;
 use App\Controller\UserController;
 use App\Database;
 use App\Repository\AssetRepository;
+use App\Repository\ClientRepository;
 use App\Repository\TicketRepository;
 use App\Repository\UserRepository;
 use App\Routing;
@@ -32,6 +34,7 @@ $database = Database::getConnection();
 $ticketRepository = new TicketRepository($database);
 $assetRepository = new AssetRepository($database);
 $userRepository = new UserRepository($database);
+$clientRepository = new ClientRepository($database);
 
 $routing = new Routing();
 
@@ -50,6 +53,10 @@ $routing->register(
 $routing->register(
     UserController::class,
     static fn (): UserController => new UserController($userRepository),
+);
+$routing->register(
+    ClientController::class,
+    static fn (): ClientController => new ClientController($clientRepository),
 );
 $routing->register(
     SecurityController::class,
@@ -93,6 +100,11 @@ $routing->get('/diagnostics', DiagnosticController::class, 'index');
 // Moduł Użytkowników, Kwalifikacji i Auth (UserController)
 $routing->get('/admin/users', UserController::class, 'index');
 $routing->get('/profile', UserController::class, 'profile');
+
+// Moduł Firm Klientów (ClientController)
+$routing->get('/clients', ClientController::class, 'index');
+$routing->get('/clients/add', ClientController::class, 'add');
+$routing->post('/clients/add', ClientController::class, 'store');
 
 // Moduł uwierzytelniania i sesji (SecurityController)
 $routing->get('/login', SecurityController::class, 'login');

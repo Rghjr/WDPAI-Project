@@ -61,6 +61,12 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
         </li>
         <?php if ($isAdmin): ?>
         <li>
+            <a href="/clients" class="<?= (str_starts_with($path, '/clients') ? 'active' : '') ?>">
+                <i class="fa-solid fa-building" aria-hidden="true"></i>
+                <span>Firmy</span>
+            </a>
+        </li>
+        <li>
             <a href="/admin/users" class="<?= ($path === '/admin/users' ? 'active' : '') ?>">
                 <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
                 <span>Zespół</span>
