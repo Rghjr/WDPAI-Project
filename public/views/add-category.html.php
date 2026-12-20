@@ -1,6 +1,6 @@
         <div class="form-card">
             <header class="form-header">
-                <div class="flex-between mb-sm">
+                <div class="form-header__top flex-between mb-sm">
                     <a href="/categories" class="btn-secondary btn-sm"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Wróć do listy kategorii</a>
                     <span class="meta-pill"><i class="fa-solid fa-tags" aria-hidden="true"></i> EAM Kategorie</span>
                 </div>

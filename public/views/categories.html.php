@@ -26,7 +26,7 @@ $totalCategories = count($categories);
 
         <section class="data-table-container">
             <div class="table-responsive">
-                <table class="data-table" aria-label="Lista kategorii maszyn">
+                <table class="data-table data-table--stack" aria-label="Lista kategorii maszyn">
                     <thead>
                         <tr>
                             <th scope="col">ID</th>
@@ -43,10 +43,10 @@ $totalCategories = count($categories);
                         <?php else: ?>
                             <?php foreach ($categories as $category): ?>
                                 <tr>
-                                    <td class="font-mono">#<?= $category->id ?></td>
-                                    <td class="font-bold"><?= htmlspecialchars($category->name, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars($category->description ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><span class="font-bold"><?= $category->assetCount ?></span></td>
+                                    <td class="font-mono" data-label="ID">#<?= $category->id ?></td>
+                                    <td class="font-bold" data-label="Nazwa kategorii"><?= htmlspecialchars($category->name, ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td data-label="Opis"><?= htmlspecialchars($category->description ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td data-label="Maszyny"><span class="font-bold"><?= $category->assetCount ?></span></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

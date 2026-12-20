@@ -26,7 +26,7 @@ $totalClients = count($clients);
 
         <section class="data-table-container">
             <div class="table-responsive">
-                <table class="data-table" aria-label="Lista firm klientów">
+                <table class="data-table data-table--stack" aria-label="Lista firm klientów">
                     <thead>
                         <tr>
                             <th scope="col">ID</th>
@@ -47,20 +47,20 @@ $totalClients = count($clients);
                         <?php else: ?>
                             <?php foreach ($clients as $client): ?>
                                 <tr>
-                                    <td class="font-mono">#<?= $client->id ?></td>
-                                    <td class="font-bold"><?= htmlspecialchars($client->name, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars($client->address, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars($client->city, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td class="font-mono text-xs">
+                                    <td class="font-mono" data-label="ID">#<?= $client->id ?></td>
+                                    <td class="font-bold" data-label="Nazwa firmy"><?= htmlspecialchars($client->name, ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td data-label="Adres"><?= htmlspecialchars($client->address, ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td data-label="Miasto"><?= htmlspecialchars($client->city, ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td class="font-mono text-xs" data-label="Współrzędne GPS">
                                         <?php if ($client->latitude !== null && $client->longitude !== null): ?>
                                             <?= htmlspecialchars(number_format($client->latitude, 6, '.', ''), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars(number_format($client->longitude, 6, '.', ''), ENT_QUOTES, 'UTF-8') ?>
                                         <?php else: ?>
                                             —
                                         <?php endif; ?>
                                     </td>
-                                    <td><span class="font-bold"><?= $client->assetCount ?></span></td>
-                                    <td><span class="font-bold"><?= $client->activeTicketsCount ?></span></td>
-                                    <td class="text-right">
+                                    <td data-label="Maszyny"><span class="font-bold"><?= $client->assetCount ?></span></td>
+                                    <td data-label="Otwarte zgłoszenia"><span class="font-bold"><?= $client->activeTicketsCount ?></span></td>
+                                    <td class="text-right" data-label="Akcja">
                                         <a href="/clients/<?= $client->id ?>/edit" class="btn-secondary btn-sm">
                                             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edytuj
                                         </a>
