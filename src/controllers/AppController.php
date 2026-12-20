@@ -20,11 +20,14 @@ abstract class AppController
 
         if (isset($_SESSION['user_id']) && !array_key_exists('openTicketCount', $variables)) {
             try {
-                $reporterClientId = $this->isReporter() ? $this->currentReporterClientId() : null;
-                if ($this->isReporter() && $reporterClientId === null) {
+                $isReporter = $this->isReporter();
+                $isTechnician = $this->isTechnician();
+                $reporterClientId = $isReporter ? $this->currentReporterClientId() : null;
+                $technicianId = $isTechnician ? $this->currentTechnicianId() : null;
+                if (($isReporter && $reporterClientId === null) || ($isTechnician && $technicianId === null)) {
                     $variables['openTicketCount'] = 0;
                 } else {
-                    $variables['openTicketCount'] = (new TicketRepository())->countOpen($reporterClientId);
+                    $variables['openTicketCount'] = (new TicketRepository())->countOpen($reporterClientId, $technicianId);
                 }
             } catch (\Throwable) {
                 $variables['openTicketCount'] = 0;
@@ -123,6 +126,38 @@ abstract class AppController
         }
 
         return $clientId;
+    }
+
+    protected function isTechnician(): bool
+    {
+        return ($_SESSION['role'] ?? '') === 'TECHNICIAN';
+    }
+
+    protected function currentTechnicianId(): ?int
+    {
+        if (!$this->isTechnician()) {
+            return null;
+        }
+
+        $userId = $_SESSION['user_id'] ?? null;
+
+        return is_int($userId) ? $userId : null;
+    }
+
+    protected function technicianIdOrFail(): ?int
+    {
+        if (!$this->isTechnician()) {
+            return null;
+        }
+
+        $technicianId = $this->currentTechnicianId();
+        if ($technicianId === null) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            exit;
+        }
+
+        return $technicianId;
     }
 
     protected function requireRole(string ...$roles): void

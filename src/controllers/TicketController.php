@@ -23,6 +23,7 @@ final class TicketController extends AppController
     {
         $this->requireLogin();
         $reporterClientId = $this->reporterClientIdOrFail();
+        $technicianId = $this->technicianIdOrFail();
 
         $status = isset($_GET['status']) && is_string($_GET['status']) ? strtoupper($_GET['status']) : null;
         $priority = isset($_GET['priority']) && is_string($_GET['priority']) ? strtoupper($_GET['priority']) : null;
@@ -31,8 +32,8 @@ final class TicketController extends AppController
 
         $this->render('tickets', [
             'pageTitle' => 'AssetFix AI – Lista Zgłoszeń Awarii',
-            'tickets' => $this->ticketRepository->findAll($status, $priority, $search, $filter, $reporterClientId),
-            'stats' => $this->ticketRepository->getStats($reporterClientId),
+            'tickets' => $this->ticketRepository->findAll($status, $priority, $search, $filter, $reporterClientId, $technicianId),
+            'stats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
             'activeStatus' => $status,
             'activeFilter' => $filter,
             'searchQuery' => $search ?? '',
@@ -44,6 +45,7 @@ final class TicketController extends AppController
     {
         $this->requireLogin();
         $reporterClientId = $this->reporterClientIdOrFail();
+        $technicianId = $this->technicianIdOrFail();
 
         if ($id <= 0) {
             http_response_code(400);
@@ -60,6 +62,12 @@ final class TicketController extends AppController
         }
 
         if ($reporterClientId !== null && $ticket->clientId !== $reporterClientId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        if ($technicianId !== null && !$ticket->isVisibleToTechnician($technicianId)) {
             http_response_code(403);
             $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
             return;
@@ -164,16 +172,6 @@ final class TicketController extends AppController
             return;
         }
 
-        // CSRF validation
-        $csrfToken = $_POST['csrf_token'] ?? '';
-
-        if (!$this->validateCsrfOrFail($csrfToken, function () use ($id): void {
-            $this->render('ticket', $this->buildTicketViewContext($id, 'Nieprawidłowy token bezpieczeństwa.'));
-        })) {
-
-            return;
-        }
-
         // Role-based access control
         $userRole = $_SESSION['role'] ?? '';
         $isAdmin = $userRole === 'ADMIN';
@@ -183,6 +181,16 @@ final class TicketController extends AppController
         if (!$isAdmin && (!$isTechnician || !$isAssigned)) {
             http_response_code(403);
             $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        // CSRF validation
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail($csrfToken, function () use ($id): void {
+            $this->render('ticket', $this->buildTicketViewContext($id, 'Nieprawidłowy token bezpieczeństwa.'));
+        })) {
+
             return;
         }
 

@@ -60,4 +60,10 @@ final readonly class Ticket
             closedAt: isset($row['closed_at']) ? (string) $row['closed_at'] : null,
         );
     }
+
+    public function isVisibleToTechnician(int $technicianId): bool
+    {
+        return $this->assignedTo === $technicianId
+            || ($this->assignedTo === null && in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true));
+    }
 }

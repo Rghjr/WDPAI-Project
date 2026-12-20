@@ -46,13 +46,15 @@ final class DefaultController extends AppController
             }
         }
 
+        $technicianId = $this->technicianIdOrFail();
+
         $this->render('home', [
             'pageTitle' => 'Pulpit Operacyjny | AssetFix AI',
             'currentUser' => $currentUser,
-            'ticketStats' => $this->ticketRepository->getStats($reporterClientId),
+            'ticketStats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
             'assetStats' => $this->assetRepository->getStats($reporterClientId),
-            'activeTickets' => $this->ticketRepository->findLatestActive(3, $reporterClientId),
-            'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident($reporterClientId),
+            'activeTickets' => $this->ticketRepository->findLatestActive(3, $reporterClientId, $technicianId),
+            'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident($reporterClientId, $technicianId),
         ]);
     }
 

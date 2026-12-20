@@ -28,14 +28,11 @@ final class TicketRepository
         ?string $search = null,
         ?string $filter = null,
         ?int $clientId = null,
+        ?int $technicianId = null,
     ): array {
         $sql = 'SELECT * FROM v_ticket_overview WHERE 1=1';
         $params = [];
-
-        if ($clientId !== null) {
-            $sql .= ' AND client_id = :client_id';
-            $params['client_id'] = $clientId;
-        }
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
 
         $allowedStatuses = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
         if ($status !== null && in_array($status, $allowedStatuses, true)) {
@@ -80,19 +77,18 @@ final class TicketRepository
     /**
      * @return array<int, Ticket>
      */
-    public function findLatestActive(int $limit = 5, ?int $clientId = null): array
+    public function findLatestActive(int $limit = 5, ?int $clientId = null, ?int $technicianId = null): array
     {
         $sql = "SELECT * FROM v_ticket_overview
              WHERE status IN ('OPEN', 'IN_PROGRESS')";
-        if ($clientId !== null) {
-            $sql .= ' AND client_id = :client_id';
-        }
+        $params = [];
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
         $sql .= " ORDER BY CASE priority WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, created_at DESC
              LIMIT :limit";
 
         $stmt = $this->pdo->prepare($sql);
-        if ($clientId !== null) {
-            $stmt->bindValue('client_id', $clientId, PDO::PARAM_INT);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue($name, $value, PDO::PARAM_INT);
         }
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
@@ -136,15 +132,12 @@ final class TicketRepository
         return $stmt->fetchAll();
     }
 
-    public function findLatestCriticalIncident(?int $clientId = null): ?Ticket
+    public function findLatestCriticalIncident(?int $clientId = null, ?int $technicianId = null): ?Ticket
     {
         $sql = "SELECT * FROM v_ticket_overview
              WHERE status IN ('OPEN', 'IN_PROGRESS')";
         $params = [];
-        if ($clientId !== null) {
-            $sql .= ' AND client_id = :client_id';
-            $params['client_id'] = $clientId;
-        }
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
         $sql .= " ORDER BY CASE priority WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, created_at DESC
              LIMIT 1";
 
@@ -158,19 +151,18 @@ final class TicketRepository
     /**
      * @return array<int, Ticket>
      */
-    public function findAiDiagnosed(int $limit = 8, ?int $clientId = null): array
+    public function findAiDiagnosed(int $limit = 8, ?int $clientId = null, ?int $technicianId = null): array
     {
         $sql = 'SELECT * FROM v_ticket_overview
              WHERE ai_suggestion IS NOT NULL';
-        if ($clientId !== null) {
-            $sql .= ' AND client_id = :client_id';
-        }
+        $params = [];
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
         $sql .= ' ORDER BY created_at DESC
              LIMIT :limit';
 
         $stmt = $this->pdo->prepare($sql);
-        if ($clientId !== null) {
-            $stmt->bindValue('client_id', $clientId, PDO::PARAM_INT);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue($name, $value, PDO::PARAM_INT);
         }
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
@@ -181,7 +173,7 @@ final class TicketRepository
     /**
      * @return array<string, int>
      */
-    public function getStats(?int $clientId = null): array
+    public function getStats(?int $clientId = null, ?int $technicianId = null): array
     {
         $sql = "SELECT
                 COUNT(*)::int AS total,
@@ -192,13 +184,9 @@ final class TicketRepository
                 COUNT(*) FILTER (WHERE status IN ('OPEN', 'IN_PROGRESS'))::int AS active_count,
                 COUNT(*) FILTER (WHERE priority IN ('CRITICAL', 'HIGH') AND status IN ('OPEN', 'IN_PROGRESS'))::int AS urgent_count,
                 COUNT(*) FILTER (WHERE priority = 'CRITICAL' AND status IN ('OPEN', 'IN_PROGRESS'))::int AS critical_count
-             FROM v_ticket_overview";
+             FROM v_ticket_overview WHERE 1=1";
         $params = [];
-
-        if ($clientId !== null) {
-            $sql .= ' WHERE client_id = :client_id';
-            $params['client_id'] = $clientId;
-        }
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -209,15 +197,11 @@ final class TicketRepository
         return $row;
     }
 
-    public function countOpen(?int $clientId = null): int
+    public function countOpen(?int $clientId = null, ?int $technicianId = null): int
     {
         $sql = "SELECT COUNT(*)::int FROM v_ticket_overview WHERE status = 'OPEN'";
         $params = [];
-
-        if ($clientId !== null) {
-            $sql .= ' AND client_id = :client_id';
-            $params['client_id'] = $clientId;
-        }
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -300,5 +284,27 @@ final class TicketRepository
     {
         $stmt = $this->pdo->prepare('DELETE FROM tickets WHERE id = :id');
         $stmt->execute(['id' => $id]);
+    }
+
+    /**
+     * @param array<string, int> $params
+     */
+    private function appendVisibilityFilter(
+        string $sql,
+        array &$params,
+        ?int $clientId,
+        ?int $technicianId,
+    ): string {
+        if ($clientId !== null) {
+            $sql .= ' AND client_id = :client_id';
+            $params['client_id'] = $clientId;
+        }
+
+        if ($technicianId !== null) {
+            $sql .= " AND (assigned_to = :technician_id OR (assigned_to IS NULL AND status IN ('OPEN', 'IN_PROGRESS')))";
+            $params['technician_id'] = $technicianId;
+        }
+
+        return $sql;
     }
 }
