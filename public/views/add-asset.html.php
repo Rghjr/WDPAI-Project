@@ -1,6 +1,6 @@
         <div class="form-card">
             <header class="form-header">
-                <div class="flex-between mb-sm">
+                <div class="form-header__top flex-between mb-sm">
                     <a href="/assets" class="btn-secondary btn-sm"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Wróć do listy maszyn</a>
                     <span class="meta-pill"><i class="fa-solid fa-industry" aria-hidden="true"></i> EAM Asset Management</span>
                 </div>

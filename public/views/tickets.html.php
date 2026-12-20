@@ -18,7 +18,7 @@ $resolvedCount = (int) ($stats['resolved_count'] ?? 0);
                     Zarządzanie incydentami, naprawami i predykcyjną diagnostyką maszyn (PostgreSQL)
                 </p>
             </div>
-            <div class="flex-row">
+            <div class="flex-row flex-wrap gap-sm">
                 <span class="meta-pill">
                     Aktywne zgłoszenia: <strong class="text-blue"><?= $activeCount ?></strong>
                 </span>
@@ -43,7 +43,7 @@ $resolvedCount = (int) ($stats['resolved_count'] ?? 0);
             </div>
 
             <div class="table-responsive">
-                <table class="data-table" aria-label="Lista zleceń serwisowych">
+                <table class="data-table data-table--stack" aria-label="Lista zleceń serwisowych">
                     <thead>
                         <tr>
                             <th scope="col">Kod Zlecenia</th>
@@ -63,36 +63,40 @@ $resolvedCount = (int) ($stats['resolved_count'] ?? 0);
                         <?php else: ?>
                             <?php foreach ($tickets as $ticket): ?>
                                 <tr>
-                                    <td>
+                                    <td data-label="Kod zlecenia">
                                         <a href="/tickets/<?= $ticket->id ?>" class="ticket-code">
                                             #WO-<?= $ticket->id ?>
                                         </a>
                                     </td>
-                                    <td>
-                                        <div class="font-semibold"><?= htmlspecialchars($ticket->assetName) ?></div>
-                                        <span class="badge-serial"><?= htmlspecialchars($ticket->assetSerialNumber) ?></span>
+                                    <td data-label="Urządzenie i S/N">
+                                        <div>
+                                            <div class="font-semibold"><?= htmlspecialchars($ticket->assetName) ?></div>
+                                            <span class="badge-serial"><?= htmlspecialchars($ticket->assetSerialNumber) ?></span>
+                                        </div>
                                     </td>
-                                    <td>
-                                        <div class="font-semibold"><?= htmlspecialchars($ticket->title) ?></div>
-                                        <?php if ($ticket->aiSuggestion !== null && $ticket->aiSuggestion !== ''): ?>
-                                            <span class="text-muted text-xs"><i class="fa-solid fa-wand-magic-sparkles text-ai"></i> Smart Diagnosis dostępna</span>
-                                        <?php else: ?>
-                                            <span class="text-muted text-xs"><?= htmlspecialchars($ticket->clientName) ?></span>
-                                        <?php endif; ?>
+                                    <td data-label="Tytuł usterki">
+                                        <div>
+                                            <div class="font-semibold"><?= htmlspecialchars($ticket->title) ?></div>
+                                            <?php if ($ticket->aiSuggestion !== null && $ticket->aiSuggestion !== ''): ?>
+                                                <span class="text-muted text-xs"><i class="fa-solid fa-wand-magic-sparkles text-ai"></i> Smart Diagnosis dostępna</span>
+                                            <?php else: ?>
+                                                <span class="text-muted text-xs"><?= htmlspecialchars($ticket->clientName) ?></span>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Priorytet">
                                         <span class="<?= $ticket->priority->badgeClass() ?>"><i class="fa-solid <?= $ticket->priority->iconClass() ?>" aria-hidden="true"></i> <?= $ticket->priority->label() ?></span>
                                     </td>
-                                    <td>
+                                    <td data-label="Status">
                                         <span class="<?= $ticket->status->badgeClass() ?>"><i class="fa-solid <?= $ticket->status->iconClass() ?>" aria-hidden="true"></i> <?= $ticket->status->label() ?></span>
                                     </td>
-                                    <td>
+                                    <td data-label="Przypisany">
                                         <div class="flex-row gap-xs">
                                             <span class="user-pill__avatar"><i class="fa-solid fa-user"></i></span>
                                             <span><?= htmlspecialchars($ticket->technicianName) ?></span>
                                         </div>
                                     </td>
-                                    <td class="text-right">
+                                    <td class="text-right" data-label="Akcja">
                                         <a href="/tickets/<?= $ticket->id ?>" class="btn-secondary btn-sm">
                                             Szczegóły <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                                         </a>

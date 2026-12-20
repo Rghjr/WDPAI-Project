@@ -18,7 +18,7 @@ $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
                     Ewidencja maszyn, historia przeglądów UDT i stan techniczny (PostgreSQL)
                 </p>
             </div>
-            <div class="flex-row">
+            <div class="flex-row flex-wrap gap-sm">
                 <span class="meta-pill">
                     Łącznie maszyn w bazie: <strong class="text-blue"><?= $totalAssets ?></strong>
                 </span>
@@ -85,7 +85,7 @@ $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
             </div>
 
             <div class="table-responsive">
-                <table class="data-table" aria-label="Ewidencja maszyn">
+                <table class="data-table data-table--stack" aria-label="Ewidencja maszyn">
                     <thead>
                         <tr>
                             <th scope="col">ID</th>
@@ -105,38 +105,44 @@ $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
                         <?php else: ?>
                             <?php foreach ($assets as $asset): ?>
                                 <tr>
-                                    <td class="font-mono">#<?= $asset->id ?></td>
-                                    <td>
-                                        <a href="/assets/<?= $asset->id ?>" class="font-bold text-blue"><?= htmlspecialchars($asset->name) ?></a>
-                                        <div class="text-muted text-xs"><i class="fa-solid fa-location-dot"></i> <?= htmlspecialchars($asset->clientName) ?>, <?= htmlspecialchars($asset->clientCity) ?></div>
+                                    <td class="font-mono" data-label="ID">#<?= $asset->id ?></td>
+                                    <td data-label="Nazwa urządzenia">
+                                        <div>
+                                            <a href="/assets/<?= $asset->id ?>" class="font-bold text-blue"><?= htmlspecialchars($asset->name) ?></a>
+                                            <div class="text-muted text-xs"><i class="fa-solid fa-location-dot"></i> <?= htmlspecialchars($asset->clientName) ?>, <?= htmlspecialchars($asset->clientCity) ?></div>
+                                        </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Numer seryjny">
                                         <span class="badge-serial"><?= htmlspecialchars($asset->serialNumber) ?></span>
                                     </td>
-                                    <td><?= htmlspecialchars($asset->categoryName) ?></td>
-                                    <td>
-                                        <span class="<?= $asset->status->badgeClass() ?>"><i class="fa-solid <?= $asset->status->iconClass() ?>"></i> <?= $asset->status->label() ?></span>
-                                        <?php if ($asset->approvalStatus !== \App\Model\AssetApprovalStatus::APPROVED): ?>
-                                            <div class="mt-xs">
-                                                <span class="<?= $asset->approvalStatus->badgeClass() ?>"><i class="fa-solid <?= $asset->approvalStatus->iconClass() ?>"></i> <?= $asset->approvalStatus->label() ?></span>
-                                            </div>
-                                        <?php endif; ?>
+                                    <td data-label="Kategoria"><?= htmlspecialchars($asset->categoryName) ?></td>
+                                    <td data-label="Status techniczny">
+                                        <div>
+                                            <span class="<?= $asset->status->badgeClass() ?>"><i class="fa-solid <?= $asset->status->iconClass() ?>"></i> <?= $asset->status->label() ?></span>
+                                            <?php if ($asset->approvalStatus !== \App\Model\AssetApprovalStatus::APPROVED): ?>
+                                                <div class="mt-xs">
+                                                    <span class="<?= $asset->approvalStatus->badgeClass() ?>"><i class="fa-solid <?= $asset->approvalStatus->iconClass() ?>"></i> <?= $asset->approvalStatus->label() ?></span>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
-                                    <td><?= htmlspecialchars($asset->nextInspectionAt ?? 'Brak danych') ?></td>
-                                    <td class="text-right">
-                                        <a href="/assets/<?= $asset->id ?>" class="btn-secondary btn-sm">
-                                            <i class="fa-solid fa-passport"></i> Paszport EAM
-                                        </a>
-                                        <?php if (($_SESSION['role'] ?? '') === 'ADMIN' && $asset->approvalStatus === \App\Model\AssetApprovalStatus::PENDING): ?>
-                                            <a href="/assets/<?= $asset->id ?>/review" class="btn-primary btn-sm">
-                                                <i class="fa-solid fa-clipboard-check"></i> Weryfikuj
+                                    <td data-label="Następny przegląd"><?= htmlspecialchars($asset->nextInspectionAt ?? 'Brak danych') ?></td>
+                                    <td class="text-right" data-label="Akcja">
+                                        <div class="table-actions">
+                                            <a href="/assets/<?= $asset->id ?>" class="btn-secondary btn-sm">
+                                                <i class="fa-solid fa-passport"></i> Paszport EAM
                                             </a>
-                                        <?php endif; ?>
-                                        <?php if ($asset->activeTicketId !== null): ?>
-                                            <a href="/tickets/<?= $asset->activeTicketId ?>" class="btn-primary btn-sm">
-                                                <i class="fa-solid fa-wrench"></i> Serwis
-                                            </a>
-                                        <?php endif; ?>
+                                            <?php if (($_SESSION['role'] ?? '') === 'ADMIN' && $asset->approvalStatus === \App\Model\AssetApprovalStatus::PENDING): ?>
+                                                <a href="/assets/<?= $asset->id ?>/review" class="btn-primary btn-sm">
+                                                    <i class="fa-solid fa-clipboard-check"></i> Weryfikuj
+                                                </a>
+                                            <?php endif; ?>
+                                            <?php if ($asset->activeTicketId !== null): ?>
+                                                <a href="/tickets/<?= $asset->activeTicketId ?>" class="btn-primary btn-sm">
+                                                    <i class="fa-solid fa-wrench"></i> Serwis
+                                                </a>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
