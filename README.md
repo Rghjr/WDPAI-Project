@@ -11,6 +11,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). |
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla roli `ADMIN` (`/assets/add`, `POST /assets`). |
 | Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`), formularz nowej firmy (`GET`/`POST /clients/add`) oraz edycja istniejącej firmy (`GET`/`POST /clients/{id}/edit`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
+| Kategorie maszyn | Lista kategorii maszyn (`/categories`) wraz z kategoriami z seeda oraz formularz nowej kategorii (`GET`/`POST /categories/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Mapa operacyjna | Podgląd lokalizacji klientów i statystyk zespołu/zgłoszeń na mapie (`/map`, Leaflet JS). |
 | Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`). |
 | Konteneryzacja | Środowisko uruchomieniowe oparte o Docker Compose (Nginx, PHP-FPM, PostgreSQL 16). |
@@ -177,7 +178,7 @@ Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `
 - Klasy `LoginThrottle` (`src/Service/LoginThrottle.php`) i `ValidationService` (`src/Service/ValidationService.php`) są już w `src/Service/`, natomiast `SecurityController::login()` jeszcze ich nie wywołuje.
 
 Role w systemie:
-- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
+- `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
 - `TECHNICIAN` — dostęp do tras wymagających zalogowania oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
 
 Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
@@ -236,6 +237,9 @@ flowchart TD
 | `POST` | `/clients/add` | `ClientController::store` | `ADMIN` |
 | `GET` | `/clients/{id}/edit` | `ClientController::edit` | `ADMIN` |
 | `POST` | `/clients/{id}/edit` | `ClientController::update` | `ADMIN` |
+| `GET` | `/categories` | `CategoryController::index` | `ADMIN` |
+| `GET` | `/categories/add` | `CategoryController::add` | `ADMIN` |
+| `POST` | `/categories/add` | `CategoryController::store` | `ADMIN` |
 | `GET` | `/map` | `DispatchController::map` | Zalogowany |
 | `GET` | `/schedule` | `DispatchController::schedule` | Zalogowany |
 | `GET` | `/maintenance` | `DispatchController::schedule` | Zalogowany |
