@@ -6,6 +6,7 @@ $totalAssets = (int) ($stats['total'] ?? 0);
 $operationalCount = (int) ($stats['operational_count'] ?? 0);
 $failureCount = (int) ($stats['in_repair_count'] ?? 0) + (int) ($stats['out_of_service_count'] ?? 0);
 $due30Days = (int) ($stats['due_30_days'] ?? 0);
+$isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
 ?>
         <header class="dashboard-header mb-lg">
             <div>
@@ -49,14 +50,22 @@ $due30Days = (int) ($stats['due_30_days'] ?? 0);
                 <div class="stat-card__desc"><i class="fa-solid fa-fire" aria-hidden="true"></i> Wymagana obsługa serwisowa</div>
             </div>
 
+            <?php if ($isReporter): ?>
+            <div class="stat-card">
+            <?php else: ?>
             <a href="/schedule" class="stat-card">
+            <?php endif; ?>
                 <div class="stat-card__top">
                     <span class="stat-card__title">Przeglądy w 30 dni</span>
                     <span class="stat-card__icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
                 </div>
                 <div class="stat-card__value"><?= $due30Days ?></div>
                 <div class="stat-card__desc"><i class="fa-solid fa-bell" aria-hidden="true"></i> Dozór UDT i CRON</div>
+            <?php if ($isReporter): ?>
+            </div>
+            <?php else: ?>
             </a>
+            <?php endif; ?>
         </section>
 
         <div class="data-table-container">

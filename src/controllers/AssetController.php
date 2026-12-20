@@ -8,13 +8,11 @@ use App\Model\Asset;
 use App\Model\AssetApprovalStatus;
 use App\Model\AssetStatus;
 use App\Repository\AssetRepository;
-use App\Repository\UserRepositoryInterface;
 
 final class AssetController extends AppController
 {
     public function __construct(
         private AssetRepository $assetRepository,
-        private UserRepositoryInterface $userRepository,
     ) {
     }
 
@@ -22,6 +20,7 @@ final class AssetController extends AppController
     public function index(): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         $category = isset($_GET['category']) && is_string($_GET['category']) ? $_GET['category'] : null;
         $status = isset($_GET['status']) && is_string($_GET['status']) ? strtoupper($_GET['status']) : null;
@@ -29,9 +28,9 @@ final class AssetController extends AppController
 
         $this->render('assets', [
             'pageTitle' => 'EAM – Park Maszynowy i Urządzenia',
-            'assets' => $this->assetRepository->findAll($category, $status, $search),
+            'assets' => $this->assetRepository->findAll($category, $status, $search, clientId: $reporterClientId),
             'categories' => $this->assetRepository->findCategories(),
-            'stats' => $this->assetRepository->getStats(),
+            'stats' => $this->assetRepository->getStats($reporterClientId),
             'activeCategory' => $category ?? '',
             'searchQuery' => $search ?? '',
         ]);
@@ -41,6 +40,7 @@ final class AssetController extends AppController
     public function show(int $id): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         if ($id <= 0) {
             http_response_code(400);
@@ -56,6 +56,12 @@ final class AssetController extends AppController
             return;
         }
 
+        if ($reporterClientId !== null && $asset->clientId !== $reporterClientId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
         $this->render('asset', [
             'pageTitle' => 'Paszport EAM – ' . $asset->name,
             'asset' => $asset,
@@ -67,7 +73,7 @@ final class AssetController extends AppController
     {
         $this->requireRole('ADMIN', 'TECHNICIAN', 'REPORTER');
 
-        $lockedClientId = $this->lockedClientIdForReporter();
+        $lockedClientId = $this->reporterClientIdOrFail();
         $this->renderAddAsset([], [], $lockedClientId);
     }
 
@@ -75,7 +81,7 @@ final class AssetController extends AppController
     {
         $this->requireRole('ADMIN', 'TECHNICIAN', 'REPORTER');
 
-        $lockedClientId = $this->lockedClientIdForReporter();
+        $lockedClientId = $this->reporterClientIdOrFail();
         $old = $this->readAssetFormFields();
         if ($lockedClientId !== null) {
             $old['client_id'] = (string) $lockedClientId;
@@ -327,24 +333,6 @@ final class AssetController extends AppController
             'errors' => $errors,
             'old' => $old,
         ]);
-    }
-
-    private function lockedClientIdForReporter(): ?int
-    {
-        if (($_SESSION['role'] ?? '') !== 'REPORTER') {
-            return null;
-        }
-
-        $userId = $_SESSION['user_id'] ?? null;
-        $user = is_int($userId) ? $this->userRepository->findById($userId) : null;
-
-        if ($user === null || $user->clientId === null) {
-            http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
-            exit;
-        }
-
-        return $user->clientId;
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */

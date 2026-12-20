@@ -8,12 +8,12 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 |---|---|
 | Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF i `password_verify()` oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
 | Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
-| Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). |
-| Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) może dodać maszynę wyłącznie do swojej firmy. |
+| Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). Zgłaszający (`REPORTER`) widzi wyłącznie zgłoszenia maszyn swojej firmy. |
+| Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) widzi wszystkie maszyny swojej firmy (także oczekujące) i może dodać maszynę wyłącznie do swojej firmy. |
 | Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`), formularz nowej firmy (`GET`/`POST /clients/add`) oraz edycja istniejącej firmy (`GET`/`POST /clients/{id}/edit`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Kategorie maszyn | Lista kategorii maszyn (`/categories`) wraz z kategoriami z seeda oraz formularz nowej kategorii (`GET`/`POST /categories/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
-| Mapa operacyjna | Podgląd lokalizacji klientów i statystyk zespołu/zgłoszeń na mapie (`/map`, Leaflet JS). |
-| Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`). |
+| Mapa operacyjna | Podgląd lokalizacji klientów i statystyk zespołu/zgłoszeń na mapie (`/map`, Leaflet JS), niedostępny dla roli `REPORTER`. |
+| Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`), niedostępny dla roli `REPORTER`. |
 | Konteneryzacja | Środowisko uruchomieniowe oparte o Docker Compose (Nginx, PHP-FPM, PostgreSQL 16). |
 
 ## Tech stack
@@ -180,7 +180,7 @@ Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `
 Role w systemie:
 - `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), akceptowanie i odrzucanie maszyn oczekujących (`GET`/`POST /assets/{id}/review`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
 - `TECHNICIAN` — dostęp do tras wymagających zalogowania, rejestracja maszyny do akceptacji (`GET /assets/add`, `POST /assets`) oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`).
-- `REPORTER` — dostęp do tras wymagających zalogowania oraz rejestracja maszyny wyłącznie w obrębie przypisanej firmy (`GET /assets/add`, `POST /assets`); każde zgłoszenie maszyny trafia do akceptacji dyspozytora.
+- `REPORTER` — dostęp wyłącznie do danych swojej firmy: widzi wszystkie maszyny firmy (także `PENDING`), wszystkie zgłoszenia maszyn firmy, pulpit i diagnostykę ograniczone do firmy; może dodać maszynę do swojej firmy (`GET /assets/add`, `POST /assets`) i zgłosić awarię jej zatwierdzonej maszyny. Trasy `/map`, `/schedule` i `/maintenance` zwracają `403`, a maszyny i zgłoszenia innych firm są blokowane w kontrolerach.
 
 Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
 
@@ -231,9 +231,9 @@ flowchart TD
 | `GET` | `/tickets/{id}` | `TicketController::show` | Zalogowany |
 | `POST` | `/tickets/{id}` | `TicketController::updateStatus` | `ADMIN` lub przypisany `TECHNICIAN` |
 | `GET` | `/assets` | `AssetController::index` | Zalogowany |
-| `GET` | `/assets/add` | `AssetController::add` | `ADMIN` |
-| `POST` | `/assets` | `AssetController::store` | `ADMIN` |
-| `GET` | `/assets/{id}` | `AssetController::show` | Zalogowany |
+| `GET` | `/assets/add` | `AssetController::add` | `ADMIN`, `TECHNICIAN`, `REPORTER` |
+| `POST` | `/assets` | `AssetController::store` | `ADMIN`, `TECHNICIAN`, `REPORTER` |
+| `GET` | `/assets/{id}` | `AssetController::show` | Zalogowany (dla `REPORTER` tylko własna firma) |
 | `GET` | `/clients` | `ClientController::index` | `ADMIN` |
 | `GET` | `/clients/add` | `ClientController::add` | `ADMIN` |
 | `POST` | `/clients/add` | `ClientController::store` | `ADMIN` |
@@ -242,9 +242,9 @@ flowchart TD
 | `GET` | `/categories` | `CategoryController::index` | `ADMIN` |
 | `GET` | `/categories/add` | `CategoryController::add` | `ADMIN` |
 | `POST` | `/categories/add` | `CategoryController::store` | `ADMIN` |
-| `GET` | `/map` | `DispatchController::map` | Zalogowany |
-| `GET` | `/schedule` | `DispatchController::schedule` | Zalogowany |
-| `GET` | `/maintenance` | `DispatchController::schedule` | Zalogowany |
+| `GET` | `/map` | `DispatchController::map` | `ADMIN`, `TECHNICIAN` |
+| `GET` | `/schedule` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
+| `GET` | `/maintenance` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/admin/users` | `UserController::index` | `ADMIN` |
 | `GET` | `/profile` | `UserController::profile` | Zalogowany |
 | `GET` | `/login` | `SecurityController::login` | Publiczny |

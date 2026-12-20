@@ -22,6 +22,7 @@ final class TicketController extends AppController
     public function index(): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         $status = isset($_GET['status']) && is_string($_GET['status']) ? strtoupper($_GET['status']) : null;
         $priority = isset($_GET['priority']) && is_string($_GET['priority']) ? strtoupper($_GET['priority']) : null;
@@ -30,8 +31,8 @@ final class TicketController extends AppController
 
         $this->render('tickets', [
             'pageTitle' => 'AssetFix AI – Lista Zgłoszeń Awarii',
-            'tickets' => $this->ticketRepository->findAll($status, $priority, $search, $filter),
-            'stats' => $this->ticketRepository->getStats(),
+            'tickets' => $this->ticketRepository->findAll($status, $priority, $search, $filter, $reporterClientId),
+            'stats' => $this->ticketRepository->getStats($reporterClientId),
             'activeStatus' => $status,
             'activeFilter' => $filter,
             'searchQuery' => $search ?? '',
@@ -42,6 +43,7 @@ final class TicketController extends AppController
     public function show(int $id): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         if ($id <= 0) {
             http_response_code(400);
@@ -54,6 +56,12 @@ final class TicketController extends AppController
         if ($ticket === null) {
             http_response_code(404);
             $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        if ($reporterClientId !== null && $ticket->clientId !== $reporterClientId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
             return;
         }
 
@@ -70,19 +78,21 @@ final class TicketController extends AppController
     public function add(): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
-        $this->renderAddTicket();
+        $this->renderAddTicket([], [], $reporterClientId);
     }
 
     public function store(): void
     {
         $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
 
         $old = $this->readFormFields(['asset_id', 'priority', 'title', 'description']);
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old): void {
-            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+        if (!$this->validateCsrfOrFail($csrfToken, function () use ($old, $reporterClientId): void {
+            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old, $reporterClientId);
         })) {
 
             return;
@@ -92,8 +102,14 @@ final class TicketController extends AppController
 
         $assetId = ctype_digit($old['asset_id']) ? (int) $old['asset_id'] : 0;
         $asset = $assetId > 0 ? $this->assetRepository->findById($assetId) : null;
-        if ($asset === null || $asset->approvalStatus !== AssetApprovalStatus::APPROVED) {
-            $errors['asset_id'] = 'Wybierz zatwierdzoną maszynę z bazy.';
+        if (
+            $asset === null
+            || $asset->approvalStatus !== AssetApprovalStatus::APPROVED
+            || ($reporterClientId !== null && $asset->clientId !== $reporterClientId)
+        ) {
+            $errors['asset_id'] = $reporterClientId !== null
+                ? 'Wybierz zatwierdzoną maszynę swojej firmy.'
+                : 'Wybierz zatwierdzoną maszynę z bazy.';
         }
 
         $priority = TicketPriority::tryFrom(strtoupper($old['priority']));
@@ -114,7 +130,7 @@ final class TicketController extends AppController
 
         if ($errors !== [] || $priority === null) {
             http_response_code(422);
-            $this->renderAddTicket($errors, $old);
+            $this->renderAddTicket($errors, $old, $reporterClientId);
 
             return;
         }
@@ -209,11 +225,14 @@ final class TicketController extends AppController
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */
-    private function renderAddTicket(array $errors = [], array $old = []): void
+    private function renderAddTicket(array $errors = [], array $old = [], ?int $reporterClientId = null): void
     {
         $this->render('add-ticket', [
             'pageTitle' => 'Zgłoś Nową Awarię',
-            'assets' => $this->assetRepository->findAll(approvalStatus: AssetApprovalStatus::APPROVED),
+            'assets' => $this->assetRepository->findAll(
+                approvalStatus: AssetApprovalStatus::APPROVED,
+                clientId: $reporterClientId,
+            ),
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
             'old' => $old,

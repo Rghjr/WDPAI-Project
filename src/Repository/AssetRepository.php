@@ -27,6 +27,7 @@ final class AssetRepository
         ?string $status = null,
         ?string $search = null,
         ?AssetApprovalStatus $approvalStatus = null,
+        ?int $clientId = null,
     ): array {
         $sql = "SELECT
                     a.*,
@@ -69,6 +70,11 @@ final class AssetRepository
         if ($approvalStatus !== null) {
             $sql .= ' AND a.approval_status = :approval_status';
             $params['approval_status'] = $approvalStatus->value;
+        }
+
+        if ($clientId !== null) {
+            $sql .= ' AND a.client_id = :client_id';
+            $params['client_id'] = $clientId;
         }
 
         $sql .= ' ORDER BY a.id ASC';
@@ -225,18 +231,25 @@ final class AssetRepository
     /**
      * @return array<string, int>
      */
-    public function getStats(): array
+    public function getStats(?int $clientId = null): array
     {
-        $stmt = $this->pdo->query(
-            "SELECT
+        $sql = "SELECT
                 COUNT(*)::int AS total,
                 COUNT(*) FILTER (WHERE status = 'OPERATIONAL')::int AS operational_count,
                 COUNT(*) FILTER (WHERE status = 'IN_REPAIR')::int AS in_repair_count,
                 COUNT(*) FILTER (WHERE status = 'OUT_OF_SERVICE')::int AS out_of_service_count,
                 COUNT(*) FILTER (WHERE next_inspection_at IS NOT NULL AND next_inspection_at <= CURRENT_DATE + INTERVAL '30 days')::int AS due_30_days,
                 COUNT(*) FILTER (WHERE next_inspection_at IS NOT NULL AND next_inspection_at <= CURRENT_DATE + INTERVAL '7 days')::int AS due_7_days
-             FROM assets"
-        );
+             FROM assets";
+        $params = [];
+
+        if ($clientId !== null) {
+            $sql .= ' WHERE client_id = :client_id';
+            $params['client_id'] = $clientId;
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
 
         /** @var array<string, int> $row */
         $row = $stmt->fetch() ?: [];

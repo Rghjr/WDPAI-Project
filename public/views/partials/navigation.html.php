@@ -7,6 +7,7 @@ $path = parse_url($currentUri, PHP_URL_PATH) ?: '/';
 $userName = $_SESSION['user_name'] ?? '';
 $isLoggedIn = is_string($userName) && $userName !== '';
 $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
+$isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
 $isAuthScreen = $path === '/login' || $path === '/register';
 $showAppNav = $isLoggedIn && !$isAuthScreen;
 ?>
@@ -40,6 +41,7 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
                 <span>Park maszynowy</span>
             </a>
         </li>
+        <?php if (!$isReporter): ?>
         <li>
             <a href="/map" class="<?= ($path === '/map' ? 'active' : '') ?>">
                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
@@ -52,6 +54,7 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
                 <span>Harmonogramy</span>
             </a>
         </li>
+        <?php endif; ?>
         <li>
             <a href="/diagnostics" class="<?= ($path === '/diagnostics' ? 'active' : '') ?>" title="Centrum Predykcyjnej Analityki AI">
                 <i class="fa-solid fa-brain" aria-hidden="true"></i>

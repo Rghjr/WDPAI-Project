@@ -100,9 +100,11 @@ $isInspectionSoon = $asset->isInspectionSoon();
                 <section class="card-block">
                     <div class="flex-between mb-md">
                         <h2><i class="fa-solid fa-shield-halved text-amber" aria-hidden="true"></i> Status Dozoru Technicznego (UDT)</h2>
+                        <?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
                         <a href="/schedule?tab=udt" class="btn-secondary btn-sm">
                             <i class="fa-solid fa-calendar-check"></i> Terminarz UDT
                         </a>
+                        <?php endif; ?>
                     </div>
 
                     <div class="meta-grid">

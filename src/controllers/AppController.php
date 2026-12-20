@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\TicketRepository;
+use App\Repository\UserRepository;
 
 abstract class AppController
 {
@@ -19,7 +20,12 @@ abstract class AppController
 
         if (isset($_SESSION['user_id']) && !array_key_exists('openTicketCount', $variables)) {
             try {
-                $variables['openTicketCount'] = (new TicketRepository())->countOpen();
+                $reporterClientId = $this->isReporter() ? $this->currentReporterClientId() : null;
+                if ($this->isReporter() && $reporterClientId === null) {
+                    $variables['openTicketCount'] = 0;
+                } else {
+                    $variables['openTicketCount'] = (new TicketRepository())->countOpen($reporterClientId);
+                }
             } catch (\Throwable) {
                 $variables['openTicketCount'] = 0;
             }
@@ -82,6 +88,41 @@ abstract class AppController
         if (!isset($_SESSION['user_id'])) {
             $this->redirect('/login');
         }
+    }
+
+    protected function isReporter(): bool
+    {
+        return ($_SESSION['role'] ?? '') === 'REPORTER';
+    }
+
+    protected function currentReporterClientId(): ?int
+    {
+        if (!$this->isReporter()) {
+            return null;
+        }
+
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!is_int($userId)) {
+            return null;
+        }
+
+        return (new UserRepository())->findById($userId)?->clientId;
+    }
+
+    protected function reporterClientIdOrFail(): ?int
+    {
+        if (!$this->isReporter()) {
+            return null;
+        }
+
+        $clientId = $this->currentReporterClientId();
+        if ($clientId === null) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+            exit;
+        }
+
+        return $clientId;
     }
 
     protected function requireRole(string ...$roles): void

@@ -51,7 +51,7 @@ $routing->register(
 );
 $routing->register(
     AssetController::class,
-    static fn (): AssetController => new AssetController($assetRepository, $userRepository),
+    static fn (): AssetController => new AssetController($assetRepository),
 );
 $routing->register(
     UserController::class,
