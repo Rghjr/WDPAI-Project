@@ -113,11 +113,14 @@ CREATE TABLE tickets (
     status ticket_status NOT NULL DEFAULT 'OPEN',
     ai_suggestion TEXT NULL,
     scheduled_for TIMESTAMPTZ NULL,
+    visit_duration_minutes INTEGER NOT NULL DEFAULT 120,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     closed_at TIMESTAMPTZ NULL,
     CONSTRAINT tickets_closed_at_check
-        CHECK (closed_at IS NULL OR status = 'CLOSED')
+        CHECK (closed_at IS NULL OR status = 'CLOSED'),
+    CONSTRAINT tickets_visit_duration_minutes_check
+        CHECK (visit_duration_minutes > 0)
 );
 
 CREATE TABLE ticket_history (

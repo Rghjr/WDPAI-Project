@@ -135,6 +135,7 @@ erDiagram
         ticket_status status "OPEN|IN_PROGRESS|RESOLVED|CLOSED"
         text ai_suggestion "nullable"
         timestamptz scheduled_for "nullable"
+        int visit_duration_minutes "default 120, > 0"
         timestamptz created_at
         timestamptz updated_at
         timestamptz closed_at "nullable"
