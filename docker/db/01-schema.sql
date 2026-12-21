@@ -152,6 +152,17 @@ CREATE TABLE ticket_interests (
     CONSTRAINT ticket_interests_pk PRIMARY KEY (ticket_id, user_id)
 );
 
+CREATE TABLE ai_suggestions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ticket_id BIGINT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    asked_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
+    cause TEXT NOT NULL,
+    checks TEXT NOT NULL,
+    parts TEXT NOT NULL,
+    similar_ticket_ids BIGINT[] NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================================
 -- 5. LOGI PRZYPOMNIEŃ CRON (PRZEGLĄDY OKRESOWE / UDT)
 -- ============================================================================
@@ -198,4 +209,5 @@ CREATE INDEX idx_tickets_created_at ON tickets (created_at DESC);
 
 CREATE INDEX idx_ticket_history_ticket_id ON ticket_history (ticket_id, created_at DESC);
 CREATE INDEX idx_ticket_photos_ticket_id ON ticket_photos (ticket_id);
+CREATE INDEX idx_ai_suggestions_ticket_id ON ai_suggestions (ticket_id, created_at DESC);
 CREATE INDEX idx_login_attempts_lookup ON login_attempts (email, ip, success, attempted_at DESC);
