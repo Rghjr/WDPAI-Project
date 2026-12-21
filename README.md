@@ -56,13 +56,14 @@ Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i
 ```mermaid
 erDiagram
     roles ||--o{ users : "has"
-    users ||--o{ assets : "assigned_technician"
+    clients |o--o{ users : "employs"
+    users |o--o{ assets : "assigned_technician"
     users ||--o{ tickets : "reports (reported_by)"
-    users ||--o{ tickets : "assigned (assigned_to)"
-    users ||--o{ ticket_history : "changes"
-    users ||--o{ ticket_photos : "uploads"
+    users |o--o{ tickets : "assigned (assigned_to)"
+    users |o--o{ ticket_history : "changes"
+    users |o--o{ ticket_photos : "uploads"
     users ||--o{ ticket_interests : "volunteers"
-    users ||--o{ ai_suggestions : "asks"
+    users |o--o{ ai_suggestions : "asks"
     clients ||--o{ assets : "owns"
     asset_categories ||--o{ assets : "classifies"
     assets ||--o{ tickets : "has"
@@ -74,12 +75,13 @@ erDiagram
 
     roles {
         bigint id PK
-        varchar name UK "ADMIN | TECHNICIAN"
+        varchar name UK "ADMIN | TECHNICIAN | REPORTER"
         varchar description "nullable"
     }
     users {
         bigint id PK
         bigint role_id FK
+        bigint client_id FK "nullable"
         varchar email UK
         varchar password_hash
         varchar first_name
@@ -89,6 +91,8 @@ erDiagram
         varchar base_location "nullable"
         varchar avatar_path "nullable"
         boolean is_active
+        account_status account_status "PENDING|ACTIVE|REJECTED"
+        varchar requested_role "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -116,6 +120,7 @@ erDiagram
         varchar name
         varchar serial_number UK
         asset_status status "OPERATIONAL|IN_REPAIR|OUT_OF_SERVICE"
+        asset_approval_status approval_status "PENDING|APPROVED|REJECTED"
         varchar manufacturer "nullable"
         varchar model "nullable"
         smallint production_year "nullable"
@@ -181,11 +186,18 @@ erDiagram
     reminder_logs {
         bigint id PK
         bigint asset_id FK
-        date reminder_for_date
+        date reminder_for_date UK "unique with asset_id"
         varchar recipient_email
         reminder_status status "SENT|FAILED"
         text error_message "nullable"
         timestamptz sent_at
+    }
+    login_attempts {
+        bigint id PK
+        varchar email
+        varchar ip
+        timestamptz attempted_at
+        boolean success
     }
 ```
 
