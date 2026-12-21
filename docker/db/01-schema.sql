@@ -145,6 +145,13 @@ CREATE TABLE ticket_photos (
     CONSTRAINT ticket_photos_size_check CHECK (size_bytes > 0)
 );
 
+CREATE TABLE ticket_interests (
+    ticket_id BIGINT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ticket_interests_pk PRIMARY KEY (ticket_id, user_id)
+);
+
 -- ============================================================================
 -- 5. LOGI PRZYPOMNIEŃ CRON (PRZEGLĄDY OKRESOWE / UDT)
 -- ============================================================================

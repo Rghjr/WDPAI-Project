@@ -47,7 +47,7 @@ Aplikacja: `http://localhost:8080`
 ## Baza danych i diagram ERD
 
 Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i jest automatycznie ładowany przy pierwszym starcie kontenera bazy danych:
-- `01-schema.sql` — typy `ENUM`, 9 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
+- `01-schema.sql` — typy `ENUM`, 11 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
 - `02-seed.sql` — dane demonstracyjne (role `ADMIN` i `TECHNICIAN`, 8 użytkowników z hashami bcrypt, 8 klientów z GIS, 6 kategorii, 15 maszyn, 20 zgłoszeń, historia oraz metadane zdjęć).
 - `03-logic.sql` — widoki (`v_ticket_overview`, `v_upcoming_inspections`), triggery (`trg_ticket_status_history`, `trg_ticket_sync_closed_at`, `trg_*_updated_at`) oraz funkcje (`fn_open_tickets_for_technician`, `fn_create_ticket`).
 
@@ -61,12 +61,14 @@ erDiagram
     users ||--o{ tickets : "assigned (assigned_to)"
     users ||--o{ ticket_history : "changes"
     users ||--o{ ticket_photos : "uploads"
+    users ||--o{ ticket_interests : "volunteers"
     clients ||--o{ assets : "owns"
     asset_categories ||--o{ assets : "classifies"
     assets ||--o{ tickets : "has"
     assets ||--o{ reminder_logs : "reminded"
     tickets ||--o{ ticket_history : "has"
     tickets ||--o{ ticket_photos : "has"
+    tickets ||--o{ ticket_interests : "has"
 
     roles {
         bigint id PK
@@ -157,6 +159,11 @@ erDiagram
         varchar original_name
         varchar mime_type
         int size_bytes
+        timestamptz created_at
+    }
+    ticket_interests {
+        bigint ticket_id PK, FK
+        bigint user_id PK, FK
         timestamptz created_at
     }
     reminder_logs {
