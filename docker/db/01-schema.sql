@@ -113,11 +113,14 @@ CREATE TABLE tickets (
     status ticket_status NOT NULL DEFAULT 'OPEN',
     ai_suggestion TEXT NULL,
     scheduled_for TIMESTAMPTZ NULL,
+    visit_duration_minutes INTEGER NOT NULL DEFAULT 120,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     closed_at TIMESTAMPTZ NULL,
     CONSTRAINT tickets_closed_at_check
-        CHECK (closed_at IS NULL OR status = 'CLOSED')
+        CHECK (closed_at IS NULL OR status = 'CLOSED'),
+    CONSTRAINT tickets_visit_duration_minutes_check
+        CHECK (visit_duration_minutes > 0)
 );
 
 CREATE TABLE ticket_history (
@@ -140,6 +143,24 @@ CREATE TABLE ticket_photos (
     size_bytes INTEGER NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ticket_photos_size_check CHECK (size_bytes > 0)
+);
+
+CREATE TABLE ticket_interests (
+    ticket_id BIGINT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ticket_interests_pk PRIMARY KEY (ticket_id, user_id)
+);
+
+CREATE TABLE ai_suggestions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ticket_id BIGINT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    asked_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
+    cause TEXT NOT NULL,
+    checks TEXT NOT NULL,
+    parts TEXT NOT NULL,
+    similar_ticket_ids BIGINT[] NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================================================
@@ -188,4 +209,5 @@ CREATE INDEX idx_tickets_created_at ON tickets (created_at DESC);
 
 CREATE INDEX idx_ticket_history_ticket_id ON ticket_history (ticket_id, created_at DESC);
 CREATE INDEX idx_ticket_photos_ticket_id ON ticket_photos (ticket_id);
+CREATE INDEX idx_ai_suggestions_ticket_id ON ai_suggestions (ticket_id, created_at DESC);
 CREATE INDEX idx_login_attempts_lookup ON login_attempts (email, ip, success, attempted_at DESC);

@@ -47,7 +47,7 @@ Aplikacja: `http://localhost:8080`
 ## Baza danych i diagram ERD
 
 Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i jest automatycznie ładowany przy pierwszym starcie kontenera bazy danych:
-- `01-schema.sql` — typy `ENUM`, 9 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
+- `01-schema.sql` — typy `ENUM`, 12 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
 - `02-seed.sql` — dane demonstracyjne (role `ADMIN` i `TECHNICIAN`, 8 użytkowników z hashami bcrypt, 8 klientów z GIS, 6 kategorii, 15 maszyn, 20 zgłoszeń, historia oraz metadane zdjęć).
 - `03-logic.sql` — widoki (`v_ticket_overview`, `v_upcoming_inspections`), triggery (`trg_ticket_status_history`, `trg_ticket_sync_closed_at`, `trg_*_updated_at`) oraz funkcje (`fn_open_tickets_for_technician`, `fn_create_ticket`).
 
@@ -56,26 +56,32 @@ Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i
 ```mermaid
 erDiagram
     roles ||--o{ users : "has"
-    users ||--o{ assets : "assigned_technician"
+    clients |o--o{ users : "employs"
+    users |o--o{ assets : "assigned_technician"
     users ||--o{ tickets : "reports (reported_by)"
-    users ||--o{ tickets : "assigned (assigned_to)"
-    users ||--o{ ticket_history : "changes"
-    users ||--o{ ticket_photos : "uploads"
+    users |o--o{ tickets : "assigned (assigned_to)"
+    users |o--o{ ticket_history : "changes"
+    users |o--o{ ticket_photos : "uploads"
+    users ||--o{ ticket_interests : "volunteers"
+    users |o--o{ ai_suggestions : "asks"
     clients ||--o{ assets : "owns"
     asset_categories ||--o{ assets : "classifies"
     assets ||--o{ tickets : "has"
     assets ||--o{ reminder_logs : "reminded"
     tickets ||--o{ ticket_history : "has"
     tickets ||--o{ ticket_photos : "has"
+    tickets ||--o{ ticket_interests : "has"
+    tickets ||--o{ ai_suggestions : "has"
 
     roles {
         bigint id PK
-        varchar name UK "ADMIN | TECHNICIAN"
+        varchar name UK "ADMIN | TECHNICIAN | REPORTER"
         varchar description "nullable"
     }
     users {
         bigint id PK
         bigint role_id FK
+        bigint client_id FK "nullable"
         varchar email UK
         varchar password_hash
         varchar first_name
@@ -85,6 +91,8 @@ erDiagram
         varchar base_location "nullable"
         varchar avatar_path "nullable"
         boolean is_active
+        account_status account_status "PENDING|ACTIVE|REJECTED"
+        varchar requested_role "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -112,6 +120,7 @@ erDiagram
         varchar name
         varchar serial_number UK
         asset_status status "OPERATIONAL|IN_REPAIR|OUT_OF_SERVICE"
+        asset_approval_status approval_status "PENDING|APPROVED|REJECTED"
         varchar manufacturer "nullable"
         varchar model "nullable"
         smallint production_year "nullable"
@@ -135,6 +144,7 @@ erDiagram
         ticket_status status "OPEN|IN_PROGRESS|RESOLVED|CLOSED"
         text ai_suggestion "nullable"
         timestamptz scheduled_for "nullable"
+        int visit_duration_minutes "default 120, > 0"
         timestamptz created_at
         timestamptz updated_at
         timestamptz closed_at "nullable"
@@ -158,14 +168,36 @@ erDiagram
         int size_bytes
         timestamptz created_at
     }
+    ticket_interests {
+        bigint ticket_id PK, FK
+        bigint user_id PK, FK
+        timestamptz created_at
+    }
+    ai_suggestions {
+        bigint id PK
+        bigint ticket_id FK
+        bigint asked_by FK "nullable"
+        text cause
+        text checks
+        text parts
+        bigint similar_ticket_ids "array"
+        timestamptz created_at
+    }
     reminder_logs {
         bigint id PK
         bigint asset_id FK
-        date reminder_for_date
+        date reminder_for_date UK "unique with asset_id"
         varchar recipient_email
         reminder_status status "SENT|FAILED"
         text error_message "nullable"
         timestamptz sent_at
+    }
+    login_attempts {
+        bigint id PK
+        varchar email
+        varchar ip
+        timestamptz attempted_at
+        boolean success
     }
 ```
 
