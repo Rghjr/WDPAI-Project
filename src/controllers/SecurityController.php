@@ -39,7 +39,7 @@ final class SecurityController extends AppController
         if (
             $credentials === null
             || !password_verify($password, $credentials->passwordHash)
-            || !$credentials->isActive
+            || !$credentials->accountStatus->canLogin()
         ) {
             $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
 

@@ -106,6 +106,7 @@
                     </div>
                 </a>
                 <?php endif; ?>
+<?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
 <a href="/diagnostics" class="action-btn purple" style="display: inline-block;">
                     <i class="fa-solid fa-brain" aria-hidden="true"></i>
                     <div>
@@ -113,6 +114,7 @@
                         <div class="text-xs text-muted">Silnik Ollama</div>
                     </div>
                 </a>
+                <?php endif; ?>
             </div>
         </section>
 
@@ -167,6 +169,7 @@
             </section>
 
             <!-- Panel boczny: Smart Diagnosis AI & Telemetria -->
+            <?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
             <aside class="ai-diagnosis-widget" aria-label="Rekomendacje modułu AI">
                 <div class="ai-widget-header">
                     <div class="ai-widget-brand">
@@ -212,5 +215,6 @@
                     </div>
                 <?php endif; ?>
             </aside>
+            <?php endif; ?>
 
         </div>

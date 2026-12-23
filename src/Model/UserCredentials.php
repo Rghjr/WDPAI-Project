@@ -9,7 +9,7 @@ final readonly class UserCredentials
     public function __construct(
         public int $id,
         public string $passwordHash,
-        public bool $isActive,
+        public AccountStatus $accountStatus,
         public string $roleName,
     ) {
     }
@@ -22,7 +22,7 @@ final readonly class UserCredentials
         return new self(
             id: (int) $row['id'],
             passwordHash: (string) $row['password_hash'],
-            isActive: (bool) $row['is_active'],
+            accountStatus: AccountStatus::tryFrom((string) ($row['account_status'] ?? '')) ?? AccountStatus::PENDING,
             roleName: (string) $row['role_name'],
         );
     }

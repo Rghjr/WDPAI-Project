@@ -212,7 +212,7 @@ Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `
 Role w systemie:
 - `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), akceptowanie i odrzucanie maszyn oczekujących (`GET`/`POST /assets/{id}/review`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
 - `TECHNICIAN` — dostęp do tras wymagających zalogowania, rejestracja maszyny do akceptacji (`GET /assets/add`, `POST /assets`) oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`). Widzi tylko swoje zgłoszenia (dowolny status) i aktywne nieprzypisane zgłoszenia (tylko podgląd) — na liście, pulpicie, w diagnostyce, mapie, harmonogramie i liczniku nawigacji; cudze przypisane zgłoszenia są blokowane w kontrolerach (`403`).
-- `REPORTER` — dostęp wyłącznie do danych swojej firmy: widzi wszystkie maszyny firmy (także `PENDING`), wszystkie zgłoszenia maszyn firmy, pulpit i diagnostykę ograniczone do firmy; może dodać maszynę do swojej firmy (`GET /assets/add`, `POST /assets`) i zgłosić awarię jej zatwierdzonej maszyny. Trasy `/map`, `/schedule` i `/maintenance` zwracają `403`, a maszyny i zgłoszenia innych firm są blokowane w kontrolerach.
+- `REPORTER` — dostęp wyłącznie do danych swojej firmy: widzi wszystkie maszyny firmy (także `PENDING`), wszystkie zgłoszenia maszyn firmy oraz pulpit ograniczony do firmy (bez modułu Smart Diagnosis); może dodać maszynę do swojej firmy (`GET /assets/add`, `POST /assets`) i zgłosić awarię jej zatwierdzonej maszyny. Trasy `/diagnostics`, `/map`, `/schedule` i `/maintenance` zwracają `403`, a maszyny i zgłoszenia innych firm są blokowane w kontrolerach.
 
 Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
 
@@ -228,7 +228,7 @@ Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFi
 | `TECHNICIAN` | Dawid Lewandowski | `dawid.lewandowski@assetfix.ai` | `AssetFix2026!` |
 | `REPORTER` | Katarzyna Kowalczyk | `reporter@assetfix.ai` | `AssetFix2026!` |
 
-> Konto `dawid.lewandowski@assetfix.ai` ma w seedzie `is_active = FALSE`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
+> Konto `pending.user@assetfix.ai` ma w seedzie rolę `TECHNICIAN`, `is_active = FALSE`, `account_status = 'PENDING'` i `requested_role = 'TECHNICIAN'`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. O możliwości zalogowania decyduje wyłącznie `account_status` (`ACTIVE`), a nie `is_active`. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
 
 ### Przepływ logowania
 
@@ -240,7 +240,7 @@ flowchart TD
     D --> E[Walidacja CSRF]
     E -->|fail| F[403 + Nieprawidłowy e-mail lub hasło.]
     E -->|ok| G[UserRepository::findCredentialsByEmail]
-    G -->|brak / nieaktywne / złe hasło| H[Nieprawidłowy e-mail lub hasło.]
+    G -->|brak / status inny niż ACTIVE / złe hasło| H[Nieprawidłowy e-mail lub hasło.]
     G -->|ok + password_verify| I[UserRepository::findById]
     I --> J[session_regenerate_id + zapis sesji]
     J --> K[Redirect 303 na /]
@@ -248,7 +248,7 @@ flowchart TD
 
 ### Autoryzacja i sesja
 
-- **Uwierzytelnianie** w `SecurityController::login()` pobiera poświadczenia przez `UserRepository::findCredentialsByEmail()`, weryfikuje hasło przez `password_verify()` i aktywność konta (`isActive`), a następnie ładuje użytkownika przez `UserRepository::findById()`.
+- **Uwierzytelnianie** w `SecurityController::login()` pobiera poświadczenia przez `UserRepository::findCredentialsByEmail()`, weryfikuje hasło przez `password_verify()` i status konta (`account_status = ACTIVE`), a następnie ładuje użytkownika przez `UserRepository::findById()`.
 - **Autoryzacja** w `AppController::requireLogin()` przekierowuje niezalogowanych na `/login`, a `AppController::requireRole()` sprawdza `$_SESSION['role']` i zwraca `403` z widokiem `forbidden`, gdy rola nie ma uprawnień.
 - **Wylogowanie** odbywa się wyłącznie przez `POST /logout` z weryfikacją tokenu CSRF w `SecurityController::logout()`.
 
@@ -277,6 +277,7 @@ flowchart TD
 | `GET` | `/map` | `DispatchController::map` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/schedule` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/maintenance` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
+| `GET` | `/diagnostics` | `DiagnosticController::index` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/admin/users` | `UserController::index` | `ADMIN` |
 | `GET` | `/profile` | `UserController::profile` | Zalogowany |
 | `GET` | `/login` | `SecurityController::login` | Publiczny |

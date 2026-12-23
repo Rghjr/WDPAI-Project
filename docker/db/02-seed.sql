@@ -196,7 +196,7 @@ INSERT INTO clients (name, address, city, contact_email, contact_phone, latitude
     );
 
 -- ============================================================================
--- 3a. DODATKOWI UŻYTKOWNICY (1 AKTYWNY REPORTER + 1 KONTO PENDING)
+-- 3a. DODATKOWI UŻYTKOWNICY (1 AKTYWNY REPORTER + 1 KONTO PENDING TECHNICIAN)
 -- ============================================================================
 
 INSERT INTO users (
@@ -218,7 +218,7 @@ INSERT INTO users (
         NULL
     ),
     (
-        (SELECT id FROM roles WHERE name = 'REPORTER'),
+        (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
         NULL,
         'pending.user@assetfix.ai',
         crypt('AssetFix2026!', gen_salt('bf', 10)),
@@ -227,7 +227,7 @@ INSERT INTO users (
         NULL,
         '+48 608 901 234',
         'Poznań',
-        TRUE,
+        FALSE,
         'PENDING',
         'TECHNICIAN'
     );
