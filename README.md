@@ -228,7 +228,7 @@ Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFi
 | `TECHNICIAN` | Dawid Lewandowski | `dawid.lewandowski@assetfix.ai` | `AssetFix2026!` |
 | `REPORTER` | Katarzyna Kowalczyk | `reporter@assetfix.ai` | `AssetFix2026!` |
 
-> Konto `pending.user@assetfix.ai` ma w seedzie `account_status = 'PENDING'`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. O możliwości zalogowania decyduje wyłącznie `account_status` (`ACTIVE`), a nie `is_active`. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
+> Konto `pending.user@assetfix.ai` ma w seedzie rolę `TECHNICIAN`, `is_active = FALSE`, `account_status = 'PENDING'` i `requested_role = 'TECHNICIAN'`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. O możliwości zalogowania decyduje wyłącznie `account_status` (`ACTIVE`), a nie `is_active`. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
 
 ### Przepływ logowania
 
