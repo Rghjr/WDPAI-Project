@@ -228,7 +228,7 @@ Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFi
 | `TECHNICIAN` | Dawid Lewandowski | `dawid.lewandowski@assetfix.ai` | `AssetFix2026!` |
 | `REPORTER` | Katarzyna Kowalczyk | `reporter@assetfix.ai` | `AssetFix2026!` |
 
-> Konto `dawid.lewandowski@assetfix.ai` ma w seedzie `is_active = FALSE`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
+> Konto `pending.user@assetfix.ai` ma w seedzie `account_status = 'PENDING'`, więc logowanie odrzuca je tym samym komunikatem co błędne hasło. O możliwości zalogowania decyduje wyłącznie `account_status` (`ACTIVE`), a nie `is_active`. Blok kont demo w widoku logowania jest ukrywany, gdy `APP_ENV=production`.
 
 ### Przepływ logowania
 
@@ -240,7 +240,7 @@ flowchart TD
     D --> E[Walidacja CSRF]
     E -->|fail| F[403 + Nieprawidłowy e-mail lub hasło.]
     E -->|ok| G[UserRepository::findCredentialsByEmail]
-    G -->|brak / nieaktywne / złe hasło| H[Nieprawidłowy e-mail lub hasło.]
+    G -->|brak / status inny niż ACTIVE / złe hasło| H[Nieprawidłowy e-mail lub hasło.]
     G -->|ok + password_verify| I[UserRepository::findById]
     I --> J[session_regenerate_id + zapis sesji]
     J --> K[Redirect 303 na /]
@@ -248,7 +248,7 @@ flowchart TD
 
 ### Autoryzacja i sesja
 
-- **Uwierzytelnianie** w `SecurityController::login()` pobiera poświadczenia przez `UserRepository::findCredentialsByEmail()`, weryfikuje hasło przez `password_verify()` i aktywność konta (`isActive`), a następnie ładuje użytkownika przez `UserRepository::findById()`.
+- **Uwierzytelnianie** w `SecurityController::login()` pobiera poświadczenia przez `UserRepository::findCredentialsByEmail()`, weryfikuje hasło przez `password_verify()` i status konta (`account_status = ACTIVE`), a następnie ładuje użytkownika przez `UserRepository::findById()`.
 - **Autoryzacja** w `AppController::requireLogin()` przekierowuje niezalogowanych na `/login`, a `AppController::requireRole()` sprawdza `$_SESSION['role']` i zwraca `403` z widokiem `forbidden`, gdy rola nie ma uprawnień.
 - **Wylogowanie** odbywa się wyłącznie przez `POST /logout` z weryfikacją tokenu CSRF w `SecurityController::logout()`.
 

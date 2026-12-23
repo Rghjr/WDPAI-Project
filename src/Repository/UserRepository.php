@@ -109,7 +109,7 @@ final class UserRepository implements UserRepositoryInterface
             'SELECT
                 u.id,
                 u.password_hash,
-                u.is_active,
+                u.account_status,
                 r.name AS role_name
              FROM users u
              JOIN roles r ON r.id = u.role_id
