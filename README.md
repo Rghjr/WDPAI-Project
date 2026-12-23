@@ -212,7 +212,7 @@ Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `
 Role w systemie:
 - `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), akceptowanie i odrzucanie maszyn oczekujących (`GET`/`POST /assets/{id}/review`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
 - `TECHNICIAN` — dostęp do tras wymagających zalogowania, rejestracja maszyny do akceptacji (`GET /assets/add`, `POST /assets`) oraz zmiana statusu zgłoszeń przypisanych do danego technika (`POST /tickets/{id}`). Widzi tylko swoje zgłoszenia (dowolny status) i aktywne nieprzypisane zgłoszenia (tylko podgląd) — na liście, pulpicie, w diagnostyce, mapie, harmonogramie i liczniku nawigacji; cudze przypisane zgłoszenia są blokowane w kontrolerach (`403`).
-- `REPORTER` — dostęp wyłącznie do danych swojej firmy: widzi wszystkie maszyny firmy (także `PENDING`), wszystkie zgłoszenia maszyn firmy, pulpit i diagnostykę ograniczone do firmy; może dodać maszynę do swojej firmy (`GET /assets/add`, `POST /assets`) i zgłosić awarię jej zatwierdzonej maszyny. Trasy `/map`, `/schedule` i `/maintenance` zwracają `403`, a maszyny i zgłoszenia innych firm są blokowane w kontrolerach.
+- `REPORTER` — dostęp wyłącznie do danych swojej firmy: widzi wszystkie maszyny firmy (także `PENDING`), wszystkie zgłoszenia maszyn firmy oraz pulpit ograniczony do firmy (bez modułu Smart Diagnosis); może dodać maszynę do swojej firmy (`GET /assets/add`, `POST /assets`) i zgłosić awarię jej zatwierdzonej maszyny. Trasy `/diagnostics`, `/map`, `/schedule` i `/maintenance` zwracają `403`, a maszyny i zgłoszenia innych firm są blokowane w kontrolerach.
 
 Konta demonstracyjne (zgodne z `docker/db/02-seed.sql`; wspólne hasło `AssetFix2026!`):
 
@@ -277,6 +277,7 @@ flowchart TD
 | `GET` | `/map` | `DispatchController::map` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/schedule` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/maintenance` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
+| `GET` | `/diagnostics` | `DiagnosticController::index` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/admin/users` | `UserController::index` | `ADMIN` |
 | `GET` | `/profile` | `UserController::profile` | Zalogowany |
 | `GET` | `/login` | `SecurityController::login` | Publiczny |

@@ -54,7 +54,6 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
                 <span>Harmonogramy</span>
             </a>
         </li>
-        <?php endif; ?>
         <li>
             <a href="/diagnostics" class="<?= ($path === '/diagnostics' ? 'active' : '') ?>" title="Centrum Predykcyjnej Analityki AI">
                 <i class="fa-solid fa-brain" aria-hidden="true"></i>
@@ -62,6 +61,7 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
                 <span class="nav-ai-pill">AI</span>
             </a>
         </li>
+        <?php endif; ?>
         <?php if ($isAdmin): ?>
         <li>
             <a href="/clients" class="<?= (str_starts_with($path, '/clients') ? 'active' : '') ?>">
