@@ -243,6 +243,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     top: 0;
     z-index: 100;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     background: var(--clr-bg-card);
     border-bottom: 1px solid var(--border-color);
     box-shadow: var(--clr-shadow-soft);
@@ -257,6 +260,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
 }
 
 .site-navigation__brand {
@@ -306,8 +310,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-navigation__links {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     list-style: none;
     gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-x: auto;
 }
 
 .site-navigation__links li {
@@ -359,6 +367,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: flex;
     align-items: center;
     gap: 16px;
+    flex-shrink: 0;
 }
 
 .system-status-indicator {
@@ -1412,7 +1421,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* ==========================================================================
    15. Responsywność
    ========================================================================== */
-@media (min-width: 841px) and (max-width: 1760px) {
+@media (min-width: 841px) and (max-width: 2199px) {
     .site-navigation {
         flex-wrap: wrap;
         row-gap: 10px;
@@ -1522,6 +1531,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
     .site-navigation__links {
         width: 100%;
+        flex-wrap: nowrap;
         overflow-x: auto;
         padding-bottom: 4px;
     }
