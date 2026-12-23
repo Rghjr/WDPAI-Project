@@ -36,6 +36,7 @@ $resolvedCount = (int) ($stats['resolved_count'] ?? 0);
                 </form>
                 <div class="table-filters" role="group" aria-label="Filtry statusu">
                     <a href="/tickets" class="filter-btn <?= $activeStatus === null && $activeFilter === null ? 'active' : '' ?>">Wszystkie (<?= $totalCount ?>)</a>
+                    <a href="/tickets?filter=active" class="filter-btn <?= $activeFilter === 'active' ? 'active' : '' ?>">Aktywne (<?= $activeCount ?>)</a>
                     <a href="/tickets?status=OPEN" class="filter-btn <?= $activeStatus === 'OPEN' ? 'active' : '' ?>">Otwarte (<?= $openCount ?>)</a>
                     <a href="/tickets?status=IN_PROGRESS" class="filter-btn <?= $activeStatus === 'IN_PROGRESS' ? 'active' : '' ?>">W toku (<?= $inProgressCount ?>)</a>
                     <a href="/tickets?status=RESOLVED" class="filter-btn <?= $activeStatus === 'RESOLVED' ? 'active' : '' ?>">Rozwiązane (<?= $resolvedCount ?>)</a>

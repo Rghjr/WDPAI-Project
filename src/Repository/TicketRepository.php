@@ -48,6 +48,8 @@ final class TicketRepository
 
         if ($filter === 'urgent') {
             $sql .= " AND priority IN ('HIGH', 'CRITICAL') AND status IN ('OPEN', 'IN_PROGRESS')";
+        } elseif ($filter === 'active') {
+            $sql .= " AND status IN ('OPEN', 'IN_PROGRESS')";
         } elseif ($filter === 'today') {
             $sql .= " AND status IN ('OPEN', 'IN_PROGRESS') AND (scheduled_for::date <= CURRENT_DATE + INTERVAL '1 day' OR scheduled_for IS NULL)";
         }

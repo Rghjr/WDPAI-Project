@@ -29,7 +29,7 @@
 
         <!-- Statystyki KPI -->
         <section class="stats-grid" aria-label="Wskaźniki operacyjne">
-            <a href="/tickets?filter=today" class="stat-card">
+            <a href="/tickets?filter=active" class="stat-card">
                 <div class="stat-card__top">
                     <span class="stat-card__title">Aktywne zlecenia</span>
                     <span class="stat-card__icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
