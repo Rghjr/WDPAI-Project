@@ -9,6 +9,7 @@ use App\Model\AccountStatus;
 use App\Model\User;
 use App\Model\UserCredentials;
 use PDO;
+use Throwable;
 
 final class UserRepository implements UserRepositoryInterface
 {
@@ -244,6 +245,83 @@ final class UserRepository implements UserRepositoryInterface
         $stmt->execute();
 
         return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
+     */
+    public function activatePendingAccount(
+        int $id,
+        string $roleName,
+        ?int $clientId = null,
+        ?array $newClient = null,
+    ): bool {
+        $roleId = $this->findRoleIdByName($roleName);
+        if ($roleId === null) {
+            return false;
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $resolvedClientId = null;
+
+            if ($roleName === 'REPORTER') {
+                if ($newClient !== null) {
+                    $resolvedClientId = (new ClientRepository($this->pdo))->create(
+                        $newClient['name'],
+                        $newClient['address'],
+                        $newClient['city'],
+                        $newClient['latitude'],
+                        $newClient['longitude'],
+                    );
+                } else {
+                    $resolvedClientId = $clientId;
+                }
+
+                if ($resolvedClientId === null) {
+                    $this->pdo->rollBack();
+
+                    return false;
+                }
+            }
+
+            $stmt = $this->pdo->prepare(
+                "UPDATE users
+                 SET role_id = :role_id,
+                     client_id = :client_id,
+                     account_status = 'ACTIVE',
+                     is_active = TRUE,
+                     rejection_reason = NULL,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND account_status = 'PENDING'
+                 RETURNING id"
+            );
+            $stmt->bindValue(':role_id', $roleId, PDO::PARAM_INT);
+            $stmt->bindValue(
+                ':client_id',
+                $resolvedClientId,
+                $resolvedClientId === null ? PDO::PARAM_NULL : PDO::PARAM_INT
+            );
+            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->fetchColumn() === false) {
+                $this->pdo->rollBack();
+
+                return false;
+            }
+
+            $this->pdo->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
     }
 
     /**

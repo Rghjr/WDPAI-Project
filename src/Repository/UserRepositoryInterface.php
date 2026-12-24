@@ -50,6 +50,16 @@ interface UserRepositoryInterface
     public function rejectPendingAccount(int $id, string $reason): bool;
 
     /**
+     * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
+     */
+    public function activatePendingAccount(
+        int $id,
+        string $roleName,
+        ?int $clientId = null,
+        ?array $newClient = null,
+    ): bool;
+
+    /**
      * @return array<string, int>
      */
     public function getStats(): array;
