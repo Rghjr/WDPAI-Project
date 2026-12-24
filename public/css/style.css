@@ -1208,6 +1208,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: var(--clr-text-muted);
 }
 
+.form-error {
+    color: var(--clr-red);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.form-success {
+    background: var(--clr-bg-green);
+    border: 1px solid var(--clr-green);
+    border-radius: var(--radius-sm);
+    color: var(--clr-green-tag-text);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+}
+
+.auth-link {
+    color: var(--clr-blue);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-link:hover,
+.auth-link:focus-visible {
+    text-decoration: underline;
+}
+
 .form-actions {
     display: flex;
     justify-content: flex-end;
@@ -1359,8 +1386,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     border-radius: var(--radius-xl);
     padding: 40px;
     width: 100%;
+    min-width: 0;
     max-width: 440px;
     box-shadow: var(--clr-shadow-dropdown);
+}
+
+.login-card--wide {
+    max-width: 540px;
 }
 
 .login-brand {
@@ -1404,6 +1436,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     padding: 8px 12px;
     background: var(--clr-bg-card-subtle);
     border: 1px solid var(--border-color);
@@ -1411,6 +1444,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     font-size: 0.8rem;
     cursor: pointer;
     transition: all 0.15s ease;
+}
+
+.demo-account-pill > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.demo-account-pill > span {
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .login-wrapper {
+        padding: 8px 0;
+    }
+
+    .login-card {
+        padding: 24px 18px;
+        border-radius: var(--radius-lg);
+    }
 }
 
 .demo-account-pill:hover {

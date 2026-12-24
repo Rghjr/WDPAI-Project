@@ -9,6 +9,8 @@ use App\Repository\UserRepository;
 
 abstract class AppController
 {
+    public const REMEMBER_ME_LIFETIME = 2592000;
+
     protected function render(string $template, array $variables = []): void
     {
         $templatePath = dirname(__DIR__, 2) . '/public/views/' . $template . '.html.php';

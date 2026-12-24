@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Model\AccountStatus;
 use App\Model\User;
 use App\Model\UserCredentials;
 
@@ -24,6 +25,8 @@ interface UserRepositoryInterface
 
     public function findCredentialsByEmail(string $email): ?UserCredentials;
 
+    public function findRoleIdByName(string $roleName): ?int;
+
     public function create(
         int $roleId,
         string $email,
@@ -34,6 +37,9 @@ interface UserRepositoryInterface
         ?string $phone = null,
         ?string $baseLocation = null,
         bool $isActive = true,
+        AccountStatus $accountStatus = AccountStatus::ACTIVE,
+        ?string $requestedRole = null,
+        ?string $companyName = null,
     ): int;
 
     /**

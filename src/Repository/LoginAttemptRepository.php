@@ -30,6 +30,19 @@ final class LoginAttemptRepository implements LoginAttemptRepositoryInterface
         $stmt->execute();
     }
 
+    public function clearFailedAttempts(string $email, string $ip): void
+    {
+        $stmt = $this->pdo->prepare(
+            'DELETE FROM login_attempts
+             WHERE email = :email
+               AND ip = :ip
+               AND success = FALSE'
+        );
+        $stmt->bindValue(':email', $email, PDO::PARAM_STR);
+        $stmt->bindValue(':ip', $ip, PDO::PARAM_STR);
+        $stmt->execute();
+    }
+
     public function countRecentFailedAttempts(string $email, string $ip, int $minutes): int
     {
         $stmt = $this->pdo->prepare(

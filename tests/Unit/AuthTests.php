@@ -68,19 +68,37 @@ final class AuthTests extends TestCase
     }
 
     #[Test]
-    public function loginThrottle_Success_RecordedAsSuccess(): void
+    public function loginThrottle_Success_ClearsFailuresAndRecordsSuccess(): void
     {
+        $this->loginRepoMock->expects($this->once())
+            ->method('clearFailedAttempts')
+            ->with('user@example.com', '127.0.0.1');
+
         $this->loginRepoMock->expects($this->once())
             ->method('recordAttempt')
             ->with('user@example.com', '127.0.0.1', true);
 
         $result = $this->loginThrottle->checkAndRecordAttempt(
-            'user@example.com',
+            ' User@Example.com ',
             '127.0.0.1',
             true
         );
 
         $this->assertNull($result);
+    }
+
+    #[Test]
+    public function loginThrottle_CheckBlocked_ReturnsRateLimitInfo(): void
+    {
+        $this->loginRepoMock->method('isBlocked')
+            ->with('user@example.com', '127.0.0.1')
+            ->willReturn(true);
+
+        $result = $this->loginThrottle->checkBlocked(' User@Example.com ', '127.0.0.1');
+
+        $this->assertIsArray($result);
+        $this->assertTrue($result['blocked']);
+        $this->assertSame(900, $result['retry_after']);
     }
 
     // -------------------------------------------------

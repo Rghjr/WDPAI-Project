@@ -46,7 +46,7 @@ services:
       APP_ENV: ${APP_ENV:-development}
       APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
       SESSION_NAME: ${SESSION_NAME:-session_id}
-      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
       OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}

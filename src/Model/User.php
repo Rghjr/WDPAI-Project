@@ -20,6 +20,7 @@ final readonly class User
         public int $openTicketsCount,
         public int $completedTicketsCount,
         public ?int $clientId = null,
+        public ?string $companyName = null,
     ) {
     }
 
@@ -42,6 +43,7 @@ final readonly class User
             openTicketsCount: (int) ($row['open_tickets_count'] ?? 0),
             completedTicketsCount: (int) ($row['completed_tickets_count'] ?? 0),
             clientId: isset($row['client_id']) ? (int) $row['client_id'] : null,
+            companyName: isset($row['company_name']) ? (string) $row['company_name'] : null,
         );
     }
 
