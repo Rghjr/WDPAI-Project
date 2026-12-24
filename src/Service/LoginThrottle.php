@@ -18,6 +18,22 @@ final class LoginThrottle
     }
 
     /**
+     * Returns rate-limit details when the email and IP pair is blocked.
+     *
+     * @return array{blocked: true, error: string, retry_after: int}|null
+     */
+    public function checkBlocked(string $email, string $ip): ?array
+    {
+        $email = strtolower(trim($email));
+
+        if ($this->repo->isBlocked($email, $ip)) {
+            return $this->blockedResult();
+        }
+
+        return null;
+    }
+
+    /**
      * Records a login attempt or returns rate-limit details when blocked.
      *
      * @return array{blocked: true, error: string, retry_after: int}|null
@@ -27,21 +43,31 @@ final class LoginThrottle
         $email = strtolower(trim($email));
 
         if ($success) {
+            $this->repo->clearFailedAttempts($email, $ip);
             $this->repo->recordAttempt($email, $ip, true);
 
             return null;
         }
 
-        if ($this->repo->isBlocked($email, $ip)) {
-            return [
-                'blocked' => true,
-                'error' => 'Too many failed login attempts. Please try again later.',
-                'retry_after' => self::WINDOW_MINUTES * 60,
-            ];
+        $blocked = $this->checkBlocked($email, $ip);
+        if ($blocked !== null) {
+            return $blocked;
         }
 
         $this->repo->recordAttempt($email, $ip, false);
 
         return null;
+    }
+
+    /**
+     * @return array{blocked: true, error: string, retry_after: int}
+     */
+    private function blockedResult(): array
+    {
+        return [
+            'blocked' => true,
+            'error' => 'Too many failed login attempts. Please try again later.',
+            'retry_after' => self::WINDOW_MINUTES * 60,
+        ];
     }
 }

@@ -15,9 +15,11 @@ use App\Database;
 use App\Repository\AssetCategoryRepository;
 use App\Repository\AssetRepository;
 use App\Repository\ClientRepository;
+use App\Repository\LoginAttemptRepository;
 use App\Repository\TicketRepository;
 use App\Repository\UserRepository;
 use App\Routing;
+use App\Service\LoginThrottle;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -38,6 +40,7 @@ $assetRepository = new AssetRepository($database);
 $userRepository = new UserRepository($database);
 $clientRepository = new ClientRepository($database);
 $assetCategoryRepository = new AssetCategoryRepository($database);
+$loginThrottle = new LoginThrottle(new LoginAttemptRepository($database));
 
 $routing = new Routing();
 
@@ -67,7 +70,7 @@ $routing->register(
 );
 $routing->register(
     SecurityController::class,
-    static fn (): SecurityController => new SecurityController($userRepository),
+    static fn (): SecurityController => new SecurityController($userRepository, loginThrottle: $loginThrottle),
 );
 $routing->register(
     DispatchController::class,

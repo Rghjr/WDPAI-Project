@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AccountStatus;
+use App\Repository\LoginAttemptRepository;
 use App\Repository\UserRepositoryInterface;
+use App\Service\LoginThrottle;
 use App\Service\MailService;
 use App\Service\ValidationService;
 use PDOException;
@@ -15,14 +17,17 @@ final class SecurityController extends AppController
 {
     private ValidationService $validationService;
     private MailService $mailService;
+    private LoginThrottle $loginThrottle;
 
     public function __construct(
         private UserRepositoryInterface $userRepository,
         ?ValidationService $validationService = null,
         ?MailService $mailService = null,
+        ?LoginThrottle $loginThrottle = null,
     ) {
         $this->validationService = $validationService ?? new ValidationService();
         $this->mailService = $mailService ?? new MailService();
+        $this->loginThrottle = $loginThrottle ?? new LoginThrottle(new LoginAttemptRepository());
     }
 
     public function login(): void
@@ -47,16 +52,26 @@ final class SecurityController extends AppController
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
         $emailValue = is_string($email) ? $email : '';
+        $passwordValue = is_string($password) ? $password : '';
+        $ip = $this->clientIp();
+
+        $blockedResult = $this->loginThrottle->checkBlocked($emailValue, $ip);
+        if ($blockedResult !== null) {
+            $this->renderTooManyAttempts($blockedResult['retry_after'], $emailValue);
+
+            return;
+        }
+
         $credentials = is_string($email) && is_string($password)
-            ? $this->userRepository->findCredentialsByEmail($email)
+            ? $this->userRepository->findCredentialsByEmail($emailValue)
             : null;
 
         if (
             $credentials === null
-            || !password_verify($password, $credentials->passwordHash)
+            || !password_verify($passwordValue, $credentials->passwordHash)
             || !$credentials->accountStatus->canLogin()
         ) {
-            $this->renderLogin('Nieprawidłowy e-mail lub hasło.', false, $emailValue);
+            $this->renderFailedLogin($emailValue, $ip);
 
             return;
         }
@@ -64,10 +79,12 @@ final class SecurityController extends AppController
         $user = $this->userRepository->findById($credentials->id);
 
         if ($user === null) {
-            $this->renderLogin('Nieprawidłowy e-mail lub hasło.', false, $emailValue);
+            $this->renderFailedLogin($emailValue, $ip);
 
             return;
         }
+
+        $this->loginThrottle->checkAndRecordAttempt($emailValue, $ip, true);
 
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user->id;
@@ -222,6 +239,36 @@ final class SecurityController extends AppController
         session_destroy();
 
         $this->redirect('/login');
+    }
+
+    private function renderFailedLogin(string $email, string $ip): void
+    {
+        $blockedResult = $this->loginThrottle->checkAndRecordAttempt($email, $ip, false);
+        if ($blockedResult !== null) {
+            $this->renderTooManyAttempts($blockedResult['retry_after'], $email);
+
+            return;
+        }
+
+        $this->renderLogin('Nieprawidłowy e-mail lub hasło.', false, $email);
+    }
+
+    private function renderTooManyAttempts(int $retryAfter, string $email): void
+    {
+        http_response_code(429);
+        header('Retry-After: ' . $retryAfter);
+        $this->renderLogin(
+            'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później.',
+            false,
+            $email,
+        );
+    }
+
+    private function clientIp(): string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+
+        return is_string($ip) && $ip !== '' ? $ip : '0.0.0.0';
     }
 
     private function renderLogin(?string $error = null, bool $registered = false, string $email = ''): void

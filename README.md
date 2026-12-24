@@ -6,7 +6,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 
 | Obszar | Co działa obecnie |
 |---|---|
-| Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF i `password_verify()` oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
+| Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF, `password_verify()`, limitem 5 nieudanych prób na parę e-mail + IP w 15 minut (`429`) oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
 | Rejestracja | Formularz `GET`/`POST /register` (imię, nazwisko, e-mail, nazwa firmy, prośba o rolę `TECHNICIAN`/`REPORTER`, hasło z potwierdzeniem) z walidacją `ValidationService` i CSRF. Konto powstaje jako `PENDING` z rolą techniczną `REPORTER` i zapisaną prośbą w `requested_role`; po przyjęciu (także dla istniejącego e-maila) następuje przekierowanie na `/login` z informacją o oczekiwaniu na zatwierdzenie. |
 | Powiadomienia e-mail | `MailService` (`src/Service/MailService.php`) po udanej rejestracji wysyła e-mail powitalny z imieniem nowego użytkownika przez PHPMailer i SMTP z `.env` (lokalnie Mailpit: `http://localhost:8025`). Temat i treść są kodowane w UTF-8, więc polskie znaki są czytelne w Mailpit. Gdy SMTP jest niedostępny, konto pozostaje utworzone (`PENDING`), a ekran rejestracji pokazuje błąd wysyłki e-maila. |
 | Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
@@ -208,7 +208,8 @@ erDiagram
 ## Logowanie, sesje i role
 
 Uwierzytelnianie obsługuje `SecurityController` (`GET`/`POST /login`, `GET`/`POST /register`, `POST /logout`):
-- Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, sprawdza `account_status = ACTIVE`, wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`, po czym przekierowuje na `/`. Nieudane logowanie zawsze pokazuje wspólny komunikat „Nieprawidłowy e-mail lub hasło.”.
+- Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, sprawdza `account_status = ACTIVE`, wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`, po czym przekierowuje na `/`. Nieudane logowanie zawsze pokazuje wspólny komunikat „Nieprawidłowy e-mail lub hasło.”, a hasło nie jest zapisywane w logach.
+- `LoginThrottle` wraz z `LoginAttemptRepository` zapisuje próby w tabeli `login_attempts` i po 5 nieudanych próbach dla tej samej pary e-mail + IP w ciągu 15 minut zwraca `429` z `Retry-After` (900 s) i ogólnym komunikatem o zbyt wielu próbach. Udane logowanie czyści licznik nieudanych prób dla tej pary.
 - Rejestracja waliduje pola przez `ValidationService` (wymagane, e-mail, długości, zgodność haseł, rola z listy `TECHNICIAN`/`REPORTER`), sprawdza CSRF, zapisuje `account_status = 'PENDING'`, `is_active = FALSE`, `requested_role` oraz `company_name`, a jako `role_id` ustawia `REPORTER` (prawdziwa rola nigdy nie pochodzi z formularza). Po sukcesie lub dla już istniejącego e-maila (także przy konflikcie `23505`) przekierowuje na `/login?registered=1`.
 - Po utworzeniu nowego konta `SecurityController::register()` wywołuje `MailService::sendWelcomeEmail()` (PHPMailer, SMTP z `SMTP_HOST`/`SMTP_PORT`/`SMTP_FROM` w `.env`, domyślnie Mailpit na porcie 1025). Jeśli wysyłka się nie powiedzie, konto nie jest usuwane, błąd trafia do logu, a formularz rejestracji pokazuje komunikat o błędzie poczty (`500`).
 - Ekrany `/login` i `/register` mają pasek z samym logo (bez linku do panelu) i przełącznikiem motywu; konta demo są ukrywane przy `APP_ENV=production`.
