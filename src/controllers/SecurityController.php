@@ -86,10 +86,18 @@ final class SecurityController extends AppController
 
         $this->loginThrottle->checkAndRecordAttempt($emailValue, $ip, true);
 
+        $rememberValue = $_POST['remember'] ?? '';
+        $remember = is_string($rememberValue) && $rememberValue !== '' && $rememberValue !== '0';
+
+        $cookieParameters = session_get_cookie_params();
+        $cookieParameters['lifetime'] = $remember ? self::REMEMBER_ME_LIFETIME : 0;
+        session_set_cookie_params($cookieParameters);
+
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user->id;
         $_SESSION['user_name'] = $user->firstName;
         $_SESSION['role'] = $user->roleName;
+        $_SESSION['remember_me'] = $remember;
 
         $this->redirect('/');
     }

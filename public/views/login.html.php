@@ -36,7 +36,7 @@
                 </div>
 
                 <div class="flex-row mb-lg">
-                    <input type="checkbox" id="remember" name="remember" class="form-checkbox">
+                    <input type="checkbox" id="remember" name="remember" value="1" class="form-checkbox">
                     <label for="remember" class="text-muted text-sm cursor-pointer">
                         Zapamiętaj tę sesję na 30 dni
                     </label>

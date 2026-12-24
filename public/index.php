@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\AppController;
 use App\Controller\AssetController;
 use App\Controller\CategoryController;
 use App\Controller\ClientController;
@@ -24,6 +25,7 @@ use App\Service\LoginThrottle;
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    ini_set('session.gc_maxlifetime', (string) AppController::REMEMBER_ME_LIFETIME);
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -32,6 +34,18 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
         'samesite' => 'Lax',
     ]);
     session_start();
+
+    if (!empty($_SESSION['remember_me']) && !empty($_SESSION['user_id'])) {
+        $cookieParameters = session_get_cookie_params();
+        setcookie(session_name(), session_id(), [
+            'expires' => time() + AppController::REMEMBER_ME_LIFETIME,
+            'path' => $cookieParameters['path'],
+            'domain' => $cookieParameters['domain'],
+            'secure' => $cookieParameters['secure'],
+            'httponly' => $cookieParameters['httponly'],
+            'samesite' => $cookieParameters['samesite'] ?? 'Lax',
+        ]);
+    }
 }
 
 $database = Database::getConnection();
