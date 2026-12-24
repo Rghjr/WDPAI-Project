@@ -99,15 +99,23 @@ final class SecurityController extends AppController
         $rememberValue = $_POST['remember'] ?? '';
         $remember = is_string($rememberValue) && $rememberValue !== '' && $rememberValue !== '0';
 
-        $cookieParameters = session_get_cookie_params();
-        $cookieParameters['lifetime'] = $remember ? self::REMEMBER_ME_LIFETIME : 0;
-        session_set_cookie_params($cookieParameters);
-
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user->id;
         $_SESSION['user_name'] = $user->firstName;
         $_SESSION['role'] = $user->roleName;
         $_SESSION['remember_me'] = $remember;
+
+        if ($remember) {
+            $cookieParameters = session_get_cookie_params();
+            setcookie(session_name(), session_id(), [
+                'expires' => time() + self::REMEMBER_ME_LIFETIME,
+                'path' => $cookieParameters['path'],
+                'domain' => $cookieParameters['domain'],
+                'secure' => $cookieParameters['secure'],
+                'httponly' => $cookieParameters['httponly'],
+                'samesite' => $cookieParameters['samesite'] ?? 'Lax',
+            ]);
+        }
 
         $this->redirect('/');
     }
@@ -170,7 +178,28 @@ final class SecurityController extends AppController
             return;
         }
 
-        if ($this->userRepository->existsByEmail($old['email'])) {
+        $existingCredentials = $this->userRepository->findCredentialsByEmail($old['email']);
+        if ($existingCredentials !== null) {
+            if (
+                $existingCredentials->accountStatus === AccountStatus::PENDING
+                && password_verify($input['password'], $existingCredentials->passwordHash)
+            ) {
+                $existingUser = $this->userRepository->findById($existingCredentials->id);
+                try {
+                    $this->mailService->sendWelcomeEmail(
+                        $old['email'],
+                        $existingUser?->firstName ?? $old['first_name'],
+                    );
+                } catch (Throwable $exception) {
+                    $reason = $exception->getPrevious()?->getMessage() ?? $exception->getMessage();
+                    error_log(sprintf(
+                        'Nie udało się ponownie wysłać e-maila powitalnego na adres %s: %s',
+                        $old['email'],
+                        $reason,
+                    ));
+                }
+            }
+
             $this->redirect('/login?registered=1');
         }
 
