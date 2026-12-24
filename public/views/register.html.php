@@ -1,3 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+$requestedRole = $old['requested_role'] ?? 'TECHNICIAN';
+if (!in_array($requestedRole, ['TECHNICIAN', 'REPORTER'], true)) {
+    $requestedRole = 'TECHNICIAN';
+}
+$requestsReporterRole = $requestedRole === 'REPORTER';
+?>
+
 <div class="login-wrapper">
     <div class="login-card login-card--wide">
 
@@ -18,6 +29,22 @@
                 <p class="form-error" role="alert"><?= htmlspecialchars($errors['form'], ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
+            <div class="form-group">
+                <label for="requested_role">Prośba o rolę:</label>
+                <select id="requested_role" name="requested_role" class="form-select" required>
+                    <option value="TECHNICIAN" <?= $requestedRole === 'TECHNICIAN' ? 'selected' : '' ?>>Technik serwisu (TECHNICIAN)</option>
+                    <option value="REPORTER" <?= $requestedRole === 'REPORTER' ? 'selected' : '' ?>>Zgłaszający awarie (REPORTER)</option>
+                </select>
+                <span class="form-hint">Konto zostanie utworzone jako oczekujące — rolę zatwierdzi administrator.</span>
+                <?php if (isset($errors['requested_role'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['requested_role'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+            </div>
+
+            <div class="form-group" id="company-name-group"<?= $requestsReporterRole ? '' : ' hidden' ?>>
+                <label for="company_name">Nazwa firmy:</label>
+                <input type="text" id="company_name" name="company_name" class="form-input" maxlength="150" value="<?= htmlspecialchars($old['company_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"<?= $requestsReporterRole ? ' required' : ' disabled' ?> autocomplete="organization">
+                <?php if (isset($errors['company_name'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['company_name'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+            </div>
+
             <div class="form-grid-2">
                 <div class="form-group">
                     <label for="first_name">Imię:</label>
@@ -36,22 +63,6 @@
                 <label for="email">E-mail służbowy:</label>
                 <input type="email" id="email" name="email" class="form-input" maxlength="150" placeholder="nazwisko@firma.pl" value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
                 <?php if (isset($errors['email'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
-            </div>
-
-            <div class="form-group">
-                <label for="company_name">Nazwa firmy:</label>
-                <input type="text" id="company_name" name="company_name" class="form-input" maxlength="150" value="<?= htmlspecialchars($old['company_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="organization">
-                <?php if (isset($errors['company_name'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['company_name'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
-            </div>
-
-            <div class="form-group">
-                <label for="requested_role">Prośba o rolę:</label>
-                <select id="requested_role" name="requested_role" class="form-select" required>
-                    <option value="TECHNICIAN" <?= ($old['requested_role'] ?? 'TECHNICIAN') === 'TECHNICIAN' ? 'selected' : '' ?>>Technik serwisu (TECHNICIAN)</option>
-                    <option value="REPORTER" <?= ($old['requested_role'] ?? '') === 'REPORTER' ? 'selected' : '' ?>>Zgłaszający awarie (REPORTER)</option>
-                </select>
-                <span class="form-hint">Konto zostanie utworzone jako oczekujące — rolę zatwierdzi administrator.</span>
-                <?php if (isset($errors['requested_role'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['requested_role'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
             </div>
 
             <div class="form-grid-2">
@@ -80,3 +91,5 @@
 
     </div>
 </div>
+
+<script src="/js/register-role.js" defer></script>

@@ -21,6 +21,9 @@ final readonly class User
         public int $completedTicketsCount,
         public ?int $clientId = null,
         public ?string $companyName = null,
+        public AccountStatus $accountStatus = AccountStatus::PENDING,
+        public ?string $rejectionReason = null,
+        public ?string $requestedRole = null,
     ) {
     }
 
@@ -44,6 +47,9 @@ final readonly class User
             completedTicketsCount: (int) ($row['completed_tickets_count'] ?? 0),
             clientId: isset($row['client_id']) ? (int) $row['client_id'] : null,
             companyName: isset($row['company_name']) ? (string) $row['company_name'] : null,
+            accountStatus: AccountStatus::tryFrom((string) ($row['account_status'] ?? '')) ?? AccountStatus::PENDING,
+            rejectionReason: isset($row['rejection_reason']) ? (string) $row['rejection_reason'] : null,
+            requestedRole: isset($row['requested_role']) ? (string) $row['requested_role'] : null,
         );
     }
 
@@ -55,5 +61,10 @@ final readonly class User
     public function isAdmin(): bool
     {
         return $this->roleName === 'ADMIN';
+    }
+
+    public function isPending(): bool
+    {
+        return $this->accountStatus === AccountStatus::PENDING;
     }
 }

@@ -156,12 +156,13 @@ final class SecurityController extends AppController
             'password' => $data['password'],
             'password_confirm' => $data['password_confirm'],
         ];
+        $requestsReporterRole = $old['requested_role'] === 'REPORTER';
 
         $validationErrors = $this->validationService->validate($input, [
             'first_name' => ['required', 'maxLength:80'],
             'last_name' => ['required', 'maxLength:80'],
             'email' => ['required', 'email', 'maxLength:150'],
-            'company_name' => ['required', 'maxLength:150'],
+            'company_name' => $requestsReporterRole ? ['required', 'maxLength:150'] : [],
             'requested_role' => ['required', 'in:TECHNICIAN,REPORTER'],
             'password' => ['required', 'minLength:8', 'maxLength:64'],
             'password_confirm' => ['required', 'matches:password'],
@@ -221,7 +222,7 @@ final class SecurityController extends AppController
                 isActive: false,
                 accountStatus: AccountStatus::PENDING,
                 requestedRole: $old['requested_role'],
-                companyName: $old['company_name'],
+                companyName: $requestsReporterRole ? $old['company_name'] : null,
             );
         } catch (PDOException $exception) {
             if ((string) $exception->getCode() === '23505') {

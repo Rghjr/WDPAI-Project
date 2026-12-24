@@ -15,6 +15,11 @@ interface UserRepositoryInterface
      */
     public function findAll(): array;
 
+    /**
+     * @return array<int, User>
+     */
+    public function findPending(): array;
+
     public function findDefaultTechnician(): ?User;
 
     public function findById(int $id): ?User;
@@ -41,6 +46,18 @@ interface UserRepositoryInterface
         ?string $requestedRole = null,
         ?string $companyName = null,
     ): int;
+
+    public function rejectPendingAccount(int $id, string $reason): bool;
+
+    /**
+     * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
+     */
+    public function activatePendingAccount(
+        int $id,
+        string $roleName,
+        ?int $clientId = null,
+        ?array $newClient = null,
+    ): bool;
 
     /**
      * @return array<string, int>

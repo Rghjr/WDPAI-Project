@@ -14,4 +14,31 @@ enum AccountStatus: string
     {
         return $this === self::ACTIVE;
     }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::PENDING => 'OCZEKUJĄCE',
+            self::ACTIVE => 'AKTYWNE',
+            self::REJECTED => 'ODRZUCONE',
+        };
+    }
+
+    public function badgeClass(): string
+    {
+        return match ($this) {
+            self::PENDING => 'badge-amber',
+            self::ACTIVE => 'badge-green',
+            self::REJECTED => 'badge-red',
+        };
+    }
+
+    public function iconClass(): string
+    {
+        return match ($this) {
+            self::PENDING => 'fa-clock',
+            self::ACTIVE => 'fa-circle-check',
+            self::REJECTED => 'fa-xmark',
+        };
+    }
 }

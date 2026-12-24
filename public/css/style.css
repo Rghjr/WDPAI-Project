@@ -223,6 +223,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     outline-offset: 2px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 /* ==========================================================================
    3. Główne Kontenery
    ========================================================================== */
@@ -1344,7 +1348,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .meta-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
     gap: 14px;
     margin-bottom: 20px;
 }
@@ -1354,6 +1358,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     padding: 12px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
+    min-width: 0;
 }
 
 .meta-label {
@@ -1367,6 +1372,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .meta-value {
     font-weight: 700;
     font-size: 0.95rem;
+    overflow-wrap: anywhere;
 }
 
 /* ==========================================================================

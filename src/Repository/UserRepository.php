@@ -9,6 +9,7 @@ use App\Model\AccountStatus;
 use App\Model\User;
 use App\Model\UserCredentials;
 use PDO;
+use Throwable;
 
 final class UserRepository implements UserRepositoryInterface
 {
@@ -23,6 +24,9 @@ final class UserRepository implements UserRepositoryInterface
                 u.base_location,
                 u.company_name,
                 u.is_active,
+                u.account_status,
+                u.rejection_reason,
+                u.requested_role,
                 u.created_at,
                 r.name AS role_name,
                 fn_open_tickets_for_technician(u.id) AS open_tickets_count,
@@ -48,6 +52,19 @@ final class UserRepository implements UserRepositoryInterface
     {
         $stmt = $this->pdo->prepare(
             self::USER_SELECT . ' ORDER BY r.name ASC, u.last_name ASC'
+        );
+        $stmt->execute();
+
+        return array_map(User::fromRow(...), $stmt->fetchAll());
+    }
+
+    /**
+     * @return array<int, User>
+     */
+    public function findPending(): array
+    {
+        $stmt = $this->pdo->prepare(
+            self::USER_SELECT . " WHERE u.account_status = 'PENDING' ORDER BY u.created_at ASC, u.id ASC"
         );
         $stmt->execute();
 
@@ -212,6 +229,101 @@ final class UserRepository implements UserRepositoryInterface
         return (int) $stmt->fetchColumn();
     }
 
+    public function rejectPendingAccount(int $id, string $reason): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE users
+             SET account_status = 'REJECTED',
+                 rejection_reason = :reason,
+                 is_active = FALSE,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id AND account_status = 'PENDING'
+             RETURNING id"
+        );
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->bindValue(':reason', $reason);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
+     */
+    public function activatePendingAccount(
+        int $id,
+        string $roleName,
+        ?int $clientId = null,
+        ?array $newClient = null,
+    ): bool {
+        $roleId = $this->findRoleIdByName($roleName);
+        if ($roleId === null) {
+            return false;
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $resolvedClientId = null;
+
+            if ($roleName === 'REPORTER') {
+                if ($newClient !== null) {
+                    $resolvedClientId = (new ClientRepository($this->pdo))->create(
+                        $newClient['name'],
+                        $newClient['address'],
+                        $newClient['city'],
+                        $newClient['latitude'],
+                        $newClient['longitude'],
+                    );
+                } else {
+                    $resolvedClientId = $clientId;
+                }
+
+                if ($resolvedClientId === null) {
+                    $this->pdo->rollBack();
+
+                    return false;
+                }
+            }
+
+            $stmt = $this->pdo->prepare(
+                "UPDATE users
+                 SET role_id = :role_id,
+                     client_id = :client_id,
+                     account_status = 'ACTIVE',
+                     is_active = TRUE,
+                     rejection_reason = NULL,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND account_status = 'PENDING'
+                 RETURNING id"
+            );
+            $stmt->bindValue(':role_id', $roleId, PDO::PARAM_INT);
+            $stmt->bindValue(
+                ':client_id',
+                $resolvedClientId,
+                $resolvedClientId === null ? PDO::PARAM_NULL : PDO::PARAM_INT
+            );
+            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->fetchColumn() === false) {
+                $this->pdo->rollBack();
+
+                return false;
+            }
+
+            $this->pdo->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
+    }
+
     /**
      * @return array<string, int>
      */
@@ -221,7 +333,8 @@ final class UserRepository implements UserRepositoryInterface
             "SELECT
                 COUNT(*)::int AS total,
                 COUNT(*) FILTER (WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE)::int AS active_technicians,
-                COUNT(*) FILTER (WHERE r.name = 'ADMIN' AND u.is_active = TRUE)::int AS active_admins
+                COUNT(*) FILTER (WHERE r.name = 'ADMIN' AND u.is_active = TRUE)::int AS active_admins,
+                COUNT(*) FILTER (WHERE u.account_status = 'PENDING')::int AS pending_accounts
              FROM users u
              JOIN roles r ON r.id = u.role_id"
         );

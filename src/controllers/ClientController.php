@@ -6,12 +6,17 @@ namespace App\Controller;
 
 use App\Model\Client;
 use App\Repository\ClientRepository;
+use App\Service\ClientValidationService;
 
 final class ClientController extends AppController
 {
+    private ClientValidationService $clientValidationService;
+
     public function __construct(
         private ClientRepository $clientRepository,
+        ?ClientValidationService $clientValidationService = null,
     ) {
+        $this->clientValidationService = $clientValidationService ?? new ClientValidationService();
     }
 
     // Trasa zwykła: /clients (Rejestr firm klientów)
@@ -56,12 +61,13 @@ final class ClientController extends AppController
             return;
         }
 
+        $values = $validated['values'];
         $this->clientRepository->create(
-            $validated['name'],
-            $validated['address'],
-            $validated['city'],
-            $validated['latitude'],
-            $validated['longitude'],
+            $values['name'],
+            $values['address'],
+            $values['city'],
+            $values['latitude'],
+            $values['longitude'],
         );
 
         $this->redirect('/clients');
@@ -108,13 +114,14 @@ final class ClientController extends AppController
             return;
         }
 
+        $values = $validated['values'];
         $this->clientRepository->update(
             $id,
-            $validated['name'],
-            $validated['address'],
-            $validated['city'],
-            $validated['latitude'],
-            $validated['longitude'],
+            $values['name'],
+            $values['address'],
+            $values['city'],
+            $values['latitude'],
+            $values['longitude'],
         );
 
         $this->redirect('/clients');
@@ -169,68 +176,7 @@ final class ClientController extends AppController
      */
     private function validateClientInput(): array
     {
-        $errors = [];
-
-        $name = $this->validatedText('name', 150, $errors, 'Nazwa firmy jest wymagana i może mieć maksymalnie 150 znaków.');
-        $address = $this->validatedText('address', 200, $errors, 'Adres jest wymagany i może mieć maksymalnie 200 znaków.');
-        $city = $this->validatedText('city', 100, $errors, 'Miasto jest wymagane i może mieć maksymalnie 100 znaków.');
-        $latitude = $this->validatedCoordinate('latitude', -90.0, 90.0, $errors, 'Podaj szerokość geograficzną z zakresu od -90 do 90.');
-        $longitude = $this->validatedCoordinate('longitude', -180.0, 180.0, $errors, 'Podaj długość geograficzną z zakresu od -180 do 180.');
-
-        return [
-            'errors' => $errors,
-            'name' => $name,
-            'address' => $address,
-            'city' => $city,
-            'latitude' => $latitude ?? 0.0,
-            'longitude' => $longitude ?? 0.0,
-        ];
-    }
-
-    /**
-     * @param array<string, string> $errors
-     */
-    private function validatedText(string $field, int $maxLength, array &$errors, string $message): string
-    {
-        $value = $_POST[$field] ?? '';
-        $text = is_string($value) ? trim($value) : '';
-        $length = preg_match_all('/./u', $text);
-
-        if ($length === false || $length === 0 || $length > $maxLength) {
-            $errors[$field] = $message;
-        }
-
-        return $text;
-    }
-
-    /**
-     * @param array<string, string> $errors
-     */
-    private function validatedCoordinate(
-        string $field,
-        float $min,
-        float $max,
-        array &$errors,
-        string $message,
-    ): ?float {
-        $value = $_POST[$field] ?? '';
-        $text = is_string($value) ? trim($value) : '';
-
-        if ($text === '' || preg_match('/^[+-]?\d+(?:\.\d+)?$/', $text) !== 1) {
-            $errors[$field] = $message;
-
-            return null;
-        }
-
-        $number = (float) $text;
-
-        if (!is_finite($number) || $number < $min || $number > $max) {
-            $errors[$field] = $message;
-
-            return null;
-        }
-
-        return $number;
+        return $this->clientValidationService->validate($this->readClientFormFields());
     }
 
     /**
