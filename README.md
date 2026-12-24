@@ -6,9 +6,9 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 
 | Obszar | Co działa obecnie |
 |---|---|
-| Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF, `password_verify()`, limitem 5 nieudanych prób na parę e-mail + IP w 15 minut (`429`) oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
+| Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF, `password_verify()`, limitem 5 nieudanych prób na parę e-mail + IP w 15 minut (`429`) oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. Link „Zapomniałeś hasła?” prowadzi do formularza `GET`/`POST /forgot-password`, który zawsze zwraca ten sam komunikat i dla aktywnego konta wysyła e-mailem jednorazowy link ważny godzinę (`GET`/`POST /reset-password`, nowe hasło min. 8 znaków). |
 | Rejestracja | Formularz `GET`/`POST /register` (imię, nazwisko, e-mail, nazwa firmy, prośba o rolę `TECHNICIAN`/`REPORTER`, hasło z potwierdzeniem) z walidacją `ValidationService` i CSRF. Konto powstaje jako `PENDING` z rolą techniczną `REPORTER` i zapisaną prośbą w `requested_role`; po przyjęciu (także dla istniejącego e-maila) następuje przekierowanie na `/login` z informacją o oczekiwaniu na zatwierdzenie. |
-| Powiadomienia e-mail | `MailService` (`src/Service/MailService.php`) po udanej rejestracji wysyła e-mail powitalny z imieniem nowego użytkownika przez PHPMailer i SMTP z `.env` (lokalnie Mailpit: `http://localhost:8025`). Temat i treść są kodowane w UTF-8, więc polskie znaki są czytelne w Mailpit. Gdy SMTP jest niedostępny, konto pozostaje utworzone (`PENDING`), a ekran rejestracji pokazuje błąd wysyłki e-maila. |
+| Powiadomienia e-mail | `MailService` (`src/Service/MailService.php`) wysyła przez PHPMailer i SMTP z `.env` (lokalnie Mailpit: `http://localhost:8025`) e-mail powitalny po udanej rejestracji oraz e-mail z jednorazowym linkiem do zmiany hasła (ważny godzinę, `APP_URL` + `/reset-password?token=...`). Temat i treść są kodowane w UTF-8, więc polskie znaki są czytelne w Mailpit. Gdy SMTP jest niedostępny przy rejestracji, konto pozostaje utworzone (`PENDING`), a ekran rejestracji pokazuje błąd wysyłki e-maila. |
 | Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
 | Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). Zgłaszający (`REPORTER`) widzi wyłącznie zgłoszenia maszyn swojej firmy. Technik (`TECHNICIAN`) widzi wyłącznie zgłoszenia przypisane do siebie oraz aktywne nieprzypisane (`OPEN`/`IN_PROGRESS`); cudze przypisane zgłoszenia zwracają `403`. |
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) widzi wszystkie maszyny swojej firmy (także oczekujące) i może dodać maszynę wyłącznie do swojej firmy. |
@@ -50,7 +50,7 @@ Aplikacja: `http://localhost:8080`
 ## Baza danych i diagram ERD
 
 Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i jest automatycznie ładowany przy pierwszym starcie kontenera bazy danych:
-- `01-schema.sql` — typy `ENUM`, 12 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
+- `01-schema.sql` — typy `ENUM`, 13 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
 - `02-seed.sql` — dane demonstracyjne (role `ADMIN` i `TECHNICIAN`, 8 użytkowników z hashami bcrypt, 8 klientów z GIS, 6 kategorii, 15 maszyn, 20 zgłoszeń, historia oraz metadane zdjęć).
 - `03-logic.sql` — widoki (`v_ticket_overview`, `v_upcoming_inspections`), triggery (`trg_ticket_status_history`, `trg_ticket_sync_closed_at`, `trg_*_updated_at`) oraz funkcje (`fn_open_tickets_for_technician`, `fn_create_ticket`).
 
@@ -67,6 +67,7 @@ erDiagram
     users |o--o{ ticket_photos : "uploads"
     users ||--o{ ticket_interests : "volunteers"
     users |o--o{ ai_suggestions : "asks"
+    users ||--o{ password_reset_tokens : "requests"
     clients ||--o{ assets : "owns"
     asset_categories ||--o{ assets : "classifies"
     assets ||--o{ tickets : "has"
@@ -203,6 +204,14 @@ erDiagram
         timestamptz attempted_at
         boolean success
     }
+    password_reset_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        timestamptz expires_at
+        timestamptz used_at "nullable"
+        timestamptz created_at
+    }
 ```
 
 ## Logowanie, sesje i role
@@ -210,6 +219,7 @@ erDiagram
 Uwierzytelnianie obsługuje `SecurityController` (`GET`/`POST /login`, `GET`/`POST /register`, `POST /logout`):
 - Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, sprawdza `account_status = ACTIVE`, wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`, po czym przekierowuje na `/`. Nieudane logowanie zawsze pokazuje wspólny komunikat „Nieprawidłowy e-mail lub hasło.”, a hasło nie jest zapisywane w logach.
 - `LoginThrottle` wraz z `LoginAttemptRepository` zapisuje próby w tabeli `login_attempts` i po 5 nieudanych próbach dla tej samej pary e-mail + IP w ciągu 15 minut zwraca `429` z `Retry-After` (900 s) i ogólnym komunikatem o zbyt wielu próbach. Udane logowanie czyści licznik nieudanych prób dla tej pary.
+- Reset hasła: link „Zapomniałeś hasła?” na `/login` prowadzi do `GET /forgot-password`. `POST /forgot-password` waliduje e-mail i zawsze pokazuje ten sam komunikat (nie ujawnia, czy konto istnieje). Dla konta `ACTIVE` `PasswordResetService` tworzy losowy token (w bazie tylko hash SHA-256 w `password_reset_tokens`, ważność 1 godzina) i wysyła przez `MailService` link z `APP_URL` do `GET /reset-password?token=...`. Formularz `POST /reset-password` wymaga nowego hasła min. 8 znaków i potwierdzenia; token jest zużywany atomowo w transakcji (`used_at`), więc po użyciu, po upływie godziny lub po nowszym żądaniu przestaje działać. Po sukcesie następuje przekierowanie na `/login?reset=1` z komunikatem o zmianie hasła.
 - Rejestracja waliduje pola przez `ValidationService` (wymagane, e-mail, długości, zgodność haseł, rola z listy `TECHNICIAN`/`REPORTER`), sprawdza CSRF, zapisuje `account_status = 'PENDING'`, `is_active = FALSE`, `requested_role` oraz `company_name`, a jako `role_id` ustawia `REPORTER` (prawdziwa rola nigdy nie pochodzi z formularza). Po sukcesie lub dla już istniejącego e-maila (także przy konflikcie `23505`) przekierowuje na `/login?registered=1`.
 - Po utworzeniu nowego konta `SecurityController::register()` wywołuje `MailService::sendWelcomeEmail()` (PHPMailer, SMTP z `SMTP_HOST`/`SMTP_PORT`/`SMTP_FROM` w `.env`, domyślnie Mailpit na porcie 1025). Jeśli wysyłka się nie powiedzie, konto nie jest usuwane, błąd trafia do logu, a formularz rejestracji pokazuje komunikat o błędzie poczty (`500`).
 - Ekrany `/login` i `/register` mają pasek z samym logo (bez linku do panelu) i przełącznikiem motywu; konta demo są ukrywane przy `APP_ENV=production`.
@@ -292,6 +302,10 @@ flowchart TD
 | `POST` | `/login` | `SecurityController::login` | Publiczny |
 | `GET` | `/register` | `SecurityController::register` | Publiczny |
 | `POST` | `/register` | `SecurityController::register` | Publiczny |
+| `GET` | `/forgot-password` | `SecurityController::forgotPassword` | Publiczny |
+| `POST` | `/forgot-password` | `SecurityController::forgotPassword` | Publiczny |
+| `GET` | `/reset-password` | `SecurityController::resetPassword` | Publiczny |
+| `POST` | `/reset-password` | `SecurityController::resetPassword` | Publiczny |
 | `POST` | `/logout` | `SecurityController::logout` | Publiczny |
 
 ## Zasady developmentu

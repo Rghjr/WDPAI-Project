@@ -53,6 +53,40 @@ final class MailService
         }
     }
 
+    public function sendPasswordResetEmail(string $recipientEmail, string $firstName, string $resetUrl): void
+    {
+        $mailer = new PHPMailer(true);
+
+        try {
+            $mailer->isSMTP();
+            $mailer->Host = $this->host;
+            $mailer->Port = $this->port;
+            $mailer->SMTPAuth = false;
+            $mailer->Timeout = 5;
+            $mailer->CharSet = PHPMailer::CHARSET_UTF8;
+            $mailer->Encoding = PHPMailer::ENCODING_BASE64;
+            $mailer->setFrom($this->from, 'AssetFix AI');
+            $mailer->addAddress($recipientEmail);
+            $mailer->Subject = 'Resetowanie hasła w AssetFix AI';
+            $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
+            $safeResetUrl = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
+            $mailer->isHTML(true);
+            $mailer->Body = '<p>Cześć ' . $safeFirstName . '!</p>'
+                . '<p>Otrzymaliśmy prośbę o zmianę hasła do Twojego konta AssetFix AI. Kliknij poniższy link, aby ustawić nowe hasło:</p>'
+                . '<p><a href="' . $safeResetUrl . '">' . $safeResetUrl . '</a></p>'
+                . '<p>Link jest jednorazowy i wygasa po godzinie. Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.</p>';
+            $mailer->AltBody = 'Cześć ' . $firstName . "!\n\n"
+                . "Otrzymaliśmy prośbę o zmianę hasła do Twojego konta AssetFix AI. Otwórz poniższy link, aby ustawić nowe hasło:\n"
+                . $resetUrl . "\n\n"
+                . "Link jest jednorazowy i wygasa po godzinie. Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.\n";
+            $mailer->send();
+        } catch (PHPMailerException $exception) {
+            throw new RuntimeException('Nie udało się wysłać e-maila resetowania hasła.', 0, $exception);
+        } finally {
+            $mailer->smtpClose();
+        }
+    }
+
     private static function env(string $key, string $default): string
     {
         foreach ([getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null] as $value) {

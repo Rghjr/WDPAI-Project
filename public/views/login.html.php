@@ -30,7 +30,7 @@
                 <div class="form-group">
                     <div class="flex-between">
                         <label for="password">Hasło dostępu:</label>
-                        <a href="#" class="text-muted text-xs">Zapomniałeś hasła?</a>
+                        <a href="/forgot-password" class="text-muted text-xs">Zapomniałeś hasła?</a>
                     </div>
                     <input type="password" id="password" name="password" class="form-input" placeholder="••••••••••••" required autocomplete="current-password">
                 </div>

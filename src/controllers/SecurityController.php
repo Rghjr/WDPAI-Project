@@ -6,9 +6,11 @@ namespace App\Controller;
 
 use App\Model\AccountStatus;
 use App\Repository\LoginAttemptRepository;
+use App\Repository\PasswordResetTokenRepository;
 use App\Repository\UserRepositoryInterface;
 use App\Service\LoginThrottle;
 use App\Service\MailService;
+use App\Service\PasswordResetService;
 use App\Service\ValidationService;
 use PDOException;
 use Throwable;
@@ -18,16 +20,23 @@ final class SecurityController extends AppController
     private ValidationService $validationService;
     private MailService $mailService;
     private LoginThrottle $loginThrottle;
+    private PasswordResetService $passwordResetService;
 
     public function __construct(
         private UserRepositoryInterface $userRepository,
         ?ValidationService $validationService = null,
         ?MailService $mailService = null,
         ?LoginThrottle $loginThrottle = null,
+        ?PasswordResetService $passwordResetService = null,
     ) {
         $this->validationService = $validationService ?? new ValidationService();
         $this->mailService = $mailService ?? new MailService();
         $this->loginThrottle = $loginThrottle ?? new LoginThrottle(new LoginAttemptRepository());
+        $this->passwordResetService = $passwordResetService ?? new PasswordResetService(
+            $userRepository,
+            new PasswordResetTokenRepository(),
+            $this->mailService,
+        );
     }
 
     public function login(): void
@@ -35,6 +44,7 @@ final class SecurityController extends AppController
         if (!$this->isPost()) {
             $this->renderLogin(
                 registered: isset($_GET['registered']) && $_GET['registered'] === '1',
+                reset: isset($_GET['reset']) && $_GET['reset'] === '1',
             );
 
             return;
@@ -216,6 +226,136 @@ final class SecurityController extends AppController
         $this->redirect('/login?registered=1');
     }
 
+    public function forgotPassword(): void
+    {
+        if (!$this->isPost()) {
+            $this->renderForgotPassword();
+
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function (): void {
+            $this->renderForgotPassword('Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.');
+        })) {
+            return;
+        }
+
+        $emailRaw = $_POST['email'] ?? '';
+        $email = is_string($emailRaw) ? trim($emailRaw) : '';
+
+        $validationErrors = $this->validationService->validate(
+            ['email' => $email],
+            ['email' => ['required', 'email', 'maxLength:150']],
+        );
+
+        if ($validationErrors !== []) {
+            http_response_code(422);
+            $this->renderForgotPassword($this->flattenErrors($validationErrors), $email);
+
+            return;
+        }
+
+        try {
+            $this->passwordResetService->requestReset($email);
+        } catch (Throwable $exception) {
+            error_log(sprintf(
+                'Nie udało się utworzyć resetu hasła dla adresu %s: %s',
+                $email,
+                $exception->getMessage(),
+            ));
+        }
+
+        $this->renderForgotPassword(
+            null,
+            $email,
+            'Jeśli podany adres należy do aktywnego konta, wysłaliśmy na niego link do zmiany hasła. Link jest ważny przez godzinę.',
+        );
+    }
+
+    public function resetPassword(): void
+    {
+        if (!$this->isPost()) {
+            $token = $_GET['token'] ?? '';
+            $tokenValue = is_string($token) ? $token : '';
+            $valid = $this->passwordResetService->isTokenValid($tokenValue);
+            $this->renderResetPassword(
+                error: $valid ? null : 'Link do zmiany hasła jest nieprawidłowy lub wygasł.',
+                token: $tokenValue,
+                tokenValid: $valid,
+            );
+
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        $tokenRaw = $_POST['token'] ?? '';
+        $tokenValue = is_string($tokenRaw) ? $tokenRaw : '';
+
+        if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($tokenValue): void {
+            $this->renderResetPassword(
+                error: 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.',
+                token: $tokenValue,
+                tokenValid: $this->passwordResetService->isTokenValid($tokenValue),
+            );
+        })) {
+            return;
+        }
+
+        if (!$this->passwordResetService->isTokenValid($tokenValue)) {
+            http_response_code(422);
+            $this->renderResetPassword(
+                error: 'Link do zmiany hasła jest nieprawidłowy lub wygasł.',
+                token: $tokenValue,
+                tokenValid: false,
+            );
+
+            return;
+        }
+
+        $password = $_POST['password'] ?? '';
+        $passwordConfirm = $_POST['password_confirm'] ?? '';
+        $passwordValue = is_string($password) ? $password : '';
+        $passwordConfirmValue = is_string($passwordConfirm) ? $passwordConfirm : '';
+
+        $validationErrors = $this->validationService->validate([
+            'password' => $passwordValue,
+            'password_confirm' => $passwordConfirmValue,
+        ], [
+            'password' => ['required', 'minLength:8', 'maxLength:64'],
+            'password_confirm' => ['required', 'matches:password'],
+        ]);
+
+        if ($validationErrors !== []) {
+            http_response_code(422);
+            $this->renderResetPassword(
+                error: null,
+                token: $tokenValue,
+                tokenValid: true,
+                errors: array_map(
+                    static fn (array $messages): string => implode(' ', $messages),
+                    $validationErrors,
+                ),
+            );
+
+            return;
+        }
+
+        if (!$this->passwordResetService->resetPassword($tokenValue, $passwordValue)) {
+            http_response_code(422);
+            $this->renderResetPassword(
+                error: 'Link do zmiany hasła jest nieprawidłowy lub wygasł.',
+                token: $tokenValue,
+                tokenValid: false,
+            );
+
+            return;
+        }
+
+        $this->redirect('/login?reset=1');
+    }
+
     public function logout(): void
     {
         if (!$this->isPost()) {
@@ -279,18 +419,71 @@ final class SecurityController extends AppController
         return is_string($ip) && $ip !== '' ? $ip : '0.0.0.0';
     }
 
-    private function renderLogin(?string $error = null, bool $registered = false, string $email = ''): void
-    {
+    private function renderLogin(
+        ?string $error = null,
+        bool $registered = false,
+        string $email = '',
+        bool $reset = false,
+    ): void {
+        $info = null;
+        if ($reset) {
+            $info = 'Hasło zostało zmienione. Możesz zalogować się nowym hasłem.';
+        } elseif ($registered) {
+            $info = 'Rejestracja została przyjęta. Konto oczekuje na zatwierdzenie przez administratora.';
+        }
+
         $this->render('login', [
             'pageTitle' => 'Logowanie do systemu AssetFix AI',
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
-            'info' => $registered
-                ? 'Rejestracja została przyjęta. Konto oczekuje na zatwierdzenie przez administratora.'
-                : null,
+            'info' => $info,
             'email' => $email,
             'showDemoAccounts' => $this->appEnvironment() !== 'production',
         ]);
+    }
+
+    private function renderForgotPassword(
+        ?string $error = null,
+        string $email = '',
+        ?string $info = null,
+    ): void {
+        $this->render('forgot-password', [
+            'pageTitle' => 'Odzyskiwanie hasła w AssetFix AI',
+            'csrfToken' => $this->csrfToken(),
+            'error' => $error,
+            'info' => $info,
+            'email' => $email,
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $errors
+     */
+    private function renderResetPassword(
+        ?string $error,
+        string $token,
+        bool $tokenValid,
+        array $errors = [],
+    ): void {
+        $this->render('reset-password', [
+            'pageTitle' => 'Ustawienie nowego hasła w AssetFix AI',
+            'csrfToken' => $this->csrfToken(),
+            'error' => $error,
+            'token' => $token,
+            'tokenValid' => $tokenValid,
+            'errors' => $errors,
+        ]);
+    }
+
+    /**
+     * @param array<string, array<int, string>> $errors
+     */
+    private function flattenErrors(array $errors): string
+    {
+        return implode(' ', array_map(
+            static fn (array $messages): string => implode(' ', $messages),
+            $errors,
+        ));
     }
 
     /**

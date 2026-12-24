@@ -17,10 +17,13 @@ use App\Repository\AssetCategoryRepository;
 use App\Repository\AssetRepository;
 use App\Repository\ClientRepository;
 use App\Repository\LoginAttemptRepository;
+use App\Repository\PasswordResetTokenRepository;
 use App\Repository\TicketRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\LoginThrottle;
+use App\Service\MailService;
+use App\Service\PasswordResetService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -55,6 +58,12 @@ $userRepository = new UserRepository($database);
 $clientRepository = new ClientRepository($database);
 $assetCategoryRepository = new AssetCategoryRepository($database);
 $loginThrottle = new LoginThrottle(new LoginAttemptRepository($database));
+$mailService = new MailService();
+$passwordResetService = new PasswordResetService(
+    $userRepository,
+    new PasswordResetTokenRepository($database),
+    $mailService,
+);
 
 $routing = new Routing();
 
@@ -84,7 +93,12 @@ $routing->register(
 );
 $routing->register(
     SecurityController::class,
-    static fn (): SecurityController => new SecurityController($userRepository, loginThrottle: $loginThrottle),
+    static fn (): SecurityController => new SecurityController(
+        $userRepository,
+        mailService: $mailService,
+        loginThrottle: $loginThrottle,
+        passwordResetService: $passwordResetService,
+    ),
 );
 $routing->register(
     DispatchController::class,
@@ -142,6 +156,10 @@ $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
+$routing->get('/forgot-password', SecurityController::class, 'forgotPassword');
+$routing->post('/forgot-password', SecurityController::class, 'forgotPassword');
+$routing->get('/reset-password', SecurityController::class, 'resetPassword');
+$routing->post('/reset-password', SecurityController::class, 'resetPassword');
 $routing->post('/logout', SecurityController::class, 'logout');
 
 $routeFound = $routing->dispatch(

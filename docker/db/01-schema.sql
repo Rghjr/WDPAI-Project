@@ -47,6 +47,15 @@ CREATE TABLE users (
         CHECK (requested_role IS NULL OR requested_role IN ('ADMIN', 'TECHNICIAN', 'REPORTER'))
 );
 
+CREATE TABLE password_reset_tokens (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================================
 -- 3. KLIENCI I PARK MASZYNOWY (EAM)
 -- ============================================================================
@@ -212,3 +221,4 @@ CREATE INDEX idx_ticket_history_ticket_id ON ticket_history (ticket_id, created_
 CREATE INDEX idx_ticket_photos_ticket_id ON ticket_photos (ticket_id);
 CREATE INDEX idx_ai_suggestions_ticket_id ON ai_suggestions (ticket_id, created_at DESC);
 CREATE INDEX idx_login_attempts_lookup ON login_attempts (email, ip, success, attempted_at DESC);
+CREATE INDEX idx_password_reset_tokens_user_id ON password_reset_tokens (user_id);
