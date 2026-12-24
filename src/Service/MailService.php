@@ -87,6 +87,40 @@ final class MailService
         }
     }
 
+    public function sendAccountRejectedEmail(string $recipientEmail, string $firstName, string $reason): void
+    {
+        $mailer = new PHPMailer(true);
+
+        try {
+            $mailer->isSMTP();
+            $mailer->Host = $this->host;
+            $mailer->Port = $this->port;
+            $mailer->SMTPAuth = false;
+            $mailer->Timeout = 5;
+            $mailer->CharSet = PHPMailer::CHARSET_UTF8;
+            $mailer->Encoding = PHPMailer::ENCODING_BASE64;
+            $mailer->setFrom($this->from, 'AssetFix AI');
+            $mailer->addAddress($recipientEmail);
+            $mailer->Subject = 'Twoje konto AssetFix AI nie zostało aktywowane';
+            $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
+            $safeReason = nl2br(htmlspecialchars($reason, ENT_QUOTES, 'UTF-8'));
+            $mailer->isHTML(true);
+            $mailer->Body = '<p>Cześć ' . $safeFirstName . '!</p>'
+                . '<p>Twoje zgłoszenie rejestracji konta w AssetFix AI zostało odrzucone przez administratora.</p>'
+                . '<p><strong>Powód odrzucenia:</strong><br>' . $safeReason . '</p>'
+                . '<p>Nie możesz zalogować się na to konto. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem systemu.</p>';
+            $mailer->AltBody = 'Cześć ' . $firstName . "!\n\n"
+                . "Twoje zgłoszenie rejestracji konta w AssetFix AI zostało odrzucone przez administratora.\n\n"
+                . "Powód odrzucenia:\n" . $reason . "\n\n"
+                . "Nie możesz zalogować się na to konto. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem systemu.\n";
+            $mailer->send();
+        } catch (PHPMailerException $exception) {
+            throw new RuntimeException('Nie udało się wysłać e-maila o odrzuceniu konta.', 0, $exception);
+        } finally {
+            $mailer->smtpClose();
+        }
+    }
+
     private static function env(string $key, string $default): string
     {
         foreach ([getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null] as $value) {

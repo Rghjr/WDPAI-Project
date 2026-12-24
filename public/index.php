@@ -81,7 +81,10 @@ $routing->register(
 );
 $routing->register(
     UserController::class,
-    static fn (): UserController => new UserController($userRepository),
+    static fn (): UserController => new UserController(
+        $userRepository,
+        mailService: $mailService,
+    ),
 );
 $routing->register(
     ClientController::class,
@@ -137,6 +140,8 @@ $routing->get('/diagnostics', DiagnosticController::class, 'index');
 
 // Moduł Użytkowników, Kwalifikacji i Auth (UserController)
 $routing->get('/admin/users', UserController::class, 'index');
+$routing->get('/admin/users/{id}', UserController::class, 'show');
+$routing->post('/admin/users/{id}/reject', UserController::class, 'reject');
 $routing->get('/profile', UserController::class, 'profile');
 
 // Moduł Firm Klientów (ClientController)

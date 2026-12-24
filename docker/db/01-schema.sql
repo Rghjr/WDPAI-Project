@@ -40,6 +40,7 @@ CREATE TABLE users (
     avatar_path VARCHAR(255) NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     account_status account_status NOT NULL DEFAULT 'PENDING',
+    rejection_reason TEXT NULL,
     requested_role VARCHAR(32) NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
