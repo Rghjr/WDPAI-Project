@@ -180,14 +180,11 @@ final class SecurityController extends AppController
 
         $existingCredentials = $this->userRepository->findCredentialsByEmail($old['email']);
         if ($existingCredentials !== null) {
-            if (
-                $existingCredentials->accountStatus === AccountStatus::PENDING
-                && password_verify($input['password'], $existingCredentials->passwordHash)
-            ) {
+            if ($existingCredentials->accountStatus === AccountStatus::PENDING) {
                 $existingUser = $this->userRepository->findById($existingCredentials->id);
                 try {
                     $this->mailService->sendWelcomeEmail(
-                        $old['email'],
+                        $existingUser?->email ?? $old['email'],
                         $existingUser?->firstName ?? $old['first_name'],
                     );
                 } catch (Throwable $exception) {
