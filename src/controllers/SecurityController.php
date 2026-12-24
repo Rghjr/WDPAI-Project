@@ -4,26 +4,35 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\AccountStatus;
 use App\Repository\UserRepositoryInterface;
+use App\Service\ValidationService;
+use PDOException;
 
 final class SecurityController extends AppController
 {
+    private ValidationService $validationService;
+
     public function __construct(
         private UserRepositoryInterface $userRepository,
+        ?ValidationService $validationService = null,
     ) {
+        $this->validationService = $validationService ?? new ValidationService();
     }
 
     public function login(): void
     {
         if (!$this->isPost()) {
-            $this->renderLogin();
+            $this->renderLogin(
+                registered: isset($_GET['registered']) && $_GET['registered'] === '1',
+            );
 
             return;
         }
 
         $csrfToken = $_POST['csrf_token'] ?? '';
 
-        if (!$this->validateCsrfOrFail($csrfToken, function () {
+        if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () {
             $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
         })) {
 
@@ -32,6 +41,7 @@ final class SecurityController extends AppController
 
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
+        $emailValue = is_string($email) ? $email : '';
         $credentials = is_string($email) && is_string($password)
             ? $this->userRepository->findCredentialsByEmail($email)
             : null;
@@ -41,7 +51,7 @@ final class SecurityController extends AppController
             || !password_verify($password, $credentials->passwordHash)
             || !$credentials->accountStatus->canLogin()
         ) {
-            $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
+            $this->renderLogin('Nieprawidłowy e-mail lub hasło.', false, $emailValue);
 
             return;
         }
@@ -49,7 +59,7 @@ final class SecurityController extends AppController
         $user = $this->userRepository->findById($credentials->id);
 
         if ($user === null) {
-            $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
+            $this->renderLogin('Nieprawidłowy e-mail lub hasło.', false, $emailValue);
 
             return;
         }
@@ -60,6 +70,102 @@ final class SecurityController extends AppController
         $_SESSION['role'] = $user->roleName;
 
         $this->redirect('/');
+    }
+
+    public function register(): void
+    {
+        if (!$this->isPost()) {
+            $this->renderRegister();
+
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        $data = $this->readFormFields([
+            'first_name',
+            'last_name',
+            'email',
+            'company_name',
+            'requested_role',
+            'password',
+            'password_confirm',
+        ]);
+        $old = [
+            'first_name' => trim($data['first_name']),
+            'last_name' => trim($data['last_name']),
+            'email' => trim($data['email']),
+            'company_name' => trim($data['company_name']),
+            'requested_role' => $data['requested_role'],
+        ];
+
+        if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($old): void {
+            $this->renderRegister(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+        })) {
+            return;
+        }
+
+        $input = $old + [
+            'password' => $data['password'],
+            'password_confirm' => $data['password_confirm'],
+        ];
+
+        $validationErrors = $this->validationService->validate($input, [
+            'first_name' => ['required', 'maxLength:80'],
+            'last_name' => ['required', 'maxLength:80'],
+            'email' => ['required', 'email', 'maxLength:150'],
+            'company_name' => ['required', 'maxLength:150'],
+            'requested_role' => ['required', 'in:TECHNICIAN,REPORTER'],
+            'password' => ['required', 'minLength:8', 'maxLength:64'],
+            'password_confirm' => ['required', 'matches:password'],
+        ]);
+        $errors = array_map(
+            static fn (array $messages): string => implode(' ', $messages),
+            $validationErrors,
+        );
+
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderRegister($errors, $old);
+
+            return;
+        }
+
+        if ($this->userRepository->existsByEmail($old['email'])) {
+            $this->redirect('/login?registered=1');
+        }
+
+        $roleId = $this->userRepository->findRoleIdByName('REPORTER');
+        if ($roleId === null) {
+            http_response_code(500);
+            $this->renderRegister(
+                ['form' => 'Nie udało się przyjąć rejestracji. Spróbuj ponownie później.'],
+                $old,
+            );
+
+            return;
+        }
+
+        try {
+            $this->userRepository->create(
+                roleId: $roleId,
+                email: $old['email'],
+                passwordHash: password_hash($input['password'], PASSWORD_DEFAULT),
+                firstName: $old['first_name'],
+                lastName: $old['last_name'],
+                isActive: false,
+                accountStatus: AccountStatus::PENDING,
+                requestedRole: $old['requested_role'],
+                companyName: $old['company_name'],
+            );
+        } catch (PDOException $exception) {
+            if ((string) $exception->getCode() === '23505') {
+                $this->redirect('/login?registered=1');
+            }
+
+            throw $exception;
+        }
+
+        $this->redirect('/login?registered=1');
     }
 
     public function logout(): void
@@ -95,13 +201,31 @@ final class SecurityController extends AppController
         $this->redirect('/login');
     }
 
-    private function renderLogin(?string $error = null): void
+    private function renderLogin(?string $error = null, bool $registered = false, string $email = ''): void
     {
         $this->render('login', [
             'pageTitle' => 'Logowanie do systemu AssetFix AI',
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
+            'info' => $registered
+                ? 'Rejestracja została przyjęta. Konto oczekuje na zatwierdzenie przez administratora.'
+                : null,
+            'email' => $email,
             'showDemoAccounts' => $this->appEnvironment() !== 'production',
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $errors
+     * @param array<string, string> $old
+     */
+    private function renderRegister(array $errors = [], array $old = []): void
+    {
+        $this->render('register', [
+            'pageTitle' => 'Rejestracja konta w AssetFix AI',
+            'csrfToken' => $this->csrfToken(),
+            'errors' => $errors,
+            'old' => $old,
         ]);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database;
+use App\Model\AccountStatus;
 use App\Model\User;
 use App\Model\UserCredentials;
 use PDO;
@@ -20,6 +21,7 @@ final class UserRepository implements UserRepositoryInterface
                 u.employee_code,
                 u.phone,
                 u.base_location,
+                u.company_name,
                 u.is_active,
                 u.created_at,
                 r.name AS role_name,
@@ -103,6 +105,15 @@ final class UserRepository implements UserRepositoryInterface
         return (bool) $stmt->fetchColumn();
     }
 
+    public function findRoleIdByName(string $roleName): ?int
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM roles WHERE name = :name LIMIT 1');
+        $stmt->execute(['name' => $roleName]);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int) $id;
+    }
+
     public function findCredentialsByEmail(string $email): ?UserCredentials
     {
         $stmt = $this->pdo->prepare(
@@ -134,6 +145,9 @@ final class UserRepository implements UserRepositoryInterface
         ?string $phone = null,
         ?string $baseLocation = null,
         bool $isActive = true,
+        AccountStatus $accountStatus = AccountStatus::ACTIVE,
+        ?string $requestedRole = null,
+        ?string $companyName = null,
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO users (
@@ -145,7 +159,10 @@ final class UserRepository implements UserRepositoryInterface
                 employee_code,
                 phone,
                 base_location,
-                is_active
+                company_name,
+                is_active,
+                account_status,
+                requested_role
              ) VALUES (
                 :role_id,
                 :email,
@@ -155,7 +172,10 @@ final class UserRepository implements UserRepositoryInterface
                 :employee_code,
                 :phone,
                 :base_location,
-                :is_active
+                :company_name,
+                :is_active,
+                :account_status,
+                :requested_role
              ) RETURNING id'
         );
 
@@ -175,7 +195,18 @@ final class UserRepository implements UserRepositoryInterface
             $baseLocation,
             $baseLocation === null ? PDO::PARAM_NULL : PDO::PARAM_STR
         );
+        $stmt->bindValue(
+            ':company_name',
+            $companyName,
+            $companyName === null ? PDO::PARAM_NULL : PDO::PARAM_STR
+        );
         $stmt->bindValue(':is_active', $isActive ? 'true' : 'false');
+        $stmt->bindValue(':account_status', $accountStatus->value);
+        $stmt->bindValue(
+            ':requested_role',
+            $requestedRole,
+            $requestedRole === null ? PDO::PARAM_NULL : PDO::PARAM_STR
+        );
         $stmt->execute();
 
         return (int) $stmt->fetchColumn();

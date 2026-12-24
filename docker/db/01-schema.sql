@@ -36,6 +36,7 @@ CREATE TABLE users (
     employee_code VARCHAR(32) NULL UNIQUE,
     phone VARCHAR(32) NULL,
     base_location VARCHAR(120) NULL,
+    company_name VARCHAR(150) NULL,
     avatar_path VARCHAR(255) NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     account_status account_status NOT NULL DEFAULT 'PENDING',

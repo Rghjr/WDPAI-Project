@@ -7,6 +7,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Obszar | Co działa obecnie |
 |---|---|
 | Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF i `password_verify()` oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
+| Rejestracja | Formularz `GET`/`POST /register` (imię, nazwisko, e-mail, nazwa firmy, prośba o rolę `TECHNICIAN`/`REPORTER`, hasło z potwierdzeniem) z walidacją `ValidationService` i CSRF. Konto powstaje jako `PENDING` z rolą techniczną `REPORTER` i zapisaną prośbą w `requested_role`; po przyjęciu (także dla istniejącego e-maila) następuje przekierowanie na `/login` z informacją o oczekiwaniu na zatwierdzenie. |
 | Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
 | Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). Zgłaszający (`REPORTER`) widzi wyłącznie zgłoszenia maszyn swojej firmy. Technik (`TECHNICIAN`) widzi wyłącznie zgłoszenia przypisane do siebie oraz aktywne nieprzypisane (`OPEN`/`IN_PROGRESS`); cudze przypisane zgłoszenia zwracają `403`. |
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) widzi wszystkie maszyny swojej firmy (także oczekujące) i może dodać maszynę wyłącznie do swojej firmy. |
@@ -89,6 +90,7 @@ erDiagram
         varchar employee_code UK "nullable"
         varchar phone "nullable"
         varchar base_location "nullable"
+        varchar company_name "nullable"
         varchar avatar_path "nullable"
         boolean is_active
         account_status account_status "PENDING|ACTIVE|REJECTED"
@@ -203,11 +205,13 @@ erDiagram
 
 ## Logowanie, sesje i role
 
-Uwierzytelnianie obsługuje `SecurityController` (`GET /login`, `POST /login`, `POST /logout`):
-- Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, sprawdza `isActive`, wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`, po czym przekierowuje na `/`.
+Uwierzytelnianie obsługuje `SecurityController` (`GET`/`POST /login`, `GET`/`POST /register`, `POST /logout`):
+- Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, sprawdza `account_status = ACTIVE`, wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`, po czym przekierowuje na `/`. Nieudane logowanie zawsze pokazuje wspólny komunikat „Nieprawidłowy e-mail lub hasło.”.
+- Rejestracja waliduje pola przez `ValidationService` (wymagane, e-mail, długości, zgodność haseł, rola z listy `TECHNICIAN`/`REPORTER`), sprawdza CSRF, zapisuje `account_status = 'PENDING'`, `is_active = FALSE`, `requested_role` oraz `company_name`, a jako `role_id` ustawia `REPORTER` (prawdziwa rola nigdy nie pochodzi z formularza). Po sukcesie lub dla już istniejącego e-maila (także przy konflikcie `23505`) przekierowuje na `/login?registered=1`.
+- Ekrany `/login` i `/register` mają pasek z samym logo (bez linku do panelu) i przełącznikiem motywu; konta demo są ukrywane przy `APP_ENV=production`.
 - Parametry ciasteczka sesyjnego ustawiane w `public/index.php`: `httponly: true`, `samesite: Lax`, `lifetime: 0`, `secure` włączane przy HTTPS.
 - Wylogowanie (`POST /logout`) weryfikuje token CSRF, czyści `$_SESSION`, wygasza ciasteczko sesyjne, wywołuje `session_destroy()` i przekierowuje na `/login`.
-- Klasy `LoginThrottle` (`src/Service/LoginThrottle.php`) i `ValidationService` (`src/Service/ValidationService.php`) są już w `src/Service/`, natomiast `SecurityController::login()` jeszcze ich nie wywołuje.
+- Klasy `LoginThrottle` (`src/Service/LoginThrottle.php`) i `ValidationService` (`src/Service/ValidationService.php`) są w `src/Service/`.
 
 Role w systemie:
 - `ADMIN` — pełny dostęp do panelu, w tym rejestracja maszyn (`GET /assets/add`, `POST /assets`), akceptowanie i odrzucanie maszyn oczekujących (`GET`/`POST /assets/{id}/review`), lista firm, dodawanie i edycja firmy (`GET /clients`, `GET`/`POST /clients/add`, `GET`/`POST /clients/{id}/edit`), lista i dodawanie kategorii maszyn (`GET /categories`, `GET`/`POST /categories/add`), lista użytkowników (`GET /admin/users`) oraz zmiana statusu dowolnego zgłoszenia (`POST /tickets/{id}`).
@@ -282,6 +286,8 @@ flowchart TD
 | `GET` | `/profile` | `UserController::profile` | Zalogowany |
 | `GET` | `/login` | `SecurityController::login` | Publiczny |
 | `POST` | `/login` | `SecurityController::login` | Publiczny |
+| `GET` | `/register` | `SecurityController::register` | Publiczny |
+| `POST` | `/register` | `SecurityController::register` | Publiczny |
 | `POST` | `/logout` | `SecurityController::logout` | Publiczny |
 
 ## Zasady developmentu

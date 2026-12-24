@@ -13,11 +13,18 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
 ?>
 <nav class="site-navigation" aria-label="Nawigacja główna">
     <div class="site-navigation__brand-wrapper">
+        <?php if ($isAuthScreen): ?>
+        <span class="site-navigation__brand">
+            <span class="brand-icon"><i class="fa-solid fa-gears" aria-hidden="true"></i></span>
+            <span class="brand-text">AssetFix<span class="brand-accent">.AI</span></span>
+        </span>
+        <?php else: ?>
         <a class="site-navigation__brand" href="/">
             <span class="brand-icon"><i class="fa-solid fa-gears" aria-hidden="true"></i></span>
             <span class="brand-text">AssetFix<span class="brand-accent">.AI</span></span>
         </a>
         <span class="brand-badge">Enterprise EAM / FSM</span>
+        <?php endif; ?>
     </div>
 
     <?php if ($showAppNav): ?>

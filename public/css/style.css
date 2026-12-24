@@ -1208,6 +1208,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: var(--clr-text-muted);
 }
 
+.form-error {
+    color: var(--clr-red);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.form-success {
+    background: var(--clr-bg-green);
+    border: 1px solid var(--clr-green);
+    border-radius: var(--radius-sm);
+    color: var(--clr-green-tag-text);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+}
+
+.auth-link {
+    color: var(--clr-blue);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-link:hover,
+.auth-link:focus-visible {
+    text-decoration: underline;
+}
+
 .form-actions {
     display: flex;
     justify-content: flex-end;
@@ -1361,6 +1388,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     width: 100%;
     max-width: 440px;
     box-shadow: var(--clr-shadow-dropdown);
+}
+
+.login-card--wide {
+    max-width: 540px;
 }
 
 .login-brand {
