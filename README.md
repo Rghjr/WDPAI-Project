@@ -8,6 +8,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 |---|---|
 | Logowanie i role | Uwierzytelnianie sesyjne (`GET /login`, `POST /login`, `POST /logout`) z weryfikacją CSRF i `password_verify()` oraz kontrolą ról `ADMIN`, `TECHNICIAN` i `REPORTER`. |
 | Rejestracja | Formularz `GET`/`POST /register` (imię, nazwisko, e-mail, nazwa firmy, prośba o rolę `TECHNICIAN`/`REPORTER`, hasło z potwierdzeniem) z walidacją `ValidationService` i CSRF. Konto powstaje jako `PENDING` z rolą techniczną `REPORTER` i zapisaną prośbą w `requested_role`; po przyjęciu (także dla istniejącego e-maila) następuje przekierowanie na `/login` z informacją o oczekiwaniu na zatwierdzenie. |
+| Powiadomienia e-mail | `MailService` (`src/Service/MailService.php`) po udanej rejestracji wysyła e-mail powitalny z imieniem nowego użytkownika przez PHPMailer i SMTP z `.env` (lokalnie Mailpit: `http://localhost:8025`). Temat i treść są kodowane w UTF-8, więc polskie znaki są czytelne w Mailpit. Gdy SMTP jest niedostępny, konto pozostaje utworzone (`PENDING`), a ekran rejestracji pokazuje błąd wysyłki e-maila. |
 | Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
 | Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). Zgłaszający (`REPORTER`) widzi wyłącznie zgłoszenia maszyn swojej firmy. Technik (`TECHNICIAN`) widzi wyłącznie zgłoszenia przypisane do siebie oraz aktywne nieprzypisane (`OPEN`/`IN_PROGRESS`); cudze przypisane zgłoszenia zwracają `403`. |
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) widzi wszystkie maszyny swojej firmy (także oczekujące) i może dodać maszynę wyłącznie do swojej firmy. |
@@ -22,6 +23,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Warstwa | Technologie |
 |---|---|
 | Backend | PHP 8.3 (MVC, autorski routing, PDO) |
+| E-mail | PHPMailer 7 (SMTP) + Mailpit (środowisko dev) |
 | Serwer HTTP | Nginx |
 | Baza danych | PostgreSQL 16 |
 | Frontend | HTML, CSS, JavaScript (Leaflet JS) |
@@ -208,6 +210,7 @@ erDiagram
 Uwierzytelnianie obsługuje `SecurityController` (`GET`/`POST /login`, `GET`/`POST /register`, `POST /logout`):
 - Logowanie weryfikuje token CSRF oraz hasło przez `password_verify()`, sprawdza `account_status = ACTIVE`, wywołuje `session_regenerate_id(true)` i zapisuje w sesji `user_id`, `user_name` oraz `role`, po czym przekierowuje na `/`. Nieudane logowanie zawsze pokazuje wspólny komunikat „Nieprawidłowy e-mail lub hasło.”.
 - Rejestracja waliduje pola przez `ValidationService` (wymagane, e-mail, długości, zgodność haseł, rola z listy `TECHNICIAN`/`REPORTER`), sprawdza CSRF, zapisuje `account_status = 'PENDING'`, `is_active = FALSE`, `requested_role` oraz `company_name`, a jako `role_id` ustawia `REPORTER` (prawdziwa rola nigdy nie pochodzi z formularza). Po sukcesie lub dla już istniejącego e-maila (także przy konflikcie `23505`) przekierowuje na `/login?registered=1`.
+- Po utworzeniu nowego konta `SecurityController::register()` wywołuje `MailService::sendWelcomeEmail()` (PHPMailer, SMTP z `SMTP_HOST`/`SMTP_PORT`/`SMTP_FROM` w `.env`, domyślnie Mailpit na porcie 1025). Jeśli wysyłka się nie powiedzie, konto nie jest usuwane, błąd trafia do logu, a formularz rejestracji pokazuje komunikat o błędzie poczty (`500`).
 - Ekrany `/login` i `/register` mają pasek z samym logo (bez linku do panelu) i przełącznikiem motywu; konta demo są ukrywane przy `APP_ENV=production`.
 - Parametry ciasteczka sesyjnego ustawiane w `public/index.php`: `httponly: true`, `samesite: Lax`, `lifetime: 0`, `secure` włączane przy HTTPS.
 - Wylogowanie (`POST /logout`) weryfikuje token CSRF, czyści `$_SESSION`, wygasza ciasteczko sesyjne, wywołuje `session_destroy()` i przekierowuje na `/login`.

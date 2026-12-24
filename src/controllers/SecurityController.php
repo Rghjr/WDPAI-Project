@@ -6,18 +6,23 @@ namespace App\Controller;
 
 use App\Model\AccountStatus;
 use App\Repository\UserRepositoryInterface;
+use App\Service\MailService;
 use App\Service\ValidationService;
 use PDOException;
+use Throwable;
 
 final class SecurityController extends AppController
 {
     private ValidationService $validationService;
+    private MailService $mailService;
 
     public function __construct(
         private UserRepositoryInterface $userRepository,
         ?ValidationService $validationService = null,
+        ?MailService $mailService = null,
     ) {
         $this->validationService = $validationService ?? new ValidationService();
+        $this->mailService = $mailService ?? new MailService();
     }
 
     public function login(): void
@@ -163,6 +168,24 @@ final class SecurityController extends AppController
             }
 
             throw $exception;
+        }
+
+        try {
+            $this->mailService->sendWelcomeEmail($old['email'], $old['first_name']);
+        } catch (Throwable $exception) {
+            $reason = $exception->getPrevious()?->getMessage() ?? $exception->getMessage();
+            error_log(sprintf(
+                'Nie udało się wysłać e-maila powitalnego na adres %s: %s',
+                $old['email'],
+                $reason,
+            ));
+            http_response_code(500);
+            $this->renderRegister(
+                ['form' => 'Konto zostało utworzone i oczekuje na zatwierdzenie, ale nie udało się wysłać e-maila powitalnego.'],
+                $old,
+            );
+
+            return;
         }
 
         $this->redirect('/login?registered=1');
