@@ -8,7 +8,7 @@ $userName = $_SESSION['user_name'] ?? '';
 $isLoggedIn = is_string($userName) && $userName !== '';
 $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
 $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
-$isAuthScreen = $path === '/login' || $path === '/register';
+$isAuthScreen = in_array($path, ['/login', '/register', '/forgot-password', '/reset-password'], true);
 $showAppNav = $isLoggedIn && !$isAuthScreen;
 ?>
 <nav class="site-navigation" aria-label="Nawigacja główna">
