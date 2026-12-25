@@ -2,6 +2,7 @@
 -- Kryteria: 10 (PostgreSQL), 11 (Złożoność bazy), 23 (Role), 26 (Referencje / ON DELETE)
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 -- ============================================================================
 -- 1. TYPY WYLICZENIOWE (ENUM)
@@ -133,6 +134,22 @@ CREATE TABLE tickets (
     CONSTRAINT tickets_visit_duration_minutes_check
         CHECK (visit_duration_minutes > 0)
 );
+
+ALTER TABLE tickets
+    ADD CONSTRAINT tickets_technician_visit_no_overlap
+    EXCLUDE USING gist (
+        assigned_to WITH =,
+        tsrange(
+            scheduled_for AT TIME ZONE 'UTC',
+            (scheduled_for AT TIME ZONE 'UTC') + visit_duration_minutes * INTERVAL '1 minute',
+            '[]'
+        ) WITH &&
+    )
+    WHERE (
+        assigned_to IS NOT NULL
+        AND scheduled_for IS NOT NULL
+        AND status IN ('OPEN', 'IN_PROGRESS')
+    );
 
 CREATE TABLE ticket_history (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

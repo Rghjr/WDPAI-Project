@@ -8,7 +8,9 @@ use App\Database;
 use App\Model\Ticket;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
+use App\Model\VisitConflictException;
 use PDO;
+use PDOException;
 
 final class TicketRepository
 {
@@ -243,6 +245,10 @@ final class TicketRepository
         $this->pdo->beginTransaction();
 
         try {
+            if (in_array($newStatus->value, ['OPEN', 'IN_PROGRESS'], true)) {
+                $this->assertNoVisitConflictForTicket($ticketId);
+            }
+
             $stmt = $this->pdo->prepare(
                 'UPDATE tickets
                  SET status = :status::ticket_status
@@ -278,7 +284,7 @@ final class TicketRepository
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            throw $exception;
+            throw $this->translateVisitConflict($exception);
         }
     }
 
@@ -303,52 +309,158 @@ final class TicketRepository
             return $stmt->fetchColumn() !== false;
         }
 
-        $stmt = $this->pdo->prepare(
-            "UPDATE tickets
-             SET assigned_to = :assigned_to,
-                 scheduled_for = CAST(:scheduled_for AS TIMESTAMPTZ),
-                 visit_duration_minutes = :visit_duration_minutes
-             WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
-             RETURNING id"
-        );
-        $stmt->bindValue(':assigned_to', $technicianId, PDO::PARAM_INT);
-        $stmt->bindValue(
-            ':scheduled_for',
-            $scheduledFor,
-            $scheduledFor === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
-        );
-        $stmt->bindValue(':visit_duration_minutes', $visitDurationMinutes, PDO::PARAM_INT);
-        $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
-        $stmt->execute();
+        if ($scheduledFor !== null) {
+            $this->assertNoVisitConflict($technicianId, $scheduledFor, $visitDurationMinutes, $ticketId);
+        }
 
-        return $stmt->fetchColumn() !== false;
+        try {
+            $stmt = $this->pdo->prepare(
+                "UPDATE tickets
+                 SET assigned_to = :assigned_to,
+                     scheduled_for = CAST(:scheduled_for AS TIMESTAMPTZ),
+                     visit_duration_minutes = :visit_duration_minutes
+                 WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
+                 RETURNING id"
+            );
+            $stmt->bindValue(':assigned_to', $technicianId, PDO::PARAM_INT);
+            $stmt->bindValue(
+                ':scheduled_for',
+                $scheduledFor,
+                $scheduledFor === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
+            );
+            $stmt->bindValue(':visit_duration_minutes', $visitDurationMinutes, PDO::PARAM_INT);
+            $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return $stmt->fetchColumn() !== false;
+        } catch (PDOException $exception) {
+            throw $this->translateVisitConflict($exception);
+        }
     }
 
     public function updateVisit(int $ticketId, ?string $scheduledFor, int $visitDurationMinutes): bool
     {
-        $stmt = $this->pdo->prepare(
-            "UPDATE tickets
-             SET scheduled_for = CAST(:scheduled_for AS TIMESTAMPTZ),
-                 visit_duration_minutes = :visit_duration_minutes
-             WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
-             RETURNING id"
-        );
-        $stmt->bindValue(
-            ':scheduled_for',
-            $scheduledFor,
-            $scheduledFor === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
-        );
-        $stmt->bindValue(':visit_duration_minutes', $visitDurationMinutes, PDO::PARAM_INT);
-        $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
-        $stmt->execute();
+        $technicianId = $this->findAssignedTechnicianId($ticketId);
 
-        return $stmt->fetchColumn() !== false;
+        if ($technicianId !== null && $scheduledFor !== null) {
+            $this->assertNoVisitConflict($technicianId, $scheduledFor, $visitDurationMinutes, $ticketId);
+        }
+
+        try {
+            $stmt = $this->pdo->prepare(
+                "UPDATE tickets
+                 SET scheduled_for = CAST(:scheduled_for AS TIMESTAMPTZ),
+                     visit_duration_minutes = :visit_duration_minutes
+                 WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
+                 RETURNING id"
+            );
+            $stmt->bindValue(
+                ':scheduled_for',
+                $scheduledFor,
+                $scheduledFor === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
+            );
+            $stmt->bindValue(':visit_duration_minutes', $visitDurationMinutes, PDO::PARAM_INT);
+            $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return $stmt->fetchColumn() !== false;
+        } catch (PDOException $exception) {
+            throw $this->translateVisitConflict($exception);
+        }
     }
 
     public function delete(int $id): void
     {
         $stmt = $this->pdo->prepare('DELETE FROM tickets WHERE id = :id');
         $stmt->execute(['id' => $id]);
+    }
+
+    private function findAssignedTechnicianId(int $ticketId): ?int
+    {
+        $stmt = $this->pdo->prepare('SELECT assigned_to FROM tickets WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $ticketId]);
+        $value = $stmt->fetchColumn();
+
+        if ($value === false || $value === null) {
+            return null;
+        }
+
+        return (int) $value;
+    }
+
+    private function assertNoVisitConflictForTicket(int $ticketId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT assigned_to, scheduled_for, visit_duration_minutes
+             FROM tickets
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute(['id' => $ticketId]);
+        $row = $stmt->fetch();
+
+        if (
+            $row === false
+            || $row['assigned_to'] === null
+            || $row['scheduled_for'] === null
+        ) {
+            return;
+        }
+
+        $this->assertNoVisitConflict(
+            (int) $row['assigned_to'],
+            (string) $row['scheduled_for'],
+            (int) $row['visit_duration_minutes'],
+            $ticketId,
+        );
+    }
+
+    private function assertNoVisitConflict(
+        int $technicianId,
+        string $scheduledFor,
+        int $visitDurationMinutes,
+        int $excludeTicketId,
+    ): void {
+        $stmt = $this->pdo->prepare(
+            "WITH proposed AS (
+                SELECT CAST(:scheduled_for AS TIMESTAMPTZ) AS starts_at,
+                       CAST(:visit_duration_minutes AS INTEGER) AS duration_minutes
+            )
+            SELECT 1
+            FROM tickets t, proposed p
+            WHERE t.assigned_to = CAST(:technician_id AS BIGINT)
+              AND t.id <> CAST(:exclude_ticket_id AS BIGINT)
+              AND t.status IN ('OPEN', 'IN_PROGRESS')
+              AND t.scheduled_for IS NOT NULL
+              AND t.scheduled_for <= p.starts_at + p.duration_minutes * INTERVAL '1 minute'
+              AND t.scheduled_for + t.visit_duration_minutes * INTERVAL '1 minute' >= p.starts_at
+            LIMIT 1"
+        );
+        $stmt->execute([
+            'technician_id' => $technicianId,
+            'scheduled_for' => $scheduledFor,
+            'visit_duration_minutes' => $visitDurationMinutes,
+            'exclude_ticket_id' => $excludeTicketId,
+        ]);
+
+        if ($stmt->fetchColumn() !== false) {
+            throw new VisitConflictException(
+                'Termin wizyty koliduje z inną wizytą tego technika — wizyty nie mogą się nakładać ani stykać.',
+            );
+        }
+    }
+
+    private function translateVisitConflict(\Throwable $exception): \Throwable
+    {
+        if ($exception instanceof PDOException && (string) $exception->getCode() === '23P01') {
+            return new VisitConflictException(
+                'Termin wizyty koliduje z inną wizytą tego technika — wizyty nie mogą się nakładać ani stykać.',
+                0,
+                $exception,
+            );
+        }
+
+        return $exception;
     }
 
     /**

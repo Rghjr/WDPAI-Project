@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Model\AssetApprovalStatus;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
+use App\Model\VisitConflictException;
 use App\Repository\AssetRepository;
 use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
@@ -216,7 +217,16 @@ final class TicketController extends AppController
             return;
         }
 
-        $this->ticketRepository->updateStatus($id, $status, $_SESSION['user_id'], $note);
+        try {
+            $this->ticketRepository->updateStatus($id, $status, $_SESSION['user_id'], $note);
+        } catch (VisitConflictException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                statusError: $exception->getMessage(),
+            ));
+            return;
+        }
 
         header('Location: /tickets/' . $id, true, 303);
         exit;
@@ -388,12 +398,23 @@ final class TicketController extends AppController
             }
         }
 
-        if (!$this->ticketRepository->assignTechnician(
-            $id,
-            $technicianId,
-            $scheduledFor,
-            $visitDurationMinutes,
-        )) {
+        try {
+            $updated = $this->ticketRepository->assignTechnician(
+                $id,
+                $technicianId,
+                $scheduledFor,
+                $visitDurationMinutes,
+            );
+        } catch (VisitConflictException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                assignmentError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        if (!$updated) {
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
@@ -485,7 +506,18 @@ final class TicketController extends AppController
             return;
         }
 
-        if (!$this->ticketRepository->updateVisit($id, $scheduledFor, $visitDurationMinutes)) {
+        try {
+            $updated = $this->ticketRepository->updateVisit($id, $scheduledFor, $visitDurationMinutes);
+        } catch (VisitConflictException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                visitError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        if (!$updated) {
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
