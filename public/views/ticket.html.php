@@ -8,6 +8,12 @@ $currentRole = $_SESSION['role'] ?? '';
 $currentUserId = $_SESSION['user_id'] ?? null;
 $canUpdateStatus = $currentRole === 'ADMIN'
     || ($currentRole === 'TECHNICIAN' && is_int($currentUserId) && $ticket->assignedTo === $currentUserId);
+$canVolunteer = $currentRole === 'TECHNICIAN'
+    && is_int($currentUserId)
+    && $ticket->isFreeForVolunteering();
+$hasOwnInterest = $hasOwnInterest ?? false;
+$canViewInterestedUsers = $currentRole === 'ADMIN';
+$interestedUsers = $interestedUsers ?? [];
 ?>
         <div class="flex-between mb-lg">
             <a href="/tickets" class="btn-secondary btn-sm">
@@ -95,6 +101,53 @@ $canUpdateStatus = $currentRole === 'ADMIN'
                             <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz zmianę statusu
                         </button>
                     </form>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canVolunteer): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-hand" aria-hidden="true"></i> Chcę to wziąć</h2>
+                    <?php if (!empty($interestError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $interestError) ?></p>
+                    <?php endif; ?>
+                    <p class="text-muted text-sm">
+                        Zgłoszenie jest wolne. Możesz zgłosić chęć jego podjęcia albo wycofać ją później.
+                    </p>
+                    <form action="/tickets/<?= $ticketId ?>/interest" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <?php if ($hasOwnInterest): ?>
+                            <p><strong>Wyraziłeś chęć wzięcia tego zgłoszenia.</strong></p>
+                            <button type="submit" class="btn-secondary">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Wycofaj chęć
+                            </button>
+                        <?php else: ?>
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-hand" aria-hidden="true"></i> Chcę to wziąć
+                            </button>
+                        <?php endif; ?>
+                    </form>
+                </section>
+                <?php elseif ($canVolunteer === false && $currentRole === 'TECHNICIAN' && !empty($interestError)): ?>
+                <section class="card-block">
+                    <p class="text-red" role="alert"><?= htmlspecialchars((string) $interestError) ?></p>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canViewInterestedUsers): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-users" aria-hidden="true"></i> Chętni technicy (<?= count($interestedUsers) ?>)</h2>
+                    <?php if (empty($interestedUsers)): ?>
+                        <p class="text-muted text-sm">Brak chętnych do tego zgłoszenia.</p>
+                    <?php else: ?>
+                        <ul class="asset-meta-list">
+                            <?php foreach ($interestedUsers as $interestedUser): ?>
+                                <li class="flex-between">
+                                    <span><i class="fa-solid fa-user" aria-hidden="true"></i> <?= htmlspecialchars($interestedUser['full_name']) ?></span>
+                                    <span class="text-muted text-xs font-mono"><?= htmlspecialchars(substr($interestedUser['created_at'], 0, 16)) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
                 </section>
                 <?php endif; ?>
 

@@ -8,6 +8,7 @@ use App\Model\AssetApprovalStatus;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
 use App\Repository\AssetRepository;
+use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
 
 final class TicketController extends AppController
@@ -15,6 +16,7 @@ final class TicketController extends AppController
     public function __construct(
         private TicketRepository $ticketRepository,
         private AssetRepository $assetRepository,
+        private TicketInterestRepository $ticketInterestRepository,
     ) {
     }
 
@@ -73,13 +75,7 @@ final class TicketController extends AppController
             return;
         }
 
-        $this->render('ticket', [
-            'pageTitle' => 'Szczegóły Awarii #' . $id,
-            'ticket' => $ticket,
-            'history' => $this->ticketRepository->findHistoryByTicketId($id),
-            'photos' => $this->ticketRepository->findPhotosByTicketId($id),
-            'csrfToken' => $this->csrfToken(),
-        ]);
+        $this->render('ticket', $this->buildTicketViewContext($id));
     }
 
     // Trasa zwykła: /tickets/add
@@ -220,16 +216,96 @@ final class TicketController extends AppController
         exit;
     }
 
-    private function buildTicketViewContext(int $id, string $statusError): array
+    public function toggleInterest(int $id): void
     {
-        return [
+        $this->requireRole('TECHNICIAN');
+        $userId = $_SESSION['user_id'] ?? null;
+
+        if (!is_int($userId)) {
+            $this->redirect('/login');
+        }
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        if (!$ticket->isVisibleToTechnician($userId)) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    null,
+                    'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isFreeForVolunteering()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                null,
+                'Zgłoszenie nie jest już wolne — nie można zmienić chęci wzięcia go.',
+            ));
+            return;
+        }
+
+        if ($this->ticketInterestRepository->hasInterest($id, $userId)) {
+            $this->ticketInterestRepository->remove($id, $userId);
+        } else {
+            $this->ticketInterestRepository->add($id, $userId);
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
+    private function buildTicketViewContext(
+        int $id,
+        ?string $statusError = null,
+        ?string $interestError = null,
+    ): array {
+        $ticket = $this->ticketRepository->findById($id);
+        $role = $_SESSION['role'] ?? '';
+        $userId = $_SESSION['user_id'] ?? null;
+        $context = [
             'pageTitle' => 'Szczegóły Awarii #' . $id,
-            'ticket' => $this->ticketRepository->findById($id),
+            'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,
+            'interestError' => $interestError,
             'csrfToken' => $this->csrfToken(),
         ];
+
+        if ($role === 'TECHNICIAN' && $ticket !== null && is_int($userId)) {
+            $context['hasOwnInterest'] = $this->ticketInterestRepository->hasInterest($id, $userId);
+        }
+
+        if ($role === 'ADMIN' && $ticket !== null) {
+            $context['interestedUsers'] = $this->ticketInterestRepository->findInterestedUsers($id);
+        }
+
+        return $context;
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */

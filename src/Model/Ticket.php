@@ -64,6 +64,12 @@ final readonly class Ticket
     public function isVisibleToTechnician(int $technicianId): bool
     {
         return $this->assignedTo === $technicianId
-            || ($this->assignedTo === null && in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true));
+            || $this->isFreeForVolunteering();
+    }
+
+    public function isFreeForVolunteering(): bool
+    {
+        return $this->assignedTo === null
+            && in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true);
     }
 }
