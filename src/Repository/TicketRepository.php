@@ -282,19 +282,63 @@ final class TicketRepository
         }
     }
 
-    public function assignTechnician(int $ticketId, ?int $technicianId): bool
+    public function assignTechnician(
+        int $ticketId,
+        ?int $technicianId,
+        ?string $scheduledFor = null,
+        int $visitDurationMinutes = 120,
+    ): bool {
+        if ($technicianId === null) {
+            $stmt = $this->pdo->prepare(
+                "UPDATE tickets
+                 SET assigned_to = NULL,
+                     scheduled_for = NULL,
+                     visit_duration_minutes = 120
+                 WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
+                 RETURNING id"
+            );
+            $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return $stmt->fetchColumn() !== false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE tickets
+             SET assigned_to = :assigned_to,
+                 scheduled_for = CAST(:scheduled_for AS TIMESTAMPTZ),
+                 visit_duration_minutes = :visit_duration_minutes
+             WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
+             RETURNING id"
+        );
+        $stmt->bindValue(':assigned_to', $technicianId, PDO::PARAM_INT);
+        $stmt->bindValue(
+            ':scheduled_for',
+            $scheduledFor,
+            $scheduledFor === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
+        );
+        $stmt->bindValue(':visit_duration_minutes', $visitDurationMinutes, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function updateVisit(int $ticketId, ?string $scheduledFor, int $visitDurationMinutes): bool
     {
         $stmt = $this->pdo->prepare(
             "UPDATE tickets
-             SET assigned_to = :assigned_to
+             SET scheduled_for = CAST(:scheduled_for AS TIMESTAMPTZ),
+                 visit_duration_minutes = :visit_duration_minutes
              WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
              RETURNING id"
         );
         $stmt->bindValue(
-            ':assigned_to',
-            $technicianId,
-            $technicianId === null ? PDO::PARAM_NULL : PDO::PARAM_INT,
+            ':scheduled_for',
+            $scheduledFor,
+            $scheduledFor === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
         );
+        $stmt->bindValue(':visit_duration_minutes', $visitDurationMinutes, PDO::PARAM_INT);
         $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
         $stmt->execute();
 

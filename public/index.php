@@ -130,6 +130,7 @@ $routing->get('/tickets/{id}', TicketController::class, 'show');
 $routing->post('/tickets/{id}', TicketController::class, 'updateStatus');
 $routing->post('/tickets/{id}/interest', TicketController::class, 'toggleInterest');
 $routing->post('/tickets/{id}/assign', TicketController::class, 'assignTechnician');
+$routing->post('/tickets/{id}/visit', TicketController::class, 'updateVisit');
 
 // Moduł EAM – Park Maszynowy i Paszport Techniczny (AssetController)
 $routing->get('/assets', AssetController::class, 'index');

@@ -11,10 +11,18 @@ $canUpdateStatus = $currentRole === 'ADMIN'
 $canVolunteer = $currentRole === 'TECHNICIAN'
     && is_int($currentUserId)
     && $ticket->isFreeForVolunteering();
+$isAssignedTechnician = $currentRole === 'TECHNICIAN'
+    && is_int($currentUserId)
+    && $ticket->assignedTo === $currentUserId;
+$canEditVisit = $ticket->isActive() && ($currentRole === 'ADMIN' || $isAssignedTechnician);
+$canSeeVisitForm = $currentRole === 'ADMIN' || $isAssignedTechnician;
 $hasOwnInterest = $hasOwnInterest ?? false;
 $canViewInterestedUsers = $currentRole === 'ADMIN';
 $interestedUsers = $interestedUsers ?? [];
 $assignmentError = $assignmentError ?? null;
+$visitError = $visitError ?? null;
+$visitStartInput = $visitStartInput ?? '';
+$visitStartDisplay = $visitStartDisplay ?? '';
 $canManageAssignment = $canViewInterestedUsers && $ticket->isActive();
 $technicians = $technicians ?? [];
 $interestedIds = [];
@@ -70,6 +78,14 @@ foreach ($interestedUsers as $interestedUser) {
                             <div class="meta-label">Przypisany technik</div>
                             <div class="meta-value"><?= htmlspecialchars($ticket->technicianName) ?></div>
                         </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Początek wizyty</div>
+                            <div class="meta-value"><?= htmlspecialchars($visitStartDisplay !== '' ? $visitStartDisplay : 'Nie zaplanowano') ?></div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Czas wizyty</div>
+                            <div class="meta-value"><?= $ticket->visitDurationMinutes ?> min</div>
+                        </div>
                     </div>
 
                     <div class="mt-md">
@@ -108,6 +124,34 @@ foreach ($interestedUsers as $interestedUser) {
                             <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz zmianę statusu
                         </button>
                     </form>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canEditVisit || ($canSeeVisitForm && !empty($visitError))): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Termin wizyty</h2>
+                    <?php if (!empty($visitError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $visitError) ?></p>
+                    <?php endif; ?>
+                    <?php if ($canEditVisit): ?>
+                        <form action="/tickets/<?= $ticketId ?>/visit" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group">
+                                <label for="visit_start">Początek wizyty (czas polski, opcjonalnie):</label>
+                                <input type="datetime-local" id="visit_start" name="visit_start" class="form-input" value="<?= htmlspecialchars($visitStartInput, ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label for="visit_duration_minutes">Czas wizyty w minutach:</label>
+                                <input type="number" id="visit_duration_minutes" name="visit_duration_minutes" class="form-input" min="1" step="1" value="<?= $ticket->visitDurationMinutes ?>">
+                                <p class="text-muted text-xs">Domyślnie 120 minut; wartość musi być większa od zera.</p>
+                            </div>
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz termin wizyty
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <p class="text-muted text-sm">Zmiana terminu wizyty jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                    <?php endif; ?>
                 </section>
                 <?php endif; ?>
 
@@ -173,6 +217,15 @@ foreach ($interestedUsers as $interestedUser) {
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="assign_visit_start">Początek wizyty (czas polski, opcjonalnie):</label>
+                                <input type="datetime-local" id="assign_visit_start" name="visit_start" class="form-input" value="<?= htmlspecialchars($visitStartInput, ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label for="assign_visit_duration_minutes">Czas wizyty w minutach:</label>
+                                <input type="number" id="assign_visit_duration_minutes" name="visit_duration_minutes" class="form-input" min="1" step="1" value="<?= $ticket->visitDurationMinutes ?>">
+                                <p class="text-muted text-xs">Domyślnie 120 minut; wartość musi być większa od zera.</p>
                             </div>
                             <div class="flex-row flex-wrap gap-sm">
                                 <button type="submit" class="btn-primary">

@@ -95,6 +95,7 @@ SELECT
     t.status,
     t.ai_suggestion,
     t.scheduled_for,
+    t.visit_duration_minutes,
     t.created_at,
     t.updated_at,
     t.closed_at,
