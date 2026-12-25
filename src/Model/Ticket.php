@@ -69,7 +69,11 @@ final readonly class Ticket
 
     public function isFreeForVolunteering(): bool
     {
-        return $this->assignedTo === null
-            && in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true);
+        return $this->assignedTo === null && $this->isActive();
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true);
     }
 }

@@ -14,6 +14,13 @@ $canVolunteer = $currentRole === 'TECHNICIAN'
 $hasOwnInterest = $hasOwnInterest ?? false;
 $canViewInterestedUsers = $currentRole === 'ADMIN';
 $interestedUsers = $interestedUsers ?? [];
+$assignmentError = $assignmentError ?? null;
+$canManageAssignment = $canViewInterestedUsers && $ticket->isActive();
+$technicians = $technicians ?? [];
+$interestedIds = [];
+foreach ($interestedUsers as $interestedUser) {
+    $interestedIds[(int) $interestedUser['user_id']] = true;
+}
 ?>
         <div class="flex-between mb-lg">
             <a href="/tickets" class="btn-secondary btn-sm">
@@ -136,6 +143,9 @@ $interestedUsers = $interestedUsers ?? [];
                 <?php if ($canViewInterestedUsers): ?>
                 <section class="card-block">
                     <h2><i class="fa-solid fa-users" aria-hidden="true"></i> Chętni technicy (<?= count($interestedUsers) ?>)</h2>
+                    <?php if (!empty($assignmentError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $assignmentError) ?></p>
+                    <?php endif; ?>
                     <?php if (empty($interestedUsers)): ?>
                         <p class="text-muted text-sm">Brak chętnych do tego zgłoszenia.</p>
                     <?php else: ?>
@@ -147,6 +157,36 @@ $interestedUsers = $interestedUsers ?? [];
                                 </li>
                             <?php endforeach; ?>
                         </ul>
+                    <?php endif; ?>
+
+                    <?php if ($canManageAssignment): ?>
+                        <form action="/tickets/<?= $ticketId ?>/assign" method="POST" class="mt-md">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group">
+                                <label for="technician_id">Przypisz technika (z listy chętnych albo spoza niej):</label>
+                                <select id="technician_id" name="technician_id" class="form-select">
+                                    <option value="">— Oddaj do puli (bez technika) —</option>
+                                    <?php foreach ($technicians as $technician): ?>
+                                        <?php $technicianId = (int) $technician['id']; ?>
+                                        <option value="<?= $technicianId ?>" <?= $ticket->assignedTo === $technicianId ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $technician['name']) ?><?= isset($interestedIds[$technicianId]) ? ' (chętny)' : '' ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="flex-row flex-wrap gap-sm">
+                                <button type="submit" class="btn-primary">
+                                    <i class="fa-solid fa-user-check" aria-hidden="true"></i> Zapisz przypisanie
+                                </button>
+                                <?php if ($ticket->assignedTo !== null): ?>
+                                    <button type="submit" name="assignment_action" value="clear" class="btn-secondary">
+                                        <i class="fa-solid fa-user-minus" aria-hidden="true"></i> Zdejmij i oddaj do puli
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </form>
+                    <?php elseif (!$ticket->isActive()): ?>
+                        <p class="text-muted text-sm mt-md">Przypisywanie technika jest dostępne tylko dla aktywnych zgłoszeń.</p>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>

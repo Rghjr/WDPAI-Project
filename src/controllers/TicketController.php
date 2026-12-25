@@ -279,10 +279,94 @@ final class TicketController extends AppController
         $this->redirect('/tickets/' . $id);
     }
 
+    public function assignTechnician(int $id): void
+    {
+        $this->requireRole('ADMIN');
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    assignmentError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isActive()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                assignmentError: 'Przypisywać i zdejmować technika można tylko na aktywnych zgłoszeniach.',
+            ));
+            return;
+        }
+
+        $action = $_POST['assignment_action'] ?? 'assign';
+        $technicianId = null;
+
+        if (!is_string($action) || $action !== 'clear') {
+            $rawTechnicianId = $_POST['technician_id'] ?? '';
+            $value = is_string($rawTechnicianId) ? trim($rawTechnicianId) : '';
+
+            if ($value !== '') {
+                if (!ctype_digit($value) || (int) $value <= 0) {
+                    http_response_code(422);
+                    $this->render('ticket', $this->buildTicketViewContext(
+                        $id,
+                        assignmentError: 'Wybierz poprawnego technika z listy.',
+                    ));
+                    return;
+                }
+
+                $technicianId = (int) $value;
+
+                if (!$this->assetRepository->technicianExists($technicianId)) {
+                    http_response_code(422);
+                    $this->render('ticket', $this->buildTicketViewContext(
+                        $id,
+                        assignmentError: 'Wybrany technik nie istnieje lub jest nieaktywny.',
+                    ));
+                    return;
+                }
+            }
+        }
+
+        if (!$this->ticketRepository->assignTechnician($id, $technicianId)) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                assignmentError: 'Nie udało się zaktualizować przypisania zgłoszenia.',
+            ));
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
     private function buildTicketViewContext(
         int $id,
         ?string $statusError = null,
         ?string $interestError = null,
+        ?string $assignmentError = null,
     ): array {
         $ticket = $this->ticketRepository->findById($id);
         $role = $_SESSION['role'] ?? '';
@@ -294,6 +378,7 @@ final class TicketController extends AppController
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,
             'interestError' => $interestError,
+            'assignmentError' => $assignmentError,
             'csrfToken' => $this->csrfToken(),
         ];
 
@@ -303,6 +388,7 @@ final class TicketController extends AppController
 
         if ($role === 'ADMIN' && $ticket !== null) {
             $context['interestedUsers'] = $this->ticketInterestRepository->findInterestedUsers($id);
+            $context['technicians'] = $this->assetRepository->findTechnicians();
         }
 
         return $context;

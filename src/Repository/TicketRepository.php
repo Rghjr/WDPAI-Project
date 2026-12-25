@@ -282,6 +282,25 @@ final class TicketRepository
         }
     }
 
+    public function assignTechnician(int $ticketId, ?int $technicianId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE tickets
+             SET assigned_to = :assigned_to
+             WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
+             RETURNING id"
+        );
+        $stmt->bindValue(
+            ':assigned_to',
+            $technicianId,
+            $technicianId === null ? PDO::PARAM_NULL : PDO::PARAM_INT,
+        );
+        $stmt->bindValue(':id', $ticketId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function delete(int $id): void
     {
         $stmt = $this->pdo->prepare('DELETE FROM tickets WHERE id = :id');
