@@ -11,7 +11,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Aktywacja kont | `ADMIN` (dyspozytor) widzi konta `PENDING` na liście `/admin/users` w osobnej sekcji oraz w kolumnie statusu konta. Karta konta (`GET /admin/users/{id}`) pokazuje dane i prośbę o rolę, a dla konta `PENDING` formularz aktywacji (`POST /admin/users/{id}/activate`, CSRF): dyspozytor wybiera prawdziwą rolę `ADMIN`, `TECHNICIAN` albo `REPORTER`. Dla `REPORTERA` wskazuje firmę z listy albo zakłada nową (pełne dane klienta z walidacją i współrzędnymi GPS), a dla `ADMIN`/`TECHNICIAN` pole firmy jest ignorowane i `client_id = NULL`. Aktywacja ustawia `account_status = 'ACTIVE'` i `is_active = TRUE` oraz wysyła e-mailem informację o możliwości logowania (z rolą i firmą dla `REPORTERA`). Na tej samej karcie dyspozytor może odrzucić konto (`POST /admin/users/{id}/reject`) z wymaganym powodem (maks. 500 znaków, CSRF): odrzucone konto dostaje `account_status = 'REJECTED'` i zapisany `rejection_reason`, nie może się zalogować (wspólny komunikat „Nieprawidłowy e-mail lub hasło.”), a powód trafia e-mailem. Gdy wysyłka e-maila zawiedzie, decyzja zostaje zapisana, a karta pokazuje błąd poczty. |
 | Powiadomienia e-mail | `MailService` (`src/Service/MailService.php`) wysyła przez PHPMailer i SMTP z `.env` (lokalnie Mailpit: `http://localhost:8025`) e-mail powitalny po udanej rejestracji, e-mail z powodem odrzucenia konta `PENDING`, e-mail o aktywacji konta z rolą i przypisaną firmą (dla `REPORTERA`) oraz e-mail z jednorazowym linkiem do zmiany hasła (ważny godzinę, `APP_URL` + `/reset-password?token=...`). Temat i treść są kodowane w UTF-8, więc polskie znaki są czytelne w Mailpit. Gdy SMTP jest niedostępny przy rejestracji, konto pozostaje utworzone (`PENDING`), a ekran rejestracji pokazuje błąd wysyłki e-maila. |
 | Konta demonstracyjne | Zestaw kont demo z `docker/db/02-seed.sql` (widoczny na ekranie logowania, gdy `APP_ENV` nie jest ustawione na `production`). |
-| Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). Zgłaszający (`REPORTER`) widzi wyłącznie zgłoszenia maszyn swojej firmy. Technik (`TECHNICIAN`) widzi wyłącznie zgłoszenia przypisane do siebie oraz aktywne nieprzypisane (`OPEN`/`IN_PROGRESS`); cudze przypisane zgłoszenia zwracają `403`. Na karcie wolnego (nieprzypisanego, aktywnego) zgłoszenia technik może przełącznikiem „Chcę to wziąć” (`POST /tickets/{id}/interest`, CSRF) zgłosić chęć jego podjęcia albo ją wycofać; widzi tylko własny stan i nie widzi nazwisk innych techników. Zapis tworzy lub usuwa wpis w `ticket_interests`, nie ustawia `assigned_to` i nie blokuje terminu. `ADMIN` widzi na karcie zgłoszenia listę chętnych i może przypisać technika z listy albo spoza niej (aktywnego `TECHNICIANA`), zmienić go lub zdjąć i oddać zgłoszenie do puli (`POST /tickets/{id}/assign`, CSRF); operacja dotyczy tylko aktywnych zgłoszeń (`OPEN`/`IN_PROGRESS`), nie zmienia statusu ani wpisów `ticket_interests`. Przy przypisaniu dyspozytor może podać opcjonalny początek wizyty (czas polski `Europe/Warsaw`) i czas w minutach (domyślnie 120, bez górnego limitu, wymagane > 0); zdjęcie technika czyści początek i przywraca 120 minut. `ADMIN` oraz przypisany `TECHNICIAN` mogą zmienić początek i czas wizyty na aktywnym zgłoszeniu (`POST /tickets/{id}/visit`, CSRF). Wizyty tego samego technika w statusach `OPEN`/`IN_PROGRESS` nie mogą się nakładać ani stykać (dotyczy przypisania, edycji i ponownego otwarcia); zgłoszenia bez `assigned_to` lub bez `scheduled_for` nie blokują, a `RESOLVED`/`CLOSED` zwalniają przedział. Naruszenie zwraca `422`, a spójność wymusza także constraint `tickets_technician_visit_no_overlap` (`EXCLUDE USING gist`). Przejście na `RESOLVED`/`CLOSED` wymaga niepustej notatki serwisowej (`422`); zmianę statusu może wykonać `ADMIN` albo przypisany `TECHNICIAN` (inny technik dostaje `403`). `REPORTER` z tej samej firmy widzi status, technika, termin i ostatnią notatkę serwisową, a nie widzi sugestii AI na karcie zgłoszenia, liście zgłoszeń ani pulpicie. |
+| Zgłoszenia awarii | Lista zgłoszeń z filtrowaniem i wyszukiwaniem (`/tickets`), dodawanie nowego zgłoszenia (`/tickets/add`), podgląd szczegółów i historii (`/tickets/{id}`) oraz zmiana statusu (`POST /tickets/{id}`). Zgłaszający (`REPORTER`) widzi wyłącznie zgłoszenia maszyn swojej firmy. Technik (`TECHNICIAN`) widzi wyłącznie zgłoszenia przypisane do siebie oraz aktywne nieprzypisane (`OPEN`/`IN_PROGRESS`); cudze przypisane zgłoszenia zwracają `403`. Na karcie wolnego (nieprzypisanego, aktywnego) zgłoszenia technik może przełącznikiem „Chcę to wziąć” (`POST /tickets/{id}/interest`, CSRF) zgłosić chęć jego podjęcia albo ją wycofać; widzi tylko własny stan i nie widzi nazwisk innych techników. Zapis tworzy lub usuwa wpis w `ticket_interests`, nie ustawia `assigned_to` i nie blokuje terminu. `ADMIN` widzi na karcie zgłoszenia listę chętnych i może przypisać technika z listy albo spoza niej (aktywnego `TECHNICIANA`), zmienić go lub zdjąć i oddać zgłoszenie do puli (`POST /tickets/{id}/assign`, CSRF); operacja dotyczy tylko aktywnych zgłoszeń (`OPEN`/`IN_PROGRESS`), nie zmienia statusu ani wpisów `ticket_interests`. Przy przypisaniu dyspozytor może podać opcjonalny początek wizyty (czas polski `Europe/Warsaw`) i czas w minutach (domyślnie 120, bez górnego limitu, wymagane > 0); zdjęcie technika czyści początek i przywraca 120 minut. `ADMIN` oraz przypisany `TECHNICIAN` mogą zmienić początek i czas wizyty na aktywnym zgłoszeniu (`POST /tickets/{id}/visit`, CSRF). Wizyty tego samego technika w statusach `OPEN`/`IN_PROGRESS` nie mogą się nakładać ani stykać (dotyczy przypisania, edycji i ponownego otwarcia); zgłoszenia bez `assigned_to` lub bez `scheduled_for` nie blokują, a `RESOLVED`/`CLOSED` zwalniają przedział. Naruszenie zwraca `422`, a spójność wymusza także constraint `tickets_technician_visit_no_overlap` (`EXCLUDE USING gist`). Przejście na `RESOLVED`/`CLOSED` wymaga niepustej notatki serwisowej (`422`); zmianę statusu może wykonać `ADMIN` albo przypisany `TECHNICIAN` (inny technik dostaje `403`). `REPORTER` z tej samej firmy widzi status, technika, termin i ostatnią notatkę serwisową, a nie widzi sugestii AI na karcie zgłoszenia, liście zgłoszeń ani pulpicie. Priorytet na aktywnym zgłoszeniu (`OPEN`/`IN_PROGRESS`) może zmienić wyłącznie dyspozytor (`ADMIN`) przez `POST /tickets/{id}/priority` (CSRF), podając krótką notatkę z powodem (wymaganą, maks. 200 znaków, `422` przy pustej lub zbyt długiej); wybór tego samego priorytetu jest odrzucany (`422`), a zmiana zapisuje się atomowo razem z wpisem w `ticket_priority_history` widocznym na karcie zgłoszenia. |
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) widzi wszystkie maszyny swojej firmy (także oczekujące) i może dodać maszynę wyłącznie do swojej firmy. |
 | Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`), formularz nowej firmy (`GET`/`POST /clients/add`) oraz edycja istniejącej firmy (`GET`/`POST /clients/{id}/edit`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Kategorie maszyn | Lista kategorii maszyn (`/categories`) wraz z kategoriami z seeda oraz formularz nowej kategorii (`GET`/`POST /categories/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
@@ -51,7 +51,7 @@ Aplikacja: `http://localhost:8080`
 ## Baza danych i diagram ERD
 
 Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i jest automatycznie ładowany przy pierwszym starcie kontenera bazy danych:
-- `01-schema.sql` — typy `ENUM`, 13 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
+- `01-schema.sql` — typy `ENUM`, 14 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
 - `02-seed.sql` — dane demonstracyjne (role `ADMIN` i `TECHNICIAN`, 8 użytkowników z hashami bcrypt, 8 klientów z GIS, 6 kategorii, 15 maszyn, 20 zgłoszeń, historia oraz metadane zdjęć).
 - `03-logic.sql` — widoki (`v_ticket_overview`, `v_upcoming_inspections`), triggery (`trg_ticket_status_history`, `trg_ticket_sync_closed_at`, `trg_*_updated_at`) oraz funkcje (`fn_open_tickets_for_technician`, `fn_create_ticket`).
 
@@ -65,6 +65,7 @@ erDiagram
     users ||--o{ tickets : "reports (reported_by)"
     users |o--o{ tickets : "assigned (assigned_to)"
     users |o--o{ ticket_history : "changes"
+    users |o--o{ ticket_priority_history : "changes priority"
     users |o--o{ ticket_photos : "uploads"
     users ||--o{ ticket_interests : "volunteers"
     users |o--o{ ai_suggestions : "asks"
@@ -74,6 +75,7 @@ erDiagram
     assets ||--o{ tickets : "has"
     assets ||--o{ reminder_logs : "reminded"
     tickets ||--o{ ticket_history : "has"
+    tickets ||--o{ ticket_priority_history : "has"
     tickets ||--o{ ticket_photos : "has"
     tickets ||--o{ ticket_interests : "has"
     tickets ||--o{ ai_suggestions : "has"
@@ -180,6 +182,15 @@ erDiagram
         bigint user_id PK, FK
         timestamptz created_at
     }
+    ticket_priority_history {
+        bigint id PK
+        bigint ticket_id FK
+        bigint changed_by FK "nullable"
+        ticket_priority old_priority
+        ticket_priority new_priority
+        varchar note "max 200, non-blank"
+        timestamptz created_at
+    }
     ai_suggestions {
         bigint id PK
         bigint ticket_id FK
@@ -284,6 +295,7 @@ flowchart TD
 | `POST` | `/tickets/add` | `TicketController::store` | Zalogowany |
 | `GET` | `/tickets/{id}` | `TicketController::show` | Zalogowany |
 | `POST` | `/tickets/{id}` | `TicketController::updateStatus` | `ADMIN` lub przypisany `TECHNICIAN` |
+| `POST` | `/tickets/{id}/priority` | `TicketController::updatePriority` | `ADMIN` |
 | `GET` | `/assets` | `AssetController::index` | Zalogowany |
 | `GET` | `/assets/add` | `AssetController::add` | `ADMIN`, `TECHNICIAN`, `REPORTER` |
 | `POST` | `/assets` | `AssetController::store` | `ADMIN`, `TECHNICIAN`, `REPORTER` |

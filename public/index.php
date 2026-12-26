@@ -128,6 +128,7 @@ $routing->get('/tickets/add', TicketController::class, 'add');
 $routing->post('/tickets/add', TicketController::class, 'store');
 $routing->get('/tickets/{id}', TicketController::class, 'show');
 $routing->post('/tickets/{id}', TicketController::class, 'updateStatus');
+$routing->post('/tickets/{id}/priority', TicketController::class, 'updatePriority');
 $routing->post('/tickets/{id}/interest', TicketController::class, 'toggleInterest');
 $routing->post('/tickets/{id}/assign', TicketController::class, 'assignTechnician');
 $routing->post('/tickets/{id}/visit', TicketController::class, 'updateVisit');

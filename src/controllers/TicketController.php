@@ -11,20 +11,24 @@ use App\Model\VisitConflictException;
 use App\Repository\AssetRepository;
 use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
+use App\Service\PriorityChangeService;
 use App\Service\VisitScheduleService;
 use InvalidArgumentException;
 
 final class TicketController extends AppController
 {
     private VisitScheduleService $visitScheduleService;
+    private PriorityChangeService $priorityChangeService;
 
     public function __construct(
         private TicketRepository $ticketRepository,
         private AssetRepository $assetRepository,
         private TicketInterestRepository $ticketInterestRepository,
         ?VisitScheduleService $visitScheduleService = null,
+        ?PriorityChangeService $priorityChangeService = null,
     ) {
         $this->visitScheduleService = $visitScheduleService ?? new VisitScheduleService();
+        $this->priorityChangeService = $priorityChangeService ?? new PriorityChangeService();
     }
 
     // Trasa zwykła: /tickets
@@ -230,6 +234,94 @@ final class TicketController extends AppController
 
         header('Location: /tickets/' . $id, true, 303);
         exit;
+    }
+
+    public function updatePriority(int $id): void
+    {
+        $this->requireRole('ADMIN');
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    priorityError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isActive()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: 'Zmieniać priorytet można tylko na aktywnych zgłoszeniach.',
+            ));
+            return;
+        }
+
+        $fields = $this->readFormFields(['priority', 'priority_note']);
+        $newPriority = TicketPriority::tryFrom(strtoupper(trim($fields['priority'])));
+
+        if ($newPriority === null) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: 'Wybierz poprawny priorytet.',
+            ));
+            return;
+        }
+
+        try {
+            $note = $this->priorityChangeService->validate(
+                $ticket->priority,
+                $newPriority,
+                $fields['priority_note'],
+            );
+        } catch (InvalidArgumentException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        $changedBy = $_SESSION['user_id'] ?? null;
+        $updated = $this->ticketRepository->updatePriority(
+            $id,
+            $newPriority,
+            is_int($changedBy) ? $changedBy : null,
+            $note,
+        );
+
+        if (!$updated) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: 'Nie udało się zmienić priorytetu zgłoszenia.',
+            ));
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id);
     }
 
     public function toggleInterest(int $id): void
@@ -535,6 +627,7 @@ final class TicketController extends AppController
         ?string $interestError = null,
         ?string $assignmentError = null,
         ?string $visitError = null,
+        ?string $priorityError = null,
     ): array {
         $ticket = $this->ticketRepository->findById($id);
         $role = $_SESSION['role'] ?? '';
@@ -543,12 +636,14 @@ final class TicketController extends AppController
             'pageTitle' => 'Szczegóły Awarii #' . $id,
             'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
+            'priorityHistory' => $this->ticketRepository->findPriorityHistoryByTicketId($id),
             'latestRepairNote' => $this->ticketRepository->findLatestNoteByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,
             'interestError' => $interestError,
             'assignmentError' => $assignmentError,
             'visitError' => $visitError,
+            'priorityError' => $priorityError,
             'visitStartInput' => $ticket === null
                 ? ''
                 : $this->visitScheduleService->toInput($ticket->scheduledFor),

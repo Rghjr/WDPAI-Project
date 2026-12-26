@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Model\TicketPriority;
+use App\Service\PriorityChangeService;
+
 $ticketId = $ticket->id;
 $statusValue = $ticket->status->value;
 $currentRole = $_SESSION['role'] ?? '';
@@ -23,6 +26,9 @@ $canViewInterestedUsers = $currentRole === 'ADMIN';
 $interestedUsers = $interestedUsers ?? [];
 $assignmentError = $assignmentError ?? null;
 $visitError = $visitError ?? null;
+$priorityError = $priorityError ?? null;
+$priorityHistory = $priorityHistory ?? [];
+$canChangePriority = $currentRole === 'ADMIN' && $ticket->isActive();
 $visitStartInput = $visitStartInput ?? '';
 $visitStartDisplay = $visitStartDisplay ?? '';
 $canManageAssignment = $canViewInterestedUsers && $ticket->isActive();
@@ -135,6 +141,40 @@ foreach ($interestedUsers as $interestedUser) {
                             <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz zmianę statusu
                         </button>
                     </form>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($currentRole === 'ADMIN'): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-fire" aria-hidden="true"></i> Zmiana priorytetu</h2>
+                    <?php if (!empty($priorityError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $priorityError) ?></p>
+                    <?php endif; ?>
+                    <?php if ($canChangePriority): ?>
+                        <form action="/tickets/<?= $ticketId ?>/priority" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group">
+                                <label for="priority">Nowy priorytet zlecenia:</label>
+                                <select id="priority" name="priority" class="form-select" required>
+                                    <?php foreach (TicketPriority::cases() as $priorityOption): ?>
+                                        <option value="<?= htmlspecialchars($priorityOption->value) ?>" <?= $priorityOption === $ticket->priority ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($priorityOption->label()) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="priority_note">Krótka notatka z powodem zmiany (wymagana):</label>
+                                <input type="text" id="priority_note" name="priority_note" class="form-input" maxlength="<?= PriorityChangeService::MAX_NOTE_LENGTH ?>" required>
+                                <p class="text-muted text-xs">Maksymalnie <?= PriorityChangeService::MAX_NOTE_LENGTH ?> znaków.</p>
+                            </div>
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz priorytet
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <p class="text-muted text-sm">Zmiana priorytetu jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                    <?php endif; ?>
                 </section>
                 <?php endif; ?>
 
@@ -254,6 +294,32 @@ foreach ($interestedUsers as $interestedUser) {
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>
+
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-arrow-up-short-wide" aria-hidden="true"></i> Historia zmian priorytetu (<?= count($priorityHistory) ?>)</h2>
+                    <?php if (empty($priorityHistory)): ?>
+                        <p class="text-muted text-sm">Brak zmian priorytetu.</p>
+                    <?php else: ?>
+                        <ul class="asset-meta-list">
+                            <?php foreach ($priorityHistory as $entry): ?>
+                                <li class="flex-between">
+                                    <div>
+                                        <strong>
+                                            <?= htmlspecialchars(TicketPriority::from((string) $entry['old_priority'])->label()) ?>
+                                            &rarr;
+                                            <?= htmlspecialchars(TicketPriority::from((string) $entry['new_priority'])->label()) ?>
+                                        </strong>
+                                        <div class="text-muted text-xs">
+                                            <?= htmlspecialchars((string) ($entry['note'] ?? '')) ?>
+                                            • <?= htmlspecialchars(trim((string) ($entry['changed_by_name'] ?? '')) ?: 'System') ?>
+                                        </div>
+                                    </div>
+                                    <span class="text-muted text-xs font-mono"><?= htmlspecialchars(substr((string) $entry['created_at'], 0, 16)) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </section>
 
                 <section class="card-block">
                     <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historia zmian statusu (<?= count($history) ?>)</h2>

@@ -118,6 +118,24 @@ final class TicketRepository
         return $stmt->fetchAll();
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findPriorityHistoryByTicketId(int $ticketId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT tph.id, tph.old_priority, tph.new_priority, tph.note, tph.created_at,
+                    CONCAT(u.first_name, ' ', u.last_name) AS changed_by_name
+             FROM ticket_priority_history tph
+             LEFT JOIN users u ON u.id = tph.changed_by
+             WHERE tph.ticket_id = :ticket_id
+             ORDER BY tph.created_at DESC, tph.id DESC"
+        );
+        $stmt->execute(['ticket_id' => $ticketId]);
+
+        return $stmt->fetchAll();
+    }
+
     public function findLatestNoteByTicketId(int $ticketId): ?string
     {
         $stmt = $this->pdo->prepare(
@@ -311,6 +329,79 @@ final class TicketRepository
                 $this->pdo->rollBack();
             }
             throw $this->translateVisitConflict($exception);
+        }
+    }
+
+    public function updatePriority(
+        int $ticketId,
+        TicketPriority $newPriority,
+        ?int $changedBy,
+        string $note,
+    ): bool {
+        $this->pdo->beginTransaction();
+
+        try {
+            $lockStmt = $this->pdo->prepare(
+                "SELECT priority
+                 FROM tickets
+                 WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')
+                 FOR UPDATE"
+            );
+            $lockStmt->execute(['id' => $ticketId]);
+            $currentPriority = $lockStmt->fetchColumn();
+
+            if ($currentPriority === false) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $oldPriority = TicketPriority::from((string) $currentPriority);
+            if ($oldPriority === $newPriority) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $updateStmt = $this->pdo->prepare(
+                "UPDATE tickets
+                 SET priority = CAST(:priority AS ticket_priority)
+                 WHERE id = :id AND status IN ('OPEN', 'IN_PROGRESS')"
+            );
+            $updateStmt->execute([
+                'id' => $ticketId,
+                'priority' => $newPriority->value,
+            ]);
+
+            $historyStmt = $this->pdo->prepare(
+                'INSERT INTO ticket_priority_history (
+                    ticket_id,
+                    changed_by,
+                    old_priority,
+                    new_priority,
+                    note
+                 ) VALUES (
+                    :ticket_id,
+                    :changed_by,
+                    CAST(:old_priority AS ticket_priority),
+                    CAST(:new_priority AS ticket_priority),
+                    :note
+                 )'
+            );
+            $historyStmt->execute([
+                'ticket_id' => $ticketId,
+                'changed_by' => $changedBy,
+                'old_priority' => $oldPriority->value,
+                'new_priority' => $newPriority->value,
+                'note' => $note,
+            ]);
+
+            $this->pdo->commit();
+
+            return true;
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
         }
     }
 
