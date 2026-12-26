@@ -7,6 +7,7 @@ $totalCount = (int) ($stats['total'] ?? 0);
 $openCount = (int) ($stats['open_count'] ?? 0);
 $inProgressCount = (int) ($stats['in_progress_count'] ?? 0);
 $resolvedCount = (int) ($stats['resolved_count'] ?? 0);
+$isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
 ?>
         <header class="dashboard-header mb-lg">
             <div>
@@ -78,7 +79,7 @@ $resolvedCount = (int) ($stats['resolved_count'] ?? 0);
                                     <td data-label="Tytuł usterki">
                                         <div>
                                             <div class="font-semibold"><?= htmlspecialchars($ticket->title) ?></div>
-                                            <?php if ($ticket->aiSuggestion !== null && $ticket->aiSuggestion !== ''): ?>
+                                            <?php if (!$isReporter && $ticket->aiSuggestion !== null && $ticket->aiSuggestion !== ''): ?>
                                                 <span class="text-muted text-xs"><i class="fa-solid fa-wand-magic-sparkles text-ai"></i> Smart Diagnosis dostępna</span>
                                             <?php else: ?>
                                                 <span class="text-muted text-xs"><?= htmlspecialchars($ticket->clientName) ?></span>

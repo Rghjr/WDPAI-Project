@@ -543,6 +543,7 @@ final class TicketController extends AppController
             'pageTitle' => 'Szczegóły Awarii #' . $id,
             'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
+            'latestRepairNote' => $this->ticketRepository->findLatestNoteByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,
             'interestError' => $interestError,

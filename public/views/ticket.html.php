@@ -6,6 +6,8 @@ $ticketId = $ticket->id;
 $statusValue = $ticket->status->value;
 $currentRole = $_SESSION['role'] ?? '';
 $currentUserId = $_SESSION['user_id'] ?? null;
+$isReporter = $currentRole === 'REPORTER';
+$latestRepairNote = $latestRepairNote ?? null;
 $canUpdateStatus = $currentRole === 'ADMIN'
     || ($currentRole === 'TECHNICIAN' && is_int($currentUserId) && $ticket->assignedTo === $currentUserId);
 $canVolunteer = $currentRole === 'TECHNICIAN'
@@ -97,6 +99,15 @@ foreach ($interestedUsers as $interestedUser) {
                         </div>
                     </div>
                 </article>
+
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-align-left" aria-hidden="true"></i> Ostatnia notatka serwisowa</h2>
+                    <?php if ($latestRepairNote !== null && $latestRepairNote !== ''): ?>
+                        <div class="description-box"><?= htmlspecialchars($latestRepairNote) ?></div>
+                    <?php else: ?>
+                        <p class="text-muted text-sm">Brak notatki serwisowej.</p>
+                    <?php endif; ?>
+                </section>
 
                 <?php if ($canUpdateStatus): ?>
                 <section class="card-block">
@@ -296,6 +307,7 @@ foreach ($interestedUsers as $interestedUser) {
             </div>
 
             <aside class="detail-sidebar">
+                <?php if (!$isReporter): ?>
                 <div class="ai-diagnosis-widget mb-lg">
                     <div class="ai-widget-header">
                         <div class="ai-widget-brand">
@@ -318,6 +330,7 @@ foreach ($interestedUsers as $interestedUser) {
                         Sugestia zapisana w bazie PostgreSQL na podstawie analizy objawów i historii awarii.
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <div class="card-block">
                     <h2><i class="fa-solid fa-industry" aria-hidden="true"></i> Karta maszyny</h2>

@@ -1,3 +1,9 @@
+<?php
+
+declare(strict_types=1);
+
+$isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
+?>
         <!-- Powitanie i status operacyjny -->
         <header class="dashboard-header">
             <div class="greeting-info">
@@ -97,7 +103,7 @@
                         <div class="text-xs text-muted">Priorytet krytyczny</div>
                     </div>
                 </a>
-<?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
+                <?php if (!$isReporter): ?>
                 <a href="/map" class="action-btn dark" style="display: inline-block;">
                     <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
                     <div>
@@ -105,9 +111,7 @@
                         <div class="text-xs text-muted">Trasy dojazdu</div>
                     </div>
                 </a>
-                <?php endif; ?>
-<?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
-<a href="/diagnostics" class="action-btn purple" style="display: inline-block;">
+                <a href="/diagnostics" class="action-btn purple" style="display: inline-block;">
                     <i class="fa-solid fa-brain" aria-hidden="true"></i>
                     <div>
                         <strong>Smart Diagnosis AI</strong>
@@ -147,7 +151,7 @@
                                 </p>
                                 <div class="task-tags">
                                     <span class="tag gray-light"><i class="fa-solid fa-barcode" aria-hidden="true"></i> <?= htmlspecialchars($item->assetSerialNumber) ?></span>
-                                    <?php if ($item->aiSuggestion !== null && $item->aiSuggestion !== ''): ?>
+                                    <?php if (!$isReporter && $item->aiSuggestion !== null && $item->aiSuggestion !== ''): ?>
                                         <span class="tag blue-light"><i class="fa-solid fa-robot" aria-hidden="true"></i> AI Diagnoza gotowa</span>
                                     <?php endif; ?>
                                 </div>
@@ -169,7 +173,7 @@
             </section>
 
             <!-- Panel boczny: Smart Diagnosis AI & Telemetria -->
-            <?php if (($_SESSION['role'] ?? '') !== 'REPORTER'): ?>
+            <?php if (!$isReporter): ?>
             <aside class="ai-diagnosis-widget" aria-label="Rekomendacje modułu AI">
                 <div class="ai-widget-header">
                     <div class="ai-widget-brand">

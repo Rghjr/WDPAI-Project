@@ -118,6 +118,23 @@ final class TicketRepository
         return $stmt->fetchAll();
     }
 
+    public function findLatestNoteByTicketId(int $ticketId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT note
+             FROM ticket_history
+             WHERE ticket_id = :ticket_id
+               AND note IS NOT NULL
+               AND BTRIM(note) <> ''
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1"
+        );
+        $stmt->execute(['ticket_id' => $ticketId]);
+        $note = $stmt->fetchColumn();
+
+        return $note === false ? null : trim((string) $note);
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -242,6 +259,15 @@ final class TicketRepository
         ?int $changedBy = null,
         ?string $note = null,
     ): void {
+        if (
+            in_array($newStatus->value, ['RESOLVED', 'CLOSED'], true)
+            && ($note === null || trim($note) === '')
+        ) {
+            throw new \InvalidArgumentException(
+                'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.',
+            );
+        }
+
         $this->pdo->beginTransaction();
 
         try {
