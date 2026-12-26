@@ -2,12 +2,42 @@
 
 declare(strict_types=1);
 
+use App\Model\TicketPriority;
+use App\Service\PriorityChangeService;
+
 $ticketId = $ticket->id;
 $statusValue = $ticket->status->value;
 $currentRole = $_SESSION['role'] ?? '';
 $currentUserId = $_SESSION['user_id'] ?? null;
+$isReporter = $currentRole === 'REPORTER';
+$latestRepairNote = $latestRepairNote ?? null;
 $canUpdateStatus = $currentRole === 'ADMIN'
     || ($currentRole === 'TECHNICIAN' && is_int($currentUserId) && $ticket->assignedTo === $currentUserId);
+$canVolunteer = $currentRole === 'TECHNICIAN'
+    && is_int($currentUserId)
+    && $ticket->isFreeForVolunteering();
+$isAssignedTechnician = $currentRole === 'TECHNICIAN'
+    && is_int($currentUserId)
+    && $ticket->assignedTo === $currentUserId;
+$canEditVisit = $ticket->isActive() && ($currentRole === 'ADMIN' || $isAssignedTechnician);
+$canSeeVisitForm = $currentRole === 'ADMIN' || $isAssignedTechnician;
+$hasOwnInterest = $hasOwnInterest ?? false;
+$canViewInterestedUsers = $currentRole === 'ADMIN';
+$interestedUsers = $interestedUsers ?? [];
+$assignmentError = $assignmentError ?? null;
+$visitError = $visitError ?? null;
+$priorityError = $priorityError ?? null;
+$statusMailFailed = $statusMailFailed ?? false;
+$priorityHistory = $priorityHistory ?? [];
+$canChangePriority = $currentRole === 'ADMIN' && $ticket->isActive();
+$visitStartInput = $visitStartInput ?? '';
+$visitStartDisplay = $visitStartDisplay ?? '';
+$canManageAssignment = $canViewInterestedUsers && $ticket->isActive();
+$technicians = $technicians ?? [];
+$interestedIds = [];
+foreach ($interestedUsers as $interestedUser) {
+    $interestedIds[(int) $interestedUser['user_id']] = true;
+}
 ?>
         <div class="flex-between mb-lg">
             <a href="/tickets" class="btn-secondary btn-sm">
@@ -57,6 +87,14 @@ $canUpdateStatus = $currentRole === 'ADMIN'
                             <div class="meta-label">Przypisany technik</div>
                             <div class="meta-value"><?= htmlspecialchars($ticket->technicianName) ?></div>
                         </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Początek wizyty</div>
+                            <div class="meta-value"><?= htmlspecialchars($visitStartDisplay !== '' ? $visitStartDisplay : 'Nie zaplanowano') ?></div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Czas wizyty</div>
+                            <div class="meta-value"><?= $ticket->visitDurationMinutes ?> min</div>
+                        </div>
                     </div>
 
                     <div class="mt-md">
@@ -69,9 +107,24 @@ $canUpdateStatus = $currentRole === 'ADMIN'
                     </div>
                 </article>
 
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-align-left" aria-hidden="true"></i> Ostatnia notatka serwisowa</h2>
+                    <?php if ($latestRepairNote !== null && $latestRepairNote !== ''): ?>
+                        <div class="description-box"><?= htmlspecialchars($latestRepairNote) ?></div>
+                    <?php else: ?>
+                        <p class="text-muted text-sm">Brak notatki serwisowej.</p>
+                    <?php endif; ?>
+                </section>
+
                 <?php if ($canUpdateStatus): ?>
                 <section class="card-block">
                     <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Aktualizacja statusu przez serwisanta</h2>
+                    <?php if ($statusMailFailed): ?>
+                        <p class="form-error" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                            Status został zmieniony, ale nie udało się wysłać e-maila do zgłaszającego. Sprawdź konfigurację poczty.
+                        </p>
+                    <?php endif; ?>
                     <form action="/tickets/<?= $ticketId ?>" method="POST">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
@@ -97,6 +150,183 @@ $canUpdateStatus = $currentRole === 'ADMIN'
                     </form>
                 </section>
                 <?php endif; ?>
+
+                <?php if ($currentRole === 'ADMIN'): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-fire" aria-hidden="true"></i> Zmiana priorytetu</h2>
+                    <?php if (!empty($priorityError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $priorityError) ?></p>
+                    <?php endif; ?>
+                    <?php if ($canChangePriority): ?>
+                        <form action="/tickets/<?= $ticketId ?>/priority" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group">
+                                <label for="priority">Nowy priorytet zlecenia:</label>
+                                <select id="priority" name="priority" class="form-select" required>
+                                    <?php foreach (TicketPriority::cases() as $priorityOption): ?>
+                                        <option value="<?= htmlspecialchars($priorityOption->value) ?>" <?= $priorityOption === $ticket->priority ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($priorityOption->label()) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="priority_note">Krótka notatka z powodem zmiany (wymagana):</label>
+                                <input type="text" id="priority_note" name="priority_note" class="form-input" maxlength="<?= PriorityChangeService::MAX_NOTE_LENGTH ?>" required>
+                                <p class="text-muted text-xs">Maksymalnie <?= PriorityChangeService::MAX_NOTE_LENGTH ?> znaków.</p>
+                            </div>
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz priorytet
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <p class="text-muted text-sm">Zmiana priorytetu jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canEditVisit || ($canSeeVisitForm && !empty($visitError))): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Termin wizyty</h2>
+                    <?php if (!empty($visitError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $visitError) ?></p>
+                    <?php endif; ?>
+                    <?php if ($canEditVisit): ?>
+                        <form action="/tickets/<?= $ticketId ?>/visit" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group">
+                                <label for="visit_start">Początek wizyty (czas polski, opcjonalnie):</label>
+                                <input type="datetime-local" id="visit_start" name="visit_start" class="form-input" value="<?= htmlspecialchars($visitStartInput, ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label for="visit_duration_minutes">Czas wizyty w minutach:</label>
+                                <input type="number" id="visit_duration_minutes" name="visit_duration_minutes" class="form-input" min="1" step="1" value="<?= $ticket->visitDurationMinutes ?>">
+                                <p class="text-muted text-xs">Domyślnie 120 minut; wartość musi być większa od zera.</p>
+                            </div>
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz termin wizyty
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <p class="text-muted text-sm">Zmiana terminu wizyty jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canVolunteer): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-hand" aria-hidden="true"></i> Chcę to wziąć</h2>
+                    <?php if (!empty($interestError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $interestError) ?></p>
+                    <?php endif; ?>
+                    <p class="text-muted text-sm">
+                        Zgłoszenie jest wolne. Możesz zgłosić chęć jego podjęcia albo wycofać ją później.
+                    </p>
+                    <form action="/tickets/<?= $ticketId ?>/interest" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <?php if ($hasOwnInterest): ?>
+                            <p><strong>Wyraziłeś chęć wzięcia tego zgłoszenia.</strong></p>
+                            <button type="submit" class="btn-secondary">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Wycofaj chęć
+                            </button>
+                        <?php else: ?>
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-hand" aria-hidden="true"></i> Chcę to wziąć
+                            </button>
+                        <?php endif; ?>
+                    </form>
+                </section>
+                <?php elseif ($canVolunteer === false && $currentRole === 'TECHNICIAN' && !empty($interestError)): ?>
+                <section class="card-block">
+                    <p class="text-red" role="alert"><?= htmlspecialchars((string) $interestError) ?></p>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canViewInterestedUsers): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-users" aria-hidden="true"></i> Chętni technicy (<?= count($interestedUsers) ?>)</h2>
+                    <?php if (!empty($assignmentError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $assignmentError) ?></p>
+                    <?php endif; ?>
+                    <?php if (empty($interestedUsers)): ?>
+                        <p class="text-muted text-sm">Brak chętnych do tego zgłoszenia.</p>
+                    <?php else: ?>
+                        <ul class="asset-meta-list">
+                            <?php foreach ($interestedUsers as $interestedUser): ?>
+                                <li class="flex-between">
+                                    <span><i class="fa-solid fa-user" aria-hidden="true"></i> <?= htmlspecialchars($interestedUser['full_name']) ?></span>
+                                    <span class="text-muted text-xs font-mono"><?= htmlspecialchars(substr($interestedUser['created_at'], 0, 16)) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+
+                    <?php if ($canManageAssignment): ?>
+                        <form action="/tickets/<?= $ticketId ?>/assign" method="POST" class="mt-md">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group">
+                                <label for="technician_id">Przypisz technika (z listy chętnych albo spoza niej):</label>
+                                <select id="technician_id" name="technician_id" class="form-select">
+                                    <option value="">— Oddaj do puli (bez technika) —</option>
+                                    <?php foreach ($technicians as $technician): ?>
+                                        <?php $technicianId = (int) $technician['id']; ?>
+                                        <option value="<?= $technicianId ?>" <?= $ticket->assignedTo === $technicianId ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $technician['name']) ?><?= isset($interestedIds[$technicianId]) ? ' (chętny)' : '' ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="assign_visit_start">Początek wizyty (czas polski, opcjonalnie):</label>
+                                <input type="datetime-local" id="assign_visit_start" name="visit_start" class="form-input" value="<?= htmlspecialchars($visitStartInput, ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label for="assign_visit_duration_minutes">Czas wizyty w minutach:</label>
+                                <input type="number" id="assign_visit_duration_minutes" name="visit_duration_minutes" class="form-input" min="1" step="1" value="<?= $ticket->visitDurationMinutes ?>">
+                                <p class="text-muted text-xs">Domyślnie 120 minut; wartość musi być większa od zera.</p>
+                            </div>
+                            <div class="flex-row flex-wrap gap-sm">
+                                <button type="submit" class="btn-primary">
+                                    <i class="fa-solid fa-user-check" aria-hidden="true"></i> Zapisz przypisanie
+                                </button>
+                                <?php if ($ticket->assignedTo !== null): ?>
+                                    <button type="submit" name="assignment_action" value="clear" class="btn-secondary">
+                                        <i class="fa-solid fa-user-minus" aria-hidden="true"></i> Zdejmij i oddaj do puli
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </form>
+                    <?php elseif (!$ticket->isActive()): ?>
+                        <p class="text-muted text-sm mt-md">Przypisywanie technika jest dostępne tylko dla aktywnych zgłoszeń.</p>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
+
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-arrow-up-short-wide" aria-hidden="true"></i> Historia zmian priorytetu (<?= count($priorityHistory) ?>)</h2>
+                    <?php if (empty($priorityHistory)): ?>
+                        <p class="text-muted text-sm">Brak zmian priorytetu.</p>
+                    <?php else: ?>
+                        <ul class="asset-meta-list">
+                            <?php foreach ($priorityHistory as $entry): ?>
+                                <li class="flex-between">
+                                    <div>
+                                        <strong>
+                                            <?= htmlspecialchars(TicketPriority::from((string) $entry['old_priority'])->label()) ?>
+                                            &rarr;
+                                            <?= htmlspecialchars(TicketPriority::from((string) $entry['new_priority'])->label()) ?>
+                                        </strong>
+                                        <div class="text-muted text-xs">
+                                            <?= htmlspecialchars((string) ($entry['note'] ?? '')) ?>
+                                            • <?= htmlspecialchars(trim((string) ($entry['changed_by_name'] ?? '')) ?: 'System') ?>
+                                        </div>
+                                    </div>
+                                    <span class="text-muted text-xs font-mono"><?= htmlspecialchars(substr((string) $entry['created_at'], 0, 16)) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </section>
 
                 <section class="card-block">
                     <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historia zmian statusu (<?= count($history) ?>)</h2>
@@ -150,6 +380,7 @@ $canUpdateStatus = $currentRole === 'ADMIN'
             </div>
 
             <aside class="detail-sidebar">
+                <?php if (!$isReporter): ?>
                 <div class="ai-diagnosis-widget mb-lg">
                     <div class="ai-widget-header">
                         <div class="ai-widget-brand">
@@ -172,6 +403,7 @@ $canUpdateStatus = $currentRole === 'ADMIN'
                         Sugestia zapisana w bazie PostgreSQL na podstawie analizy objawów i historii awarii.
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <div class="card-block">
                     <h2><i class="fa-solid fa-industry" aria-hidden="true"></i> Karta maszyny</h2>

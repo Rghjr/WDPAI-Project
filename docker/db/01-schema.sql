@@ -2,6 +2,7 @@
 -- Kryteria: 10 (PostgreSQL), 11 (Złożoność bazy), 23 (Role), 26 (Referencje / ON DELETE)
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 -- ============================================================================
 -- 1. TYPY WYLICZENIOWE (ENUM)
@@ -134,6 +135,22 @@ CREATE TABLE tickets (
         CHECK (visit_duration_minutes > 0)
 );
 
+ALTER TABLE tickets
+    ADD CONSTRAINT tickets_technician_visit_no_overlap
+    EXCLUDE USING gist (
+        assigned_to WITH =,
+        tsrange(
+            scheduled_for AT TIME ZONE 'UTC',
+            (scheduled_for AT TIME ZONE 'UTC') + visit_duration_minutes * INTERVAL '1 minute',
+            '[]'
+        ) WITH &&
+    )
+    WHERE (
+        assigned_to IS NOT NULL
+        AND scheduled_for IS NOT NULL
+        AND status IN ('OPEN', 'IN_PROGRESS')
+    );
+
 CREATE TABLE ticket_history (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ticket_id BIGINT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
@@ -161,6 +178,18 @@ CREATE TABLE ticket_interests (
     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ticket_interests_pk PRIMARY KEY (ticket_id, user_id)
+);
+
+CREATE TABLE ticket_priority_history (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ticket_id BIGINT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    changed_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
+    old_priority ticket_priority NOT NULL,
+    new_priority ticket_priority NOT NULL,
+    note VARCHAR(200) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ticket_priority_history_note_check CHECK (BTRIM(note) <> ''),
+    CONSTRAINT ticket_priority_history_change_check CHECK (old_priority <> new_priority)
 );
 
 CREATE TABLE ai_suggestions (
@@ -219,6 +248,7 @@ CREATE INDEX idx_tickets_priority ON tickets (priority);
 CREATE INDEX idx_tickets_created_at ON tickets (created_at DESC);
 
 CREATE INDEX idx_ticket_history_ticket_id ON ticket_history (ticket_id, created_at DESC);
+CREATE INDEX idx_ticket_priority_history_ticket_id ON ticket_priority_history (ticket_id, created_at DESC);
 CREATE INDEX idx_ticket_photos_ticket_id ON ticket_photos (ticket_id);
 CREATE INDEX idx_ai_suggestions_ticket_id ON ai_suggestions (ticket_id, created_at DESC);
 CREATE INDEX idx_login_attempts_lookup ON login_attempts (email, ip, success, attempted_at DESC);

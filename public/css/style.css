@@ -1318,13 +1318,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    ========================================================================== */
 .detail-layout {
     display: grid;
-    grid-template-columns: 2fr 1.2fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr);
     gap: 24px;
+}
+
+.detail-main,
+.detail-sidebar {
+    min-width: 0;
 }
 
 @media (max-width: 900px) {
     .detail-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1678,6 +1683,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     padding: 24px;
     text-align: center;
     background: var(--clr-bg-card-subtle);
+}
+
+.upload-dropzone input[type="file"] {
+    width: 100%;
+    max-width: 100%;
 }
 
 .upload-icon {

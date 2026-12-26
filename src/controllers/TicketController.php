@@ -5,17 +5,40 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AssetApprovalStatus;
+use App\Model\Ticket;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
+use App\Model\VisitConflictException;
 use App\Repository\AssetRepository;
+use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
+use App\Repository\UserRepository;
+use App\Service\MailService;
+use App\Service\PriorityChangeService;
+use App\Service\VisitScheduleService;
+use InvalidArgumentException;
+use Throwable;
 
 final class TicketController extends AppController
 {
+    private VisitScheduleService $visitScheduleService;
+    private PriorityChangeService $priorityChangeService;
+    private UserRepository $userRepository;
+    private MailService $mailService;
+
     public function __construct(
         private TicketRepository $ticketRepository,
         private AssetRepository $assetRepository,
+        private TicketInterestRepository $ticketInterestRepository,
+        ?VisitScheduleService $visitScheduleService = null,
+        ?PriorityChangeService $priorityChangeService = null,
+        ?UserRepository $userRepository = null,
+        ?MailService $mailService = null,
     ) {
+        $this->visitScheduleService = $visitScheduleService ?? new VisitScheduleService();
+        $this->priorityChangeService = $priorityChangeService ?? new PriorityChangeService();
+        $this->userRepository = $userRepository ?? new UserRepository();
+        $this->mailService = $mailService ?? new MailService();
     }
 
     // Trasa zwykła: /tickets
@@ -73,13 +96,7 @@ final class TicketController extends AppController
             return;
         }
 
-        $this->render('ticket', [
-            'pageTitle' => 'Szczegóły Awarii #' . $id,
-            'ticket' => $ticket,
-            'history' => $this->ticketRepository->findHistoryByTicketId($id),
-            'photos' => $this->ticketRepository->findPhotosByTicketId($id),
-            'csrfToken' => $this->csrfToken(),
-        ]);
+        $this->render('ticket', $this->buildTicketViewContext($id));
     }
 
     // Trasa zwykła: /tickets/add
@@ -214,22 +231,498 @@ final class TicketController extends AppController
             return;
         }
 
-        $this->ticketRepository->updateStatus($id, $status, $_SESSION['user_id'], $note);
+        $previousStatus = $ticket->status;
 
-        header('Location: /tickets/' . $id, true, 303);
-        exit;
+        try {
+            $this->ticketRepository->updateStatus($id, $status, $_SESSION['user_id'], $note);
+        } catch (VisitConflictException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                statusError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        $mailFailed = false;
+        if ($previousStatus !== $status) {
+            $mailFailed = !$this->sendStatusChangedEmail($ticket, $status, $note);
+        }
+
+        $this->redirect('/tickets/' . $id . ($mailFailed ? '?mail_failed=1' : ''));
     }
 
-    private function buildTicketViewContext(int $id, string $statusError): array
+    private function sendStatusChangedEmail(Ticket $ticket, TicketStatus $newStatus, ?string $note): bool
     {
-        return [
+        $reporter = $this->userRepository->findById($ticket->reportedBy);
+        if ($reporter === null) {
+            error_log(sprintf(
+                'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia #%d: brak zgłaszającego %d.',
+                $ticket->id,
+                $ticket->reportedBy,
+            ));
+
+            return false;
+        }
+
+        $changedById = $_SESSION['user_id'] ?? null;
+        $changedBy = is_int($changedById) ? $this->userRepository->findById($changedById) : null;
+        $changedByName = $changedBy?->fullName() ?? (string) ($_SESSION['user_name'] ?? 'System');
+
+        try {
+            $this->mailService->sendTicketStatusChangedEmail(
+                $reporter->email,
+                $reporter->firstName,
+                $ticket->id,
+                $ticket->title,
+                $ticket->status->label(),
+                $newStatus->label(),
+                $note,
+                $changedByName,
+            );
+
+            return true;
+        } catch (Throwable $exception) {
+            $reason = $exception->getPrevious()?->getMessage() ?? $exception->getMessage();
+            error_log(sprintf(
+                'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia #%d na adres %s: %s',
+                $ticket->id,
+                $reporter->email,
+                $reason,
+            ));
+
+            return false;
+        }
+    }
+
+    public function updatePriority(int $id): void
+    {
+        $this->requireRole('ADMIN');
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    priorityError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isActive()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: 'Zmieniać priorytet można tylko na aktywnych zgłoszeniach.',
+            ));
+            return;
+        }
+
+        $fields = $this->readFormFields(['priority', 'priority_note']);
+        $newPriority = TicketPriority::tryFrom(strtoupper(trim($fields['priority'])));
+
+        if ($newPriority === null) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: 'Wybierz poprawny priorytet.',
+            ));
+            return;
+        }
+
+        try {
+            $note = $this->priorityChangeService->validate(
+                $ticket->priority,
+                $newPriority,
+                $fields['priority_note'],
+            );
+        } catch (InvalidArgumentException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        $changedBy = $_SESSION['user_id'] ?? null;
+        $updated = $this->ticketRepository->updatePriority(
+            $id,
+            $newPriority,
+            is_int($changedBy) ? $changedBy : null,
+            $note,
+        );
+
+        if (!$updated) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                priorityError: 'Nie udało się zmienić priorytetu zgłoszenia.',
+            ));
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
+    public function toggleInterest(int $id): void
+    {
+        $this->requireRole('TECHNICIAN');
+        $userId = $_SESSION['user_id'] ?? null;
+
+        if (!is_int($userId)) {
+            $this->redirect('/login');
+        }
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        if (!$ticket->isVisibleToTechnician($userId)) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    null,
+                    'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isFreeForVolunteering()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                null,
+                'Zgłoszenie nie jest już wolne — nie można zmienić chęci wzięcia go.',
+            ));
+            return;
+        }
+
+        if ($this->ticketInterestRepository->hasInterest($id, $userId)) {
+            $this->ticketInterestRepository->remove($id, $userId);
+        } else {
+            $this->ticketInterestRepository->add($id, $userId);
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
+    public function assignTechnician(int $id): void
+    {
+        $this->requireRole('ADMIN');
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    assignmentError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isActive()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                assignmentError: 'Przypisywać i zdejmować technika można tylko na aktywnych zgłoszeniach.',
+            ));
+            return;
+        }
+
+        $fields = $this->readFormFields([
+            'assignment_action',
+            'technician_id',
+            'visit_start',
+            'visit_duration_minutes',
+        ]);
+        $technicianId = null;
+        $scheduledFor = null;
+        $visitDurationMinutes = VisitScheduleService::DEFAULT_DURATION_MINUTES;
+
+        if ($fields['assignment_action'] !== 'clear') {
+            $rawTechnicianId = trim($fields['technician_id']);
+
+            if ($rawTechnicianId !== '') {
+                if (!ctype_digit($rawTechnicianId) || (int) $rawTechnicianId <= 0) {
+                    http_response_code(422);
+                    $this->render('ticket', $this->buildTicketViewContext(
+                        $id,
+                        assignmentError: 'Wybierz poprawnego technika z listy.',
+                    ));
+                    return;
+                }
+
+                $technicianId = (int) $rawTechnicianId;
+
+                if (!$this->assetRepository->technicianExists($technicianId)) {
+                    http_response_code(422);
+                    $this->render('ticket', $this->buildTicketViewContext(
+                        $id,
+                        assignmentError: 'Wybrany technik nie istnieje lub jest nieaktywny.',
+                    ));
+                    return;
+                }
+            }
+
+            if ($technicianId !== null) {
+                try {
+                    $scheduledFor = $this->visitScheduleService->parseStart($fields['visit_start']);
+                } catch (InvalidArgumentException) {
+                    http_response_code(422);
+                    $this->render('ticket', $this->buildTicketViewContext(
+                        $id,
+                        assignmentError: 'Podaj poprawny początek wizyty.',
+                    ));
+                    return;
+                }
+
+                try {
+                    $visitDurationMinutes = $this->visitScheduleService->parseDuration(
+                        $fields['visit_duration_minutes'],
+                    );
+                } catch (InvalidArgumentException) {
+                    http_response_code(422);
+                    $this->render('ticket', $this->buildTicketViewContext(
+                        $id,
+                        assignmentError: 'Czas wizyty musi być liczbą całkowitą większą od zera.',
+                    ));
+                    return;
+                }
+            }
+        }
+
+        try {
+            $updated = $this->ticketRepository->assignTechnician(
+                $id,
+                $technicianId,
+                $scheduledFor,
+                $visitDurationMinutes,
+            );
+        } catch (VisitConflictException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                assignmentError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        if (!$updated) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                assignmentError: 'Nie udało się zaktualizować przypisania zgłoszenia.',
+            ));
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
+    public function updateVisit(int $id): void
+    {
+        $this->requireLogin();
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        $role = $_SESSION['role'] ?? '';
+        $userId = $_SESSION['user_id'] ?? null;
+        $isAdmin = $role === 'ADMIN';
+        $isAssignedTechnician = $role === 'TECHNICIAN'
+            && is_int($userId)
+            && $ticket->assignedTo === $userId;
+
+        if (!$isAdmin && !$isAssignedTechnician) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    visitError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isActive()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                visitError: 'Zmieniać termin wizyty można tylko na aktywnych zgłoszeniach.',
+            ));
+            return;
+        }
+
+        $fields = $this->readFormFields(['visit_start', 'visit_duration_minutes']);
+
+        try {
+            $scheduledFor = $this->visitScheduleService->parseStart($fields['visit_start']);
+        } catch (InvalidArgumentException) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                visitError: 'Podaj poprawny początek wizyty.',
+            ));
+            return;
+        }
+
+        try {
+            $visitDurationMinutes = $this->visitScheduleService->parseDuration(
+                $fields['visit_duration_minutes'],
+            );
+        } catch (InvalidArgumentException) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                visitError: 'Czas wizyty musi być liczbą całkowitą większą od zera.',
+            ));
+            return;
+        }
+
+        try {
+            $updated = $this->ticketRepository->updateVisit($id, $scheduledFor, $visitDurationMinutes);
+        } catch (VisitConflictException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                visitError: $exception->getMessage(),
+            ));
+            return;
+        }
+
+        if (!$updated) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                visitError: 'Nie udało się zaktualizować terminu wizyty.',
+            ));
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
+    private function buildTicketViewContext(
+        int $id,
+        ?string $statusError = null,
+        ?string $interestError = null,
+        ?string $assignmentError = null,
+        ?string $visitError = null,
+        ?string $priorityError = null,
+    ): array {
+        $ticket = $this->ticketRepository->findById($id);
+        $role = $_SESSION['role'] ?? '';
+        $userId = $_SESSION['user_id'] ?? null;
+        $context = [
             'pageTitle' => 'Szczegóły Awarii #' . $id,
-            'ticket' => $this->ticketRepository->findById($id),
+            'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
+            'priorityHistory' => $this->ticketRepository->findPriorityHistoryByTicketId($id),
+            'latestRepairNote' => $this->ticketRepository->findLatestNoteByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,
+            'statusMailFailed' => isset($_GET['mail_failed']) && $_GET['mail_failed'] === '1',
+            'interestError' => $interestError,
+            'assignmentError' => $assignmentError,
+            'visitError' => $visitError,
+            'priorityError' => $priorityError,
+            'visitStartInput' => $ticket === null
+                ? ''
+                : $this->visitScheduleService->toInput($ticket->scheduledFor),
+            'visitStartDisplay' => $ticket === null
+                ? ''
+                : $this->visitScheduleService->toDisplay($ticket->scheduledFor),
             'csrfToken' => $this->csrfToken(),
         ];
+
+        if ($role === 'TECHNICIAN' && $ticket !== null && is_int($userId)) {
+            $context['hasOwnInterest'] = $this->ticketInterestRepository->hasInterest($id, $userId);
+        }
+
+        if ($role === 'ADMIN' && $ticket !== null) {
+            $context['interestedUsers'] = $this->ticketInterestRepository->findInterestedUsers($id);
+            $context['technicians'] = $this->assetRepository->findTechnicians();
+        }
+
+        return $context;
     }
 
     /** @param array<string, string> $errors @param array<string, string> $old */

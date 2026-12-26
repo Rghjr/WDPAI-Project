@@ -113,6 +113,52 @@ final class MailService
         );
     }
 
+    public function sendTicketStatusChangedEmail(
+        string $recipientEmail,
+        string $firstName,
+        int $ticketId,
+        string $ticketTitle,
+        string $oldStatusLabel,
+        string $newStatusLabel,
+        ?string $note,
+        string $changedByName,
+    ): void {
+        $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
+        $safeTitle = htmlspecialchars($ticketTitle, ENT_QUOTES, 'UTF-8');
+        $safeOldStatus = htmlspecialchars($oldStatusLabel, ENT_QUOTES, 'UTF-8');
+        $safeNewStatus = htmlspecialchars($newStatusLabel, ENT_QUOTES, 'UTF-8');
+        $safeChangedBy = htmlspecialchars($changedByName, ENT_QUOTES, 'UTF-8');
+        $ticketUrl = $this->appUrl() . '/tickets/' . $ticketId;
+        $safeTicketUrl = htmlspecialchars($ticketUrl, ENT_QUOTES, 'UTF-8');
+
+        $noteHtml = '';
+        $noteAlt = '';
+        if ($note !== null && trim($note) !== '') {
+            $noteHtml = '<p><strong>Notatka serwisowa:</strong><br>'
+                . nl2br(htmlspecialchars($note, ENT_QUOTES, 'UTF-8'))
+                . '</p>';
+            $noteAlt = "Notatka serwisowa:\n" . $note . "\n\n";
+        }
+
+        $this->sendHtmlMessage(
+            $recipientEmail,
+            'Zmiana statusu zgłoszenia #WO-' . $ticketId . ': ' . $newStatusLabel,
+            '<p>Cześć ' . $safeFirstName . '!</p>'
+                . '<p>Status Twojego zgłoszenia <strong>#WO-' . $ticketId . ' – ' . $safeTitle . '</strong> został zmieniony.</p>'
+                . '<p><strong>Status:</strong> ' . $safeOldStatus . ' &rarr; ' . $safeNewStatus . '</p>'
+                . '<p><strong>Zmienił(a):</strong> ' . $safeChangedBy . '</p>'
+                . $noteHtml
+                . '<p><a href="' . $safeTicketUrl . '">Zobacz zgłoszenie w AssetFix AI</a></p>',
+            'Cześć ' . $firstName . "!\n\n"
+                . 'Status Twojego zgłoszenia #WO-' . $ticketId . ' – ' . $ticketTitle . " został zmieniony.\n\n"
+                . 'Status: ' . $oldStatusLabel . ' -> ' . $newStatusLabel . "\n"
+                . 'Zmienił(a): ' . $changedByName . "\n\n"
+                . $noteAlt
+                . 'Zobacz zgłoszenie w AssetFix AI: ' . $ticketUrl . "\n",
+            'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia.',
+        );
+    }
+
     private function sendHtmlMessage(
         string $recipientEmail,
         string $subject,
@@ -142,6 +188,11 @@ final class MailService
         } finally {
             $mailer->smtpClose();
         }
+    }
+
+    private function appUrl(): string
+    {
+        return rtrim(self::env('APP_URL', 'http://localhost:8080'), '/');
     }
 
     private static function env(string $key, string $default): string

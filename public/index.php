@@ -18,6 +18,7 @@ use App\Repository\AssetRepository;
 use App\Repository\ClientRepository;
 use App\Repository\LoginAttemptRepository;
 use App\Repository\PasswordResetTokenRepository;
+use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
 use App\Repository\UserRepository;
 use App\Routing;
@@ -53,6 +54,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 $database = Database::getConnection();
 $ticketRepository = new TicketRepository($database);
+$ticketInterestRepository = new TicketInterestRepository($database);
 $assetRepository = new AssetRepository($database);
 $userRepository = new UserRepository($database);
 $clientRepository = new ClientRepository($database);
@@ -73,7 +75,13 @@ $routing->register(
 );
 $routing->register(
     TicketController::class,
-    static fn (): TicketController => new TicketController($ticketRepository, $assetRepository),
+    static fn (): TicketController => new TicketController(
+        $ticketRepository,
+        $assetRepository,
+        $ticketInterestRepository,
+        userRepository: $userRepository,
+        mailService: $mailService,
+    ),
 );
 $routing->register(
     AssetController::class,
@@ -122,6 +130,10 @@ $routing->get('/tickets/add', TicketController::class, 'add');
 $routing->post('/tickets/add', TicketController::class, 'store');
 $routing->get('/tickets/{id}', TicketController::class, 'show');
 $routing->post('/tickets/{id}', TicketController::class, 'updateStatus');
+$routing->post('/tickets/{id}/priority', TicketController::class, 'updatePriority');
+$routing->post('/tickets/{id}/interest', TicketController::class, 'toggleInterest');
+$routing->post('/tickets/{id}/assign', TicketController::class, 'assignTechnician');
+$routing->post('/tickets/{id}/visit', TicketController::class, 'updateVisit');
 
 // Moduł EAM – Park Maszynowy i Paszport Techniczny (AssetController)
 $routing->get('/assets', AssetController::class, 'index');
