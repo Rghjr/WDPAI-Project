@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AssetApprovalStatus;
+use App\Model\Ticket;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
 use App\Model\VisitConflictException;
 use App\Repository\AssetRepository;
 use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
+use App\Repository\UserRepository;
+use App\Service\MailService;
 use App\Service\PriorityChangeService;
 use App\Service\VisitScheduleService;
 use InvalidArgumentException;
+use Throwable;
 
 final class TicketController extends AppController
 {
     private VisitScheduleService $visitScheduleService;
     private PriorityChangeService $priorityChangeService;
+    private UserRepository $userRepository;
+    private MailService $mailService;
 
     public function __construct(
         private TicketRepository $ticketRepository,
@@ -26,9 +32,13 @@ final class TicketController extends AppController
         private TicketInterestRepository $ticketInterestRepository,
         ?VisitScheduleService $visitScheduleService = null,
         ?PriorityChangeService $priorityChangeService = null,
+        ?UserRepository $userRepository = null,
+        ?MailService $mailService = null,
     ) {
         $this->visitScheduleService = $visitScheduleService ?? new VisitScheduleService();
         $this->priorityChangeService = $priorityChangeService ?? new PriorityChangeService();
+        $this->userRepository = $userRepository ?? new UserRepository();
+        $this->mailService = $mailService ?? new MailService();
     }
 
     // Trasa zwykła: /tickets
@@ -221,6 +231,8 @@ final class TicketController extends AppController
             return;
         }
 
+        $previousStatus = $ticket->status;
+
         try {
             $this->ticketRepository->updateStatus($id, $status, $_SESSION['user_id'], $note);
         } catch (VisitConflictException $exception) {
@@ -232,8 +244,55 @@ final class TicketController extends AppController
             return;
         }
 
-        header('Location: /tickets/' . $id, true, 303);
-        exit;
+        $mailFailed = false;
+        if ($previousStatus !== $status) {
+            $mailFailed = !$this->sendStatusChangedEmail($ticket, $status, $note);
+        }
+
+        $this->redirect('/tickets/' . $id . ($mailFailed ? '?mail_failed=1' : ''));
+    }
+
+    private function sendStatusChangedEmail(Ticket $ticket, TicketStatus $newStatus, ?string $note): bool
+    {
+        $reporter = $this->userRepository->findById($ticket->reportedBy);
+        if ($reporter === null) {
+            error_log(sprintf(
+                'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia #%d: brak zgłaszającego %d.',
+                $ticket->id,
+                $ticket->reportedBy,
+            ));
+
+            return false;
+        }
+
+        $changedById = $_SESSION['user_id'] ?? null;
+        $changedBy = is_int($changedById) ? $this->userRepository->findById($changedById) : null;
+        $changedByName = $changedBy?->fullName() ?? (string) ($_SESSION['user_name'] ?? 'System');
+
+        try {
+            $this->mailService->sendTicketStatusChangedEmail(
+                $reporter->email,
+                $reporter->firstName,
+                $ticket->id,
+                $ticket->title,
+                $ticket->status->label(),
+                $newStatus->label(),
+                $note,
+                $changedByName,
+            );
+
+            return true;
+        } catch (Throwable $exception) {
+            $reason = $exception->getPrevious()?->getMessage() ?? $exception->getMessage();
+            error_log(sprintf(
+                'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia #%d na adres %s: %s',
+                $ticket->id,
+                $reporter->email,
+                $reason,
+            ));
+
+            return false;
+        }
     }
 
     public function updatePriority(int $id): void
@@ -640,6 +699,7 @@ final class TicketController extends AppController
             'latestRepairNote' => $this->ticketRepository->findLatestNoteByTicketId($id),
             'photos' => $this->ticketRepository->findPhotosByTicketId($id),
             'statusError' => $statusError,
+            'statusMailFailed' => isset($_GET['mail_failed']) && $_GET['mail_failed'] === '1',
             'interestError' => $interestError,
             'assignmentError' => $assignmentError,
             'visitError' => $visitError,

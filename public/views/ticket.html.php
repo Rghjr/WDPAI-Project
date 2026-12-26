@@ -27,6 +27,7 @@ $interestedUsers = $interestedUsers ?? [];
 $assignmentError = $assignmentError ?? null;
 $visitError = $visitError ?? null;
 $priorityError = $priorityError ?? null;
+$statusMailFailed = $statusMailFailed ?? false;
 $priorityHistory = $priorityHistory ?? [];
 $canChangePriority = $currentRole === 'ADMIN' && $ticket->isActive();
 $visitStartInput = $visitStartInput ?? '';
@@ -118,6 +119,12 @@ foreach ($interestedUsers as $interestedUser) {
                 <?php if ($canUpdateStatus): ?>
                 <section class="card-block">
                     <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Aktualizacja statusu przez serwisanta</h2>
+                    <?php if ($statusMailFailed): ?>
+                        <p class="form-error" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                            Status został zmieniony, ale nie udało się wysłać e-maila do zgłaszającego. Sprawdź konfigurację poczty.
+                        </p>
+                    <?php endif; ?>
                     <form action="/tickets/<?= $ticketId ?>" method="POST">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 

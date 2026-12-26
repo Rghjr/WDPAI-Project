@@ -79,6 +79,8 @@ $routing->register(
         $ticketRepository,
         $assetRepository,
         $ticketInterestRepository,
+        userRepository: $userRepository,
+        mailService: $mailService,
     ),
 );
 $routing->register(
