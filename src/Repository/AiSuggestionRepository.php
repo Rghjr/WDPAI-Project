@@ -63,6 +63,21 @@ final class AiSuggestionRepository
         return array_map(AiSuggestion::fromRow(...), $stmt->fetchAll());
     }
 
+    public function findLatestByTicketId(int $ticketId): ?AiSuggestion
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, ticket_id, asked_by, cause, checks, parts, similar_ticket_ids, created_at
+             FROM ai_suggestions
+             WHERE ticket_id = :ticket_id
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1'
+        );
+        $stmt->execute(['ticket_id' => $ticketId]);
+        $row = $stmt->fetch();
+
+        return $row === false ? null : AiSuggestion::fromRow($row);
+    }
+
     /**
      * @param array<int, int> $ticketIds
      */

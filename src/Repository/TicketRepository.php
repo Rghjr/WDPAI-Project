@@ -12,7 +12,7 @@ use App\Model\VisitConflictException;
 use PDO;
 use PDOException;
 
-final class TicketRepository
+final class TicketRepository implements TicketLookupInterface
 {
     private PDO $pdo;
 
@@ -114,6 +114,96 @@ final class TicketRepository
              ORDER BY th.created_at DESC"
         );
         $stmt->execute(['ticket_id' => $ticketId]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findHistoryByAssetId(int $assetId, int $excludeTicketId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT t.id, t.title, t.description, t.priority::text AS priority, t.status::text AS status,
+                    t.created_at, t.closed_at,
+                    COALESCE(
+                        (SELECT string_agg(th.note, ' | ' ORDER BY th.created_at ASC, th.id ASC)
+                         FROM ticket_history th
+                         WHERE th.ticket_id = t.id
+                           AND th.note IS NOT NULL
+                           AND BTRIM(th.note) <> ''),
+                        ''
+                    ) AS notes
+             FROM tickets t
+             WHERE t.asset_id = :asset_id
+               AND t.id <> :exclude_ticket_id
+             ORDER BY t.created_at DESC, t.id DESC"
+        );
+        $stmt->execute([
+            'asset_id' => $assetId,
+            'exclude_ticket_id' => $excludeTicketId,
+        ]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * @param array<int, string> $keywords
+     * @return array<int, array<string, mixed>>
+     */
+    public function findSimilarClosedTickets(
+        int $ticketId,
+        int $categoryId,
+        array $keywords,
+        int $limit = 5,
+    ): array {
+        $conditions = ['a.category_id = :category_id'];
+        $params = [
+            'ticket_id' => $ticketId,
+            'category_id' => $categoryId,
+            'rank_category_id' => $categoryId,
+        ];
+
+        foreach (array_values($keywords) as $index => $keyword) {
+            $trimmedKeyword = trim((string) $keyword);
+            if ($trimmedKeyword === '') {
+                continue;
+            }
+
+            $placeholder = 'keyword_' . $index;
+            $conditions[] = "(t.title || ' ' || t.description) ILIKE :" . $placeholder;
+            $params[$placeholder] = '%' . addcslashes($trimmedKeyword, '%_\\') . '%';
+        }
+
+        $sql = "SELECT t.id, t.title, t.description, t.status::text AS status, t.closed_at,
+                       a.name AS asset_name, ac.name AS category_name,
+                       COALESCE(
+                           (SELECT string_agg(th.note, ' | ' ORDER BY th.created_at ASC, th.id ASC)
+                            FROM ticket_history th
+                            WHERE th.ticket_id = t.id
+                              AND th.note IS NOT NULL
+                              AND BTRIM(th.note) <> ''),
+                           ''
+                       ) AS notes
+                FROM tickets t
+                JOIN assets a ON a.id = t.asset_id
+                JOIN asset_categories ac ON ac.id = a.category_id
+                WHERE t.status = 'CLOSED'
+                  AND t.id <> :ticket_id
+                  AND (" . implode(' OR ', $conditions) . ")
+                ORDER BY (a.category_id = :rank_category_id) DESC, t.closed_at DESC NULLS LAST, t.id DESC
+                LIMIT :limit";
+
+        $stmt = $this->pdo->prepare($sql);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(
+                ':' . $name,
+                $value,
+                is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR,
+            );
+        }
+        $stmt->bindValue(':limit', $limit > 0 ? $limit : 5, PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }

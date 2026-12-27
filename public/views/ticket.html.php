@@ -9,7 +9,6 @@ $ticketId = $ticket->id;
 $statusValue = $ticket->status->value;
 $currentRole = $_SESSION['role'] ?? '';
 $currentUserId = $_SESSION['user_id'] ?? null;
-$isReporter = $currentRole === 'REPORTER';
 $latestRepairNote = $latestRepairNote ?? null;
 $canUpdateStatus = $currentRole === 'ADMIN'
     || ($currentRole === 'TECHNICIAN' && is_int($currentUserId) && $ticket->assignedTo === $currentUserId);
@@ -21,6 +20,12 @@ $isAssignedTechnician = $currentRole === 'TECHNICIAN'
     && $ticket->assignedTo === $currentUserId;
 $canEditVisit = $ticket->isActive() && ($currentRole === 'ADMIN' || $isAssignedTechnician);
 $canSeeVisitForm = $currentRole === 'ADMIN' || $isAssignedTechnician;
+$canDiagnose = $canDiagnose ?? false;
+$latestAiSuggestion = $latestAiSuggestion ?? null;
+$hasLegacyAiSuggestion = $ticket->aiSuggestion !== null && trim($ticket->aiSuggestion) !== '';
+$diagnosisCause = $latestAiSuggestion?->cause ?? ($hasLegacyAiSuggestion ? $ticket->aiSuggestion : 'Brak wygenerowanej diagnozy AI dla tego zgłoszenia.');
+$diagnosisChecks = $latestAiSuggestion?->checks ?? 'Uruchom diagnozę AI, aby uzyskać listę czynności kontrolnych.';
+$diagnosisParts = $latestAiSuggestion?->parts ?? 'Uruchom diagnozę AI, aby uzyskać listę potrzebnych części.';
 $hasOwnInterest = $hasOwnInterest ?? false;
 $canViewInterestedUsers = $currentRole === 'ADMIN';
 $interestedUsers = $interestedUsers ?? [];
@@ -380,8 +385,13 @@ foreach ($interestedUsers as $interestedUser) {
             </div>
 
             <aside class="detail-sidebar">
-                <?php if (!$isReporter): ?>
-                <div class="ai-diagnosis-widget mb-lg">
+                <?php if ($canDiagnose): ?>
+                <div
+                    class="ai-diagnosis-widget mb-lg"
+                    id="ai-diagnosis-widget"
+                    data-diagnose-url="/api/tickets/<?= $ticketId ?>/diagnose"
+                    data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                >
                     <div class="ai-widget-header">
                         <div class="ai-widget-brand">
                             <span class="ai-widget-icon"><i class="fa-solid fa-brain" aria-hidden="true"></i></span>
@@ -393,14 +403,45 @@ foreach ($interestedUsers as $interestedUser) {
                         <span class="ai-badge">Analiza AI</span>
                     </div>
 
-                    <div class="ai-suggestion-box">
-                        <strong><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Wygenerowana rekomendacja:</strong>
-                        <p><?= htmlspecialchars($ticket->aiSuggestion ?? 'Brak wygenerowanej diagnozy AI dla tego zgłoszenia.') ?></p>
+                    <div class="ai-suggestion-box" id="ai-diagnosis-result" aria-live="polite">
+                        <div class="ai-result-section">
+                            <strong>Prawdopodobna przyczyna</strong>
+                            <p id="ai-diagnosis-cause"><?= htmlspecialchars($diagnosisCause) ?></p>
+                        </div>
+                        <div class="ai-result-section">
+                            <strong>Co sprawdzić</strong>
+                            <p id="ai-diagnosis-checks"><?= htmlspecialchars($diagnosisChecks) ?></p>
+                        </div>
+                        <div class="ai-result-section">
+                            <strong>Potrzebne części</strong>
+                            <p id="ai-diagnosis-parts"><?= htmlspecialchars($diagnosisParts) ?></p>
+                        </div>
                     </div>
 
-                    <div class="text-muted text-xs">
+                    <p class="text-muted text-xs ai-diagnosis-meta" id="ai-diagnosis-meta">
+                        <?php if ($latestAiSuggestion !== null): ?>
+                            Ostatnia diagnoza #<?= $latestAiSuggestion->id ?> z <?= htmlspecialchars(substr($latestAiSuggestion->createdAt, 0, 16)) ?>.
+                            <?php if ($latestAiSuggestion->similarTicketIds !== []): ?>
+                                Podobne zgłoszenia: <?= htmlspecialchars(implode(', ', array_map(static fn (int $similarId): string => '#' . $similarId, $latestAiSuggestion->similarTicketIds))) ?>.
+                            <?php endif; ?>
+                        <?php else: ?>
+                            Każde kliknięcie zapisuje nowy wiersz w tabeli ai_suggestions.
+                        <?php endif; ?>
+                    </p>
+
+                    <div class="ai-diagnosis-actions">
+                        <button type="button" id="ai-diagnose-button" class="btn-ai btn-full">
+                            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                            <span id="ai-diagnose-label">Uruchom diagnozę AI</span>
+                        </button>
+                    </div>
+
+                    <p class="form-error" id="ai-diagnosis-error" role="alert" hidden></p>
+                    <p class="text-muted text-xs" id="ai-diagnosis-status" role="status" aria-live="polite"></p>
+
+                    <div class="text-muted text-xs mt-sm">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                        Sugestia zapisana w bazie PostgreSQL na podstawie analizy objawów i historii awarii.
+                        Analiza obejmuje opis, notatki, kartę maszyny, historię maszyny, podobne zamknięte naprawy i skrót maszyn z kategorii. Bez zdjęć i starszych odpowiedzi AI.
                     </div>
                 </div>
                 <?php endif; ?>
@@ -433,3 +474,7 @@ foreach ($interestedUsers as $interestedUser) {
                 </div>
             </aside>
         </div>
+
+        <?php if ($canDiagnose): ?>
+            <script src="/js/ticket-diagnosis.js" defer></script>
+        <?php endif; ?>

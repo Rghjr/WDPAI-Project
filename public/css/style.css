@@ -903,6 +903,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
     margin-bottom: 16px;
 }
 
@@ -910,11 +912,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
 .ai-widget-icon {
     width: 36px;
     height: 36px;
+    flex-shrink: 0;
     border-radius: var(--radius-sm);
     background: var(--clr-ai-bg);
     color: var(--clr-ai-primary);
@@ -943,6 +947,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: var(--clr-ai-text);
     border: 1px solid var(--clr-ai-border);
     text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .ai-telemetry-box {
@@ -983,6 +989,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     font-size: 0.9rem;
     line-height: 1.5;
     margin-bottom: 16px;
+    overflow-wrap: anywhere;
 }
 
 .ai-suggestion-box strong {
@@ -991,6 +998,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     font-size: 0.85rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+}
+
+.ai-result-section + .ai-result-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--clr-ai-border);
+}
+
+.ai-result-section p {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ai-diagnosis-meta {
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+.ai-diagnosis-actions {
+    margin-bottom: 12px;
+}
+
+.btn-ai:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+    box-shadow: none;
+}
+
+@media (max-width: 640px) {
+    .ai-diagnosis-widget {
+        padding: 18px;
+    }
+
+    .ai-suggestion-box {
+        padding: 14px;
+    }
 }
 
 /* ==========================================================================

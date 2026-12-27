@@ -9,6 +9,7 @@ use App\Model\Ticket;
 use App\Model\TicketPriority;
 use App\Model\TicketStatus;
 use App\Model\VisitConflictException;
+use App\Repository\AiSuggestionRepository;
 use App\Repository\AssetRepository;
 use App\Repository\TicketInterestRepository;
 use App\Repository\TicketRepository;
@@ -25,6 +26,7 @@ final class TicketController extends AppController
     private PriorityChangeService $priorityChangeService;
     private UserRepository $userRepository;
     private MailService $mailService;
+    private AiSuggestionRepository $aiSuggestionRepository;
 
     public function __construct(
         private TicketRepository $ticketRepository,
@@ -34,11 +36,13 @@ final class TicketController extends AppController
         ?PriorityChangeService $priorityChangeService = null,
         ?UserRepository $userRepository = null,
         ?MailService $mailService = null,
+        ?AiSuggestionRepository $aiSuggestionRepository = null,
     ) {
         $this->visitScheduleService = $visitScheduleService ?? new VisitScheduleService();
         $this->priorityChangeService = $priorityChangeService ?? new PriorityChangeService();
         $this->userRepository = $userRepository ?? new UserRepository();
         $this->mailService = $mailService ?? new MailService();
+        $this->aiSuggestionRepository = $aiSuggestionRepository ?? new AiSuggestionRepository();
     }
 
     // Trasa zwykła: /tickets
@@ -712,6 +716,18 @@ final class TicketController extends AppController
                 : $this->visitScheduleService->toDisplay($ticket->scheduledFor),
             'csrfToken' => $this->csrfToken(),
         ];
+
+        $isAdmin = $role === 'ADMIN';
+        $isAssignedTechnician = $role === 'TECHNICIAN'
+            && is_int($userId)
+            && $ticket !== null
+            && $ticket->assignedTo === $userId;
+        $canDiagnose = $ticket !== null && ($isAdmin || $isAssignedTechnician);
+
+        $context['canDiagnose'] = $canDiagnose;
+        $context['latestAiSuggestion'] = $canDiagnose
+            ? $this->aiSuggestionRepository->findLatestByTicketId($id)
+            : null;
 
         if ($role === 'TECHNICIAN' && $ticket !== null && is_int($userId)) {
             $context['hasOwnInterest'] = $this->ticketInterestRepository->hasInterest($id, $userId);
