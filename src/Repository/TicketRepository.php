@@ -367,9 +367,10 @@ final class TicketRepository implements TicketLookupInterface
         ?int $changedBy = null,
         ?string $note = null,
     ): void {
+        $trimmedNote = $note !== null ? trim($note) : '';
         if (
             in_array($newStatus->value, ['RESOLVED', 'CLOSED'], true)
-            && ($note === null || trim($note) === '')
+            && $trimmedNote === ''
         ) {
             throw new \InvalidArgumentException(
                 'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.',
@@ -379,6 +380,39 @@ final class TicketRepository implements TicketLookupInterface
         $this->pdo->beginTransaction();
 
         try {
+            $lockStmt = $this->pdo->prepare(
+                'SELECT status FROM tickets WHERE id = :id FOR UPDATE'
+            );
+            $lockStmt->execute(['id' => $ticketId]);
+            $currentStatusRaw = $lockStmt->fetchColumn();
+            if ($currentStatusRaw === false) {
+                $this->pdo->rollBack();
+
+                return;
+            }
+
+            $oldStatus = TicketStatus::from((string) $currentStatusRaw);
+
+            if ($oldStatus === $newStatus) {
+                if ($trimmedNote !== '') {
+                    $insertStmt = $this->pdo->prepare(
+                        'INSERT INTO ticket_history (ticket_id, changed_by, old_status, new_status, note)
+                         VALUES (:ticket_id, :changed_by, CAST(:old_status AS ticket_status), CAST(:new_status AS ticket_status), :note)'
+                    );
+                    $insertStmt->execute([
+                        'ticket_id' => $ticketId,
+                        'changed_by' => $changedBy,
+                        'old_status' => $oldStatus->value,
+                        'new_status' => $newStatus->value,
+                        'note' => $trimmedNote,
+                    ]);
+                }
+
+                $this->pdo->commit();
+
+                return;
+            }
+
             if (in_array($newStatus->value, ['OPEN', 'IN_PROGRESS'], true)) {
                 $this->assertNoVisitConflictForTicket($ticketId);
             }
@@ -393,10 +427,10 @@ final class TicketRepository implements TicketLookupInterface
                 'status' => $newStatus->value,
             ]);
 
-            if ($note !== null && trim($note) !== '') {
+            if ($changedBy !== null || $trimmedNote !== '') {
                 $historyStmt = $this->pdo->prepare(
                     'UPDATE ticket_history
-                     SET note = :note,
+                     SET note = COALESCE(:note, note),
                          changed_by = COALESCE(:changed_by, changed_by)
                      WHERE id = (
                          SELECT id
@@ -409,7 +443,7 @@ final class TicketRepository implements TicketLookupInterface
                 $historyStmt->execute([
                     'ticket_id' => $ticketId,
                     'changed_by' => $changedBy,
-                    'note' => trim($note),
+                    'note' => $trimmedNote !== '' ? $trimmedNote : null,
                 ]);
             }
 
