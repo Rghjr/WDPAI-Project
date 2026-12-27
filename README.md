@@ -41,6 +41,8 @@ docker compose up --build -d
 
 Aplikacja: `http://localhost:8080`
 
+> Uwaga: przy pierwszym uruchomieniu usługa `ollama-pull` pobiera model wskazany w `OLLAMA_MODEL` (domyślnie `llama3`) do kontenera Ollamy. Pierwsze pobranie modelu trwa kilka minut i wymaga połączenia z internetem; PHP łączy się z Ollamą pod `http://ollama:11434`, a kolejne starty korzystają z wolumenu `ollama_data`.
+
 ## Struktura projektu
 
 - `/public` — punkt wejścia aplikacji (`index.php`), arkusze stylów (`/css`), skrypty (`/js`) oraz szablony widoków (`/views`).
