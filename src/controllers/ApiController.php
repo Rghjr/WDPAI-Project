@@ -36,10 +36,7 @@ final class ApiController extends AppController
             return;
         }
 
-        $csrfToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
-            $this->renderJson(['error' => 'Forbidden'], 403);
-
+        if (!$this->requireCsrfHeader()) {
             return;
         }
 
@@ -79,6 +76,88 @@ final class ApiController extends AppController
         }
 
         $this->renderJson($this->serializeUser($user));
+    }
+
+    public function status(int $id, ?string $rawBody = null): void
+    {
+        if (!$this->requireAdminApi()) {
+            return;
+        }
+
+        if (!$this->requireCsrfHeader()) {
+            return;
+        }
+
+        if ($id <= 0) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return;
+        }
+
+        $payload = $this->decodeBody($rawBody);
+        if (!is_array($payload) || !isset($payload['status']) || !is_string($payload['status'])) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return;
+        }
+
+        $status = AccountStatus::tryFrom($payload['status']);
+        if ($status === null) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return;
+        }
+
+        $reason = null;
+        if ($status === AccountStatus::REJECTED) {
+            $rawReason = $payload['reason'] ?? null;
+            if (!is_string($rawReason)) {
+                $this->renderJson(['error' => 'Bad Request'], 400);
+
+                return;
+            }
+
+            $reason = trim($rawReason);
+            if ($reason === '' || strlen($reason) > 500) {
+                $this->renderJson(['error' => 'Bad Request'], 400);
+
+                return;
+            }
+        }
+
+        $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($id === $currentUserId && $status !== AccountStatus::ACTIVE) {
+            $this->renderJson(['error' => 'Cannot change your own account status'], 400);
+
+            return;
+        }
+
+        if (!$this->userRepository->setAccountStatus($id, $status, $reason)) {
+            $this->renderJson(['error' => 'Not Found'], 404);
+
+            return;
+        }
+
+        $user = $this->userRepository->findById($id);
+        if ($user === null) {
+            $this->renderJson(['error' => 'Not Found'], 404);
+
+            return;
+        }
+
+        $this->renderJson($this->serializeUser($user));
+    }
+
+    private function requireCsrfHeader(): bool
+    {
+        $csrfToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid($csrfToken)) {
+            $this->renderJson(['error' => 'Forbidden'], 403);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function requireAdminApi(): bool

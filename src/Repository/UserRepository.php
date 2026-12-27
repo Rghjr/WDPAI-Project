@@ -249,23 +249,24 @@ final class UserRepository implements UserRepositoryInterface
 
     public function setBlocked(int $id, bool $blocked): bool
     {
+        return $this->setAccountStatus($id, $blocked ? AccountStatus::BLOCKED : AccountStatus::ACTIVE);
+    }
+
+    public function setAccountStatus(int $id, AccountStatus $status, ?string $reason = null): bool
+    {
         $stmt = $this->pdo->prepare(
-            $blocked
-                ? "UPDATE users
-                   SET account_status = 'BLOCKED',
-                       is_active = FALSE,
-                       rejection_reason = NULL,
-                       updated_at = CURRENT_TIMESTAMP
-                   WHERE id = :id
-                   RETURNING id"
-                : "UPDATE users
-                   SET account_status = 'ACTIVE',
-                       is_active = TRUE,
-                       rejection_reason = NULL,
-                       updated_at = CURRENT_TIMESTAMP
-                   WHERE id = :id
-                   RETURNING id"
+            'UPDATE users
+             SET account_status = :account_status,
+                 is_active = :is_active,
+                 rejection_reason = :rejection_reason,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id
+             RETURNING id'
         );
+        $stmt->bindValue(':account_status', $status->value);
+        $stmt->bindValue(':is_active', $status === AccountStatus::ACTIVE ? 'true' : 'false');
+        $rejectionReason = $status === AccountStatus::REJECTED ? $reason : null;
+        $stmt->bindValue(':rejection_reason', $rejectionReason, $rejectionReason === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
 

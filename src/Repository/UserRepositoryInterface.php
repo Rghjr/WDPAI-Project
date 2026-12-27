@@ -51,6 +51,8 @@ interface UserRepositoryInterface
 
     public function setBlocked(int $id, bool $blocked): bool;
 
+    public function setAccountStatus(int $id, AccountStatus $status, ?string $reason = null): bool;
+
     /**
      * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
      */

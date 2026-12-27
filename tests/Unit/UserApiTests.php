@@ -330,6 +330,297 @@ final class UserApiTests extends TestCase
         $this->assertSame(['error' => 'Not Found'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
     }
 
+    #[Test]
+    public function adminChangesUserStatusToEveryState(): void
+    {
+        $this->authenticateAdmin();
+
+        $cases = [
+            [AccountStatus::ACTIVE, null, []],
+            [AccountStatus::PENDING, null, []],
+            [AccountStatus::REJECTED, 'Nieprawidłowe dane', ['reason' => 'Nieprawidłowe dane']],
+            [AccountStatus::BLOCKED, null, []],
+        ];
+
+        foreach ($cases as [$status, $reason, $extra]) {
+            $repository = $this->createMock(UserRepositoryInterface::class);
+            $repository->expects($this->once())
+                ->method('setAccountStatus')
+                ->with(2, $status, $reason)
+                ->willReturn(true);
+            $repository->expects($this->once())
+                ->method('findById')
+                ->with(2)
+                ->willReturn($this->makeUser(
+                    2,
+                    'Jan',
+                    'Kowalski',
+                    'jan@example.com',
+                    'TECHNICIAN',
+                    $status,
+                ));
+
+            $rawBody = json_encode(['status' => $status->value] + $extra, JSON_THROW_ON_ERROR);
+            $output = $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->status(2, $rawBody);
+            });
+
+            $this->assertSame(200, http_response_code());
+            $this->assertSame(
+                [
+                    'id' => 2,
+                    'name' => 'Jan Kowalski',
+                    'email' => 'jan@example.com',
+                    'role' => 'TECHNICIAN',
+                    'isBlocked' => $status !== AccountStatus::ACTIVE,
+                ],
+                json_decode($output, true, flags: JSON_THROW_ON_ERROR),
+            );
+        }
+    }
+
+    #[Test]
+    public function rejectedStatusRequiresNonEmptyReasonUpTo500Characters(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+
+        $invalidBodies = [
+            '{"status":"REJECTED"}',
+            '{"status":"REJECTED","reason":""}',
+            '{"status":"REJECTED","reason":"   "}',
+            '{"status":"REJECTED","reason":123}',
+            '{"status":"REJECTED","reason":null}',
+            json_encode(['status' => 'REJECTED', 'reason' => str_repeat('a', 501)], JSON_THROW_ON_ERROR),
+        ];
+
+        foreach ($invalidBodies as $rawBody) {
+            $output = $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->status(2, $rawBody);
+            });
+
+            $this->assertSame(400, http_response_code());
+            $this->assertSame(['error' => 'Bad Request'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+        }
+
+        $accepted = [
+            [str_repeat('a', 500), str_repeat('a', 500)],
+            ['  Awaria maszyny  ', 'Awaria maszyny'],
+        ];
+
+        foreach ($accepted as [$rawReason, $storedReason]) {
+            $repository = $this->createMock(UserRepositoryInterface::class);
+            $repository->expects($this->once())
+                ->method('setAccountStatus')
+                ->with(2, AccountStatus::REJECTED, $storedReason)
+                ->willReturn(true);
+            $repository->expects($this->once())
+                ->method('findById')
+                ->with(2)
+                ->willReturn($this->makeUser(
+                    2,
+                    'Jan',
+                    'Kowalski',
+                    'jan@example.com',
+                    'TECHNICIAN',
+                    AccountStatus::REJECTED,
+                ));
+
+            $rawBody = json_encode(['status' => 'REJECTED', 'reason' => $rawReason], JSON_THROW_ON_ERROR);
+            $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->status(2, $rawBody);
+            });
+
+            $this->assertSame(200, http_response_code());
+        }
+    }
+
+    #[Test]
+    public function invalidStatusBodyIsRejected(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+
+        $invalidBodies = [
+            null,
+            '',
+            'not-json',
+            '[]',
+            '{"status":"UNKNOWN"}',
+            '{"status":1}',
+            '{"status":null}',
+            '{"other":"ACTIVE"}',
+        ];
+
+        foreach ($invalidBodies as $rawBody) {
+            $output = $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->status(2, $rawBody);
+            });
+
+            $this->assertSame(400, http_response_code());
+            $this->assertSame(['error' => 'Bad Request'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+        }
+    }
+
+    #[Test]
+    public function adminCannotLowerOwnAccountStatus(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+        $repository->expects($this->never())->method('findById');
+
+        $bodies = [
+            '{"status":"PENDING"}',
+            '{"status":"BLOCKED"}',
+            '{"status":"REJECTED","reason":"Nieprawidłowe dane"}',
+        ];
+
+        foreach ($bodies as $rawBody) {
+            $output = $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->status(1, $rawBody);
+            });
+
+            $this->assertSame(400, http_response_code());
+            $this->assertSame(
+                ['error' => 'Cannot change your own account status'],
+                json_decode($output, true, flags: JSON_THROW_ON_ERROR),
+            );
+        }
+    }
+
+    #[Test]
+    public function adminCanSetOwnStatusToActiveIdempotently(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->once())
+            ->method('setAccountStatus')
+            ->with(1, AccountStatus::ACTIVE, null)
+            ->willReturn(true);
+        $repository->expects($this->once())
+            ->method('findById')
+            ->with(1)
+            ->willReturn($this->makeUser(1, 'Anna', 'Nowak', 'anna@example.com', 'ADMIN', AccountStatus::ACTIVE));
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->status(1, '{"status":"ACTIVE"}');
+        });
+
+        $this->assertSame(200, http_response_code());
+        $this->assertSame(
+            [
+                'id' => 1,
+                'name' => 'Anna Nowak',
+                'email' => 'anna@example.com',
+                'role' => 'ADMIN',
+                'isBlocked' => false,
+            ],
+            json_decode($output, true, flags: JSON_THROW_ON_ERROR),
+        );
+    }
+
+    #[Test]
+    public function guestCannotChangeStatus(): void
+    {
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->status(2, '{"status":"PENDING"}');
+        });
+
+        $this->assertSame(401, http_response_code());
+        $this->assertSame(['error' => 'Unauthorized'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function nonAdminCannotChangeStatus(): void
+    {
+        $_SESSION = [
+            'user_id' => 2,
+            'role' => 'TECHNICIAN',
+            'csrf_token' => 'test-csrf-token',
+        ];
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = 'test-csrf-token';
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->status(3, '{"status":"BLOCKED"}');
+        });
+
+        $this->assertSame(403, http_response_code());
+        $this->assertSame(['error' => 'Forbidden'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function missingOrInvalidCsrfIsForbiddenForStatus(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+
+        foreach ([null, 'wrong-token'] as $header) {
+            if ($header === null) {
+                unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+            } else {
+                $_SERVER['HTTP_X_CSRF_TOKEN'] = $header;
+            }
+
+            $output = $this->captureOutput(static function () use ($repository): void {
+                (new ApiController($repository))->status(2, '{"status":"PENDING"}');
+            });
+
+            $this->assertSame(403, http_response_code());
+            $this->assertSame(['error' => 'Forbidden'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+        }
+    }
+
+    #[Test]
+    public function invalidIdIsRejectedForStatus(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('setAccountStatus');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->status(0, '{"status":"PENDING"}');
+        });
+
+        $this->assertSame(400, http_response_code());
+        $this->assertSame(['error' => 'Bad Request'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function unknownUserIsNotFoundForStatus(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->once())
+            ->method('setAccountStatus')
+            ->with(99, AccountStatus::PENDING, null)
+            ->willReturn(false);
+        $repository->expects($this->never())->method('findById');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->status(99, '{"status":"PENDING"}');
+        });
+
+        $this->assertSame(404, http_response_code());
+        $this->assertSame(['error' => 'Not Found'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
     private function authenticateAdmin(): void
     {
         $_SESSION = [
