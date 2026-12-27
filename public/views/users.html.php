@@ -93,7 +93,8 @@ $pendingUsers = $pendingUsers ?? [];
             </div>
         </section>
 
-        <section class="data-table-container">
+        <section class="data-table-container" id="users-app" data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <p id="users-action-message" class="form-success" role="status" aria-live="polite" hidden></p>
             <div class="table-responsive">
                 <table class="data-table data-table--stack" aria-label="Tabela pracowników serwisu">
                     <thead>
@@ -102,15 +103,32 @@ $pendingUsers = $pendingUsers ?? [];
                             <th scope="col">E-mail</th>
                             <th scope="col">Rola systemowa</th>
                             <th scope="col">Status konta</th>
+                            <th scope="col" class="text-right">Akcje</th>
                         </tr>
                     </thead>
                     <tbody id="users-table-body" aria-live="polite">
                         <tr>
-                            <td colspan="4" class="text-muted">Ładowanie użytkowników…</td>
+                            <td colspan="5" class="text-muted">Ładowanie użytkowników…</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+
+            <dialog id="reassign-dialog" class="user-dialog" aria-labelledby="reassign-dialog-title">
+                <form id="reassign-form">
+                    <h2 id="reassign-dialog-title">Przepnij zgłoszenia przed usunięciem konta</h2>
+                    <p id="reassign-dialog-text" class="text-sm text-muted mb-md"></p>
+                    <div class="form-group">
+                        <label for="reassign-target">Nowe konto dla zgłoszeń:</label>
+                        <select id="reassign-target" class="form-select" required></select>
+                    </div>
+                    <p id="reassign-error" class="form-error" role="alert" hidden></p>
+                    <div class="form-actions">
+                        <button type="button" id="reassign-cancel" class="btn-secondary">Anuluj</button>
+                        <button type="submit" id="reassign-submit" class="btn-primary">Przepnij i usuń</button>
+                    </div>
+                </form>
+            </dialog>
         </section>
 
         <script src="/js/users.js" defer></script>

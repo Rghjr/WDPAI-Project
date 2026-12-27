@@ -41,6 +41,7 @@ final class UserController extends AppController
             'pageTitle' => 'Zarządzanie Zespołem i Uprawnieniami',
             'pendingUsers' => $this->userRepository->findPending(),
             'stats' => $this->userRepository->getStats(),
+            'csrfToken' => $this->csrfToken(),
         ]);
     }
 

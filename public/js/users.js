@@ -1,13 +1,79 @@
 (function () {
+    const app = document.getElementById('users-app');
     const tableBody = document.getElementById('users-table-body');
-    if (!tableBody) {
+    if (!app || !tableBody) {
         return;
+    }
+
+    const csrfToken = app.dataset.csrfToken || '';
+    const actionMessage = document.getElementById('users-action-message');
+    const reassignDialog = document.getElementById('reassign-dialog');
+    const reassignForm = document.getElementById('reassign-form');
+    const reassignText = document.getElementById('reassign-dialog-text');
+    const reassignTarget = document.getElementById('reassign-target');
+    const reassignError = document.getElementById('reassign-error');
+    const reassignCancel = document.getElementById('reassign-cancel');
+    const reassignSubmit = document.getElementById('reassign-submit');
+
+    const COLUMN_COUNT = 5;
+    let users = [];
+    let pendingDeleteUser = null;
+
+    function showMessage(message, type) {
+        if (!actionMessage) {
+            return;
+        }
+
+        actionMessage.textContent = message;
+        actionMessage.className = type === 'error' ? 'form-error' : 'form-success';
+        actionMessage.hidden = false;
+    }
+
+    function findRow(userId) {
+        return tableBody.querySelector('tr[data-user-id="' + userId + '"]');
+    }
+
+    function showRowError(userId, message) {
+        const row = findRow(userId);
+        if (!row) {
+            return;
+        }
+
+        const error = row.querySelector('.user-row-error');
+        if (error) {
+            error.textContent = message;
+            error.hidden = false;
+        }
+    }
+
+    function clearRowError(userId) {
+        const row = findRow(userId);
+        if (!row) {
+            return;
+        }
+
+        const error = row.querySelector('.user-row-error');
+        if (error) {
+            error.textContent = '';
+            error.hidden = true;
+        }
+    }
+
+    function setRowBusy(userId, busy) {
+        const row = findRow(userId);
+        if (!row) {
+            return;
+        }
+
+        row.querySelectorAll('button').forEach(function (button) {
+            button.disabled = busy;
+        });
     }
 
     function renderMessage(message, className) {
         const row = document.createElement('tr');
         const cell = document.createElement('td');
-        cell.colSpan = 4;
+        cell.colSpan = COLUMN_COUNT;
         cell.textContent = message;
         if (className) {
             cell.className = className;
@@ -30,16 +96,38 @@
         return cell;
     }
 
-    function renderUsers(users) {
-        if (users.length === 0) {
+    function createIconButton(className, iconClass, label, ariaLabel, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid ' + iconClass;
+        icon.setAttribute('aria-hidden', 'true');
+        button.appendChild(icon);
+        button.appendChild(document.createTextNode(' ' + label));
+
+        const accessibleLabel = ariaLabel || label;
+        if (accessibleLabel) {
+            button.setAttribute('aria-label', accessibleLabel);
+        }
+
+        button.addEventListener('click', onClick);
+        return button;
+    }
+
+    function renderUsers(list) {
+        if (list.length === 0) {
             renderMessage('Brak użytkowników.', 'text-muted');
             return;
         }
 
         const fragment = document.createDocumentFragment();
 
-        users.forEach(function (user) {
+        list.forEach(function (user) {
             const row = document.createElement('tr');
+            row.dataset.userId = String(user.id);
+            row.dataset.userName = typeof user.name === 'string' ? user.name : '';
 
             const nameCell = createCell('Imię i nazwisko', typeof user.name === 'string' ? user.name : '');
             nameCell.className = 'font-bold';
@@ -61,10 +149,270 @@
             statusCell.appendChild(renderStatusBadge(user.isBlocked === true));
             row.appendChild(statusCell);
 
+            const actionsCell = createCell('Akcje', '');
+            actionsCell.className = 'text-right';
+
+            const actions = document.createElement('div');
+            actions.className = 'table-actions user-actions';
+
+            const blockLabel = user.isBlocked === true ? 'Odblokuj' : 'Zablokuj';
+            const blockIcon = user.isBlocked === true ? 'fa-unlock' : 'fa-lock';
+            const blockButton = createIconButton(
+                'btn-secondary btn-sm',
+                blockIcon,
+                blockLabel,
+                blockLabel + ' konto ' + row.dataset.userName,
+                function () {
+                    toggleBlock(user, blockButton);
+                },
+            );
+            blockButton.classList.add('user-block-btn');
+            actions.appendChild(blockButton);
+
+            const deleteButton = createIconButton(
+                'btn-danger btn-sm',
+                'fa-trash',
+                'Usuń',
+                'Usuń konto ' + row.dataset.userName,
+                function () {
+                    requestDeleteWithConfirmation(user);
+                },
+            );
+            deleteButton.classList.add('user-delete-btn');
+            actions.appendChild(deleteButton);
+
+            actionsCell.appendChild(actions);
+
+            const rowError = document.createElement('span');
+            rowError.className = 'form-error user-row-error';
+            rowError.setAttribute('role', 'alert');
+            rowError.hidden = true;
+            actionsCell.appendChild(rowError);
+
+            row.appendChild(actionsCell);
             fragment.appendChild(row);
         });
 
         tableBody.replaceChildren(fragment);
+    }
+
+    function showDialogError(message) {
+        if (!reassignError) {
+            return;
+        }
+
+        reassignError.textContent = message;
+        reassignError.hidden = false;
+    }
+
+    function clearDialogError() {
+        if (!reassignError) {
+            return;
+        }
+
+        reassignError.textContent = '';
+        reassignError.hidden = true;
+    }
+
+    function openReassignDialog(user) {
+        if (!reassignDialog || !reassignTarget || typeof reassignDialog.showModal !== 'function') {
+            const message = 'Nie udało się otworzyć okna wyboru konta docelowego.';
+            showMessage(message, 'error');
+            showRowError(user.id, message);
+            return;
+        }
+
+        const candidates = users.filter(function (candidate) {
+            return candidate.id !== user.id;
+        });
+
+        if (candidates.length === 0) {
+            const message = 'Brak innego konta, na które można przepiąć zgłoszenia.';
+            showMessage(message, 'error');
+            showRowError(user.id, message);
+            return;
+        }
+
+        clearDialogError();
+        reassignTarget.replaceChildren();
+
+        candidates.forEach(function (candidate) {
+            const option = document.createElement('option');
+            option.value = String(candidate.id);
+            option.textContent = candidate.name + ' (' + candidate.email + ') — ' + candidate.role;
+            reassignTarget.appendChild(option);
+        });
+
+        reassignText.textContent = 'Konto ' + user.name + ' (' + user.email + ') ma zgłoszenia. Wskaż konto, na które zostaną przepięte przed usunięciem.';
+        if (reassignSubmit) {
+            reassignSubmit.disabled = false;
+        }
+        pendingDeleteUser = user;
+        reassignDialog.showModal();
+        reassignTarget.focus();
+    }
+
+    function closeReassignDialog() {
+        if (reassignDialog && reassignDialog.open) {
+            reassignDialog.close();
+        }
+        pendingDeleteUser = null;
+        clearDialogError();
+    }
+
+    async function toggleBlock(user, button) {
+        button.disabled = true;
+        clearRowError(user.id);
+
+        try {
+            const response = await fetch('/api/users/' + user.id + '/block', {
+                method: 'PATCH',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken,
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ blocked: user.isBlocked !== true }),
+            });
+
+            if (!response.ok) {
+                const message = response.status === 400
+                    ? 'Nie można zablokować własnego konta.'
+                    : 'Nie udało się zablokować konta.';
+                showMessage(message, 'error');
+                showRowError(user.id, message);
+                button.disabled = false;
+                return;
+            }
+
+            const updated = await response.json();
+            const index = users.findIndex(function (item) {
+                return item.id === user.id;
+            });
+
+            if (index !== -1) {
+                users[index] = updated;
+            }
+
+            renderUsers(users);
+            showMessage(
+                updated.isBlocked === true ? 'Konto zostało zablokowane.' : 'Konto zostało odblokowane.',
+                'success',
+            );
+        } catch (error) {
+            const message = 'Nie udało się zablokować konta.';
+            showMessage(message, 'error');
+            showRowError(user.id, message);
+            button.disabled = false;
+        }
+    }
+
+    async function deleteUser(user, reassignToUserId) {
+        const headers = {
+            Accept: 'application/json',
+            'X-CSRF-Token': csrfToken,
+        };
+        const options = {
+            method: 'DELETE',
+            headers: headers,
+            credentials: 'same-origin',
+        };
+
+        if (reassignToUserId !== null) {
+            headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify({ reassignToUserId: reassignToUserId });
+        }
+
+        clearRowError(user.id);
+        setRowBusy(user.id, true);
+
+        try {
+            const response = await fetch('/api/users/' + user.id, options);
+
+            if (response.status === 204) {
+                users = users.filter(function (item) {
+                    return item.id !== user.id;
+                });
+                closeReassignDialog();
+                renderUsers(users);
+                showMessage('Konto zostało usunięte.', 'success');
+                return;
+            }
+
+            if (response.status === 409 && reassignToUserId === null) {
+                setRowBusy(user.id, false);
+                openReassignDialog(user);
+                return;
+            }
+
+            const message = 'Nie udało się usunąć konta.';
+            setRowBusy(user.id, false);
+            showMessage(message, 'error');
+            if (reassignDialog && reassignDialog.open) {
+                showDialogError(message);
+                if (reassignSubmit) {
+                    reassignSubmit.disabled = false;
+                }
+            } else {
+                showRowError(user.id, message);
+            }
+        } catch (error) {
+            const message = 'Nie udało się usunąć konta.';
+            setRowBusy(user.id, false);
+            showMessage(message, 'error');
+            if (reassignDialog && reassignDialog.open) {
+                showDialogError(message);
+                if (reassignSubmit) {
+                    reassignSubmit.disabled = false;
+                }
+            } else {
+                showRowError(user.id, message);
+            }
+        }
+    }
+
+    function requestDeleteWithConfirmation(user) {
+        const confirmed = window.confirm('Usunąć konto ' + user.name + ' (' + user.email + ')?');
+        if (!confirmed) {
+            return;
+        }
+
+        deleteUser(user, null);
+    }
+
+    if (reassignForm) {
+        reassignForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            if (!pendingDeleteUser || !reassignTarget) {
+                return;
+            }
+
+            const targetId = Number.parseInt(reassignTarget.value, 10);
+            if (!Number.isInteger(targetId) || targetId <= 0 || targetId === pendingDeleteUser.id) {
+                showDialogError('Wybierz poprawne konto docelowe.');
+                return;
+            }
+
+            if (reassignSubmit) {
+                reassignSubmit.disabled = true;
+            }
+            deleteUser(pendingDeleteUser, targetId);
+        });
+    }
+
+    if (reassignCancel) {
+        reassignCancel.addEventListener('click', function () {
+            closeReassignDialog();
+        });
+    }
+
+    if (reassignDialog) {
+        reassignDialog.addEventListener('cancel', function () {
+            pendingDeleteUser = null;
+            clearDialogError();
+        });
     }
 
     renderMessage('Ładowanie użytkowników…', 'text-muted');
@@ -82,11 +430,12 @@
 
             return response.json();
         })
-        .then(function (users) {
-            if (!Array.isArray(users)) {
+        .then(function (loadedUsers) {
+            if (!Array.isArray(loadedUsers)) {
                 throw new Error('Invalid response');
             }
 
+            users = loadedUsers;
             renderUsers(users);
         })
         .catch(function () {
