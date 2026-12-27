@@ -1,3 +1,7 @@
+<?php
+
+declare(strict_types=1);
+?>
         <div class="form-card">
             <header class="form-header">
                 <h1>
