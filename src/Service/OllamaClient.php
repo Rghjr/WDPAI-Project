@@ -7,7 +7,7 @@ namespace App\Service;
 use CurlHandle;
 use Throwable;
 
-final class OllamaClient
+final class OllamaClient implements OllamaClientInterface
 {
     public const DEFAULT_URL = 'http://ollama:11434';
     public const DEFAULT_MODEL = 'llama3';

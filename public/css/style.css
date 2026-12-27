@@ -993,6 +993,32 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     letter-spacing: 0.04em;
 }
 
+.ai-result-section + .ai-result-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--clr-ai-border);
+}
+
+.ai-result-section p {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.ai-diagnosis-meta {
+    margin-bottom: 12px;
+}
+
+.ai-diagnosis-actions {
+    margin-bottom: 12px;
+}
+
+.btn-ai:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+    box-shadow: none;
+}
+
 /* ==========================================================================
    11. Tabele Danych (Park maszynowy, Zgłoszenia)
    ========================================================================== */

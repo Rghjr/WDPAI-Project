@@ -14,6 +14,7 @@ use App\Controller\SecurityController;
 use App\Controller\TicketController;
 use App\Controller\UserController;
 use App\Database;
+use App\Repository\AiSuggestionRepository;
 use App\Repository\AssetCategoryRepository;
 use App\Repository\AssetRepository;
 use App\Repository\ClientRepository;
@@ -25,6 +26,8 @@ use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\LoginThrottle;
 use App\Service\MailService;
+use App\Service\OllamaClient;
+use App\Service\OllamaService;
 use App\Service\PasswordResetService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -67,12 +70,23 @@ $passwordResetService = new PasswordResetService(
     new PasswordResetTokenRepository($database),
     $mailService,
 );
+$aiSuggestionRepository = new AiSuggestionRepository($database);
+$ollamaService = new OllamaService(
+    new OllamaClient(),
+    $ticketRepository,
+    $assetRepository,
+    $aiSuggestionRepository,
+);
 
 $routing = new Routing();
 
 $routing->register(
     ApiController::class,
-    static fn (): ApiController => new ApiController($userRepository),
+    static fn (): ApiController => new ApiController(
+        $userRepository,
+        $ticketRepository,
+        $ollamaService,
+    ),
 );
 $routing->register(
     DefaultController::class,
@@ -86,6 +100,7 @@ $routing->register(
         $ticketInterestRepository,
         userRepository: $userRepository,
         mailService: $mailService,
+        aiSuggestionRepository: $aiSuggestionRepository,
     ),
 );
 $routing->register(
@@ -139,6 +154,7 @@ $routing->post('/tickets/{id}/priority', TicketController::class, 'updatePriorit
 $routing->post('/tickets/{id}/interest', TicketController::class, 'toggleInterest');
 $routing->post('/tickets/{id}/assign', TicketController::class, 'assignTechnician');
 $routing->post('/tickets/{id}/visit', TicketController::class, 'updateVisit');
+$routing->post('/api/tickets/{id}/diagnose', ApiController::class, 'diagnose');
 
 // Moduł EAM – Park Maszynowy i Paszport Techniczny (AssetController)
 $routing->get('/assets', AssetController::class, 'index');

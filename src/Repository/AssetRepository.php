@@ -131,6 +131,27 @@ final class AssetRepository
     /**
      * @return array<int, array<string, mixed>>
      */
+    public function findCategoryOverview(int $categoryId, int $excludeAssetId, int $limit = 10): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT name, manufacturer, model, status::text AS status, operating_hours
+             FROM assets
+             WHERE category_id = :category_id
+               AND id <> :exclude_asset_id
+             ORDER BY name ASC, id ASC
+             LIMIT :limit'
+        );
+        $stmt->bindValue(':category_id', $categoryId, PDO::PARAM_INT);
+        $stmt->bindValue(':exclude_asset_id', $excludeAssetId, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit > 0 ? $limit : 10, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function findTechnicians(): array
     {
         $stmt = $this->pdo->query(

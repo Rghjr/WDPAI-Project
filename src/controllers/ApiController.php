@@ -6,13 +6,18 @@ namespace App\Controller;
 
 use App\Model\AccountStatus;
 use App\Model\User;
+use App\Repository\TicketLookupInterface;
 use App\Repository\UserRepositoryInterface;
+use App\Service\TicketDiagnosisServiceInterface;
 use JsonException;
+use Throwable;
 
 final class ApiController extends AppController
 {
     public function __construct(
         private UserRepositoryInterface $userRepository,
+        private ?TicketLookupInterface $ticketRepository = null,
+        private ?TicketDiagnosisServiceInterface $diagnosisService = null,
     ) {
     }
 
@@ -209,6 +214,76 @@ final class ApiController extends AppController
         }
 
         http_response_code(204);
+    }
+
+    public function diagnose(int $id): void
+    {
+        if (!$this->requireLoginApi()) {
+            return;
+        }
+
+        $role = $_SESSION['role'] ?? '';
+        if (!is_string($role) || !in_array($role, ['ADMIN', 'TECHNICIAN'], true)) {
+            $this->renderJson(['error' => 'Forbidden'], 403);
+
+            return;
+        }
+
+        if (!$this->requireCsrfHeader()) {
+            return;
+        }
+
+        if ($id <= 0) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return;
+        }
+
+        if ($this->ticketRepository === null || $this->diagnosisService === null) {
+            $this->renderJson(['error' => 'Service Unavailable'], 503);
+
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+        if ($ticket === null) {
+            $this->renderJson(['error' => 'Not Found'], 404);
+
+            return;
+        }
+
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($role === 'TECHNICIAN' && $ticket->assignedTo !== $userId) {
+            $this->renderJson(['error' => 'Forbidden'], 403);
+
+            return;
+        }
+
+        try {
+            $suggestion = $this->diagnosisService->diagnose($ticket, $userId);
+        } catch (Throwable $exception) {
+            error_log(sprintf(
+                'Nie udało się zapisać diagnozy AI dla zgłoszenia #%d: %s',
+                $id,
+                $exception->getMessage(),
+            ));
+            $this->renderJson(['error' => 'Internal Server Error'], 500);
+
+            return;
+        }
+
+        $this->renderJson($suggestion, 201);
+    }
+
+    private function requireLoginApi(): bool
+    {
+        if (!isset($_SESSION['user_id']) || !is_int($_SESSION['user_id'])) {
+            $this->renderJson(['error' => 'Unauthorized'], 401);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function requireCsrfHeader(): bool
