@@ -26,7 +26,7 @@ $pendingUsers = $pendingUsers ?? [];
 
         <?php if ($pendingUsers !== []): ?>
         <section class="data-table-container mb-lg" aria-labelledby="pending-accounts-heading">
-            <div class="flex-between mb-md">
+            <div class="flex-between flex-wrap gap-sm mb-md">
                 <h2 id="pending-accounts-heading" class="font-bold text-base">
                     <i class="fa-solid fa-user-clock text-amber" aria-hidden="true"></i>
                     Konta oczekujące na aktywację (PENDING)
@@ -34,7 +34,7 @@ $pendingUsers = $pendingUsers ?? [];
                 <span class="badge-amber"><i class="fa-solid fa-clock" aria-hidden="true"></i> <?= count($pendingUsers) ?></span>
             </div>
             <div class="table-responsive">
-                <table class="data-table" aria-label="Konta oczekujące na aktywację">
+                <table class="data-table data-table--stack" aria-label="Konta oczekujące na aktywację">
                     <thead>
                         <tr>
                             <th scope="col">Kandydat</th>
@@ -47,14 +47,16 @@ $pendingUsers = $pendingUsers ?? [];
                     <tbody>
                         <?php foreach ($pendingUsers as $pending): ?>
                             <tr>
-                                <td class="font-bold"><?= htmlspecialchars($pending->fullName(), ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="font-mono text-xs"><?= htmlspecialchars($pending->email, ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= htmlspecialchars($pending->requestedRole ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><span class="badge-blue font-bold"><?= htmlspecialchars($pending->roleName, ENT_QUOTES, 'UTF-8') ?></span></td>
-                                <td class="text-right">
-                                    <a href="/admin/users/<?= $pending->id ?>" class="btn-secondary btn-sm">
-                                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Karta konta
-                                    </a>
+                                <td class="font-bold" data-label="Kandydat"><?= htmlspecialchars($pending->fullName(), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="font-mono text-xs" data-label="E-mail"><?= htmlspecialchars($pending->email, ENT_QUOTES, 'UTF-8') ?></td>
+                                <td data-label="Prośba o rolę"><?= htmlspecialchars($pending->requestedRole ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td data-label="Rola systemowa"><span class="badge-blue font-bold"><?= htmlspecialchars($pending->roleName, ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td class="text-right" data-label="Akcja">
+                                    <div class="table-actions">
+                                        <a href="/admin/users/<?= $pending->id ?>" class="btn-secondary btn-sm">
+                                            <i class="fa-solid fa-id-card" aria-hidden="true"></i> Karta konta
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
