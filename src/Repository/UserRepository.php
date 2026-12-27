@@ -247,6 +247,31 @@ final class UserRepository implements UserRepositoryInterface
         return $stmt->fetchColumn() !== false;
     }
 
+    public function setBlocked(int $id, bool $blocked): bool
+    {
+        $stmt = $this->pdo->prepare(
+            $blocked
+                ? "UPDATE users
+                   SET account_status = 'BLOCKED',
+                       is_active = FALSE,
+                       rejection_reason = NULL,
+                       updated_at = CURRENT_TIMESTAMP
+                   WHERE id = :id
+                   RETURNING id"
+                : "UPDATE users
+                   SET account_status = 'ACTIVE',
+                       is_active = TRUE,
+                       rejection_reason = NULL,
+                       updated_at = CURRENT_TIMESTAMP
+                   WHERE id = :id
+                   RETURNING id"
+        );
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     /**
      * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
      */

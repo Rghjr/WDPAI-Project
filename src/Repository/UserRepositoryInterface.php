@@ -49,6 +49,8 @@ interface UserRepositoryInterface
 
     public function rejectPendingAccount(int $id, string $reason): bool;
 
+    public function setBlocked(int $id, bool $blocked): bool;
+
     /**
      * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
      */
