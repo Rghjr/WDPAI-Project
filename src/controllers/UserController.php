@@ -39,7 +39,6 @@ final class UserController extends AppController
 
         $this->render('users', [
             'pageTitle' => 'Zarządzanie Zespołem i Uprawnieniami',
-            'users' => $this->userRepository->findAll(),
             'pendingUsers' => $this->userRepository->findPending(),
             'stats' => $this->userRepository->getStats(),
         ]);

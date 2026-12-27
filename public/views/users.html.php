@@ -95,54 +95,22 @@ $pendingUsers = $pendingUsers ?? [];
 
         <section class="data-table-container">
             <div class="table-responsive">
-                <table class="data-table" aria-label="Tabela pracowników serwisu">
+                <table class="data-table data-table--stack" aria-label="Tabela pracowników serwisu">
                     <thead>
                         <tr>
-                            <th scope="col">Specjalista UR</th>
-                            <th scope="col">Rola Systemowa</th>
-                            <th scope="col">Telefon</th>
-                            <th scope="col">Rejon Operacyjny</th>
-                            <th scope="col">Status Konta</th>
-                            <th scope="col">Otwarte Zlecenia</th>
-                            <th scope="col" class="text-right">Akcja</th>
+                            <th scope="col">Imię i nazwisko</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">Rola systemowa</th>
+                            <th scope="col">Status konta</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <?php foreach ($users as $member): ?>
-                            <tr>
-                                <td>
-                                    <div class="flex-row">
-                                        <div class="avatar-circle">
-                                            <i class="fa-solid <?= $member->isAdmin() ? 'fa-user-shield' : 'fa-user-gear' ?>"></i>
-                                        </div>
-                                        <div>
-                                            <div class="font-bold text-sm"><?= htmlspecialchars($member->fullName()) ?></div>
-                                            <div class="text-xs text-muted font-mono"><?= htmlspecialchars($member->employeeCode ?? '—') ?> • <?= htmlspecialchars($member->email) ?></div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="<?= $member->isAdmin() ? 'badge-red' : 'badge-blue' ?> font-bold">
-                                        <?= htmlspecialchars($member->roleName) ?>
-                                    </span>
-                                </td>
-                                <td class="font-mono text-xs"><?= htmlspecialchars($member->phone ?? '—') ?></td>
-                                <td><?= htmlspecialchars($member->baseLocation ?? '—') ?></td>
-                                <td>
-                                    <span class="<?= $member->accountStatus->badgeClass() ?>">
-                                        <i class="fa-solid <?= $member->accountStatus->iconClass() ?>" aria-hidden="true"></i>
-                                        <?= htmlspecialchars($member->accountStatus->label(), ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="font-bold"><?= $member->openTicketsCount ?></span>
-                                </td>
-                                <td class="text-right">
-                                    <a href="/admin/users/<?= $member->id ?>" class="btn-secondary btn-sm"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Karta konta</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
+                    <tbody id="users-table-body" aria-live="polite">
+                        <tr>
+                            <td colspan="4" class="text-muted">Ładowanie użytkowników…</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
         </section>
+
+        <script src="/js/users.js" defer></script>
