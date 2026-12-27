@@ -247,6 +247,83 @@ final class UserRepository implements UserRepositoryInterface
         return $stmt->fetchColumn() !== false;
     }
 
+    public function setBlocked(int $id, bool $blocked): bool
+    {
+        return $this->setAccountStatus($id, $blocked ? AccountStatus::BLOCKED : AccountStatus::ACTIVE);
+    }
+
+    public function setAccountStatus(int $id, AccountStatus $status, ?string $reason = null): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE users
+             SET account_status = :account_status,
+                 is_active = :is_active,
+                 rejection_reason = :rejection_reason,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id
+             RETURNING id'
+        );
+        $stmt->bindValue(':account_status', $status->value);
+        $stmt->bindValue(':is_active', $status === AccountStatus::ACTIVE ? 'true' : 'false');
+        $rejectionReason = $status === AccountStatus::REJECTED ? $reason : null;
+        $stmt->bindValue(':rejection_reason', $rejectionReason, $rejectionReason === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function countReportedTickets(int $id): int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COUNT(*)::int FROM tickets WHERE reported_by = :id'
+        );
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function delete(int $id, ?int $reassignToUserId = null): bool
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            if ($reassignToUserId !== null) {
+                $reassignStmt = $this->pdo->prepare(
+                    'UPDATE tickets
+                     SET reported_by = :reassign_to
+                     WHERE reported_by = :id'
+                );
+                $reassignStmt->bindValue(':reassign_to', $reassignToUserId, PDO::PARAM_INT);
+                $reassignStmt->bindValue(':id', $id, PDO::PARAM_INT);
+                $reassignStmt->execute();
+            }
+
+            $deleteStmt = $this->pdo->prepare(
+                'DELETE FROM users WHERE id = :id RETURNING id'
+            );
+            $deleteStmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $deleteStmt->execute();
+
+            $deleted = $deleteStmt->fetchColumn() !== false;
+
+            if ($deleted) {
+                $this->pdo->commit();
+            } else {
+                $this->pdo->rollBack();
+            }
+
+            return $deleted;
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
+    }
+
     /**
      * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
      */

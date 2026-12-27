@@ -12,7 +12,7 @@ CREATE TYPE ticket_priority AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
 CREATE TYPE ticket_status AS ENUM ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED');
 CREATE TYPE asset_status AS ENUM ('OPERATIONAL', 'IN_REPAIR', 'OUT_OF_SERVICE');
 CREATE TYPE reminder_status AS ENUM ('SENT', 'FAILED');
-CREATE TYPE account_status AS ENUM ('PENDING', 'ACTIVE', 'REJECTED');
+CREATE TYPE account_status AS ENUM ('PENDING', 'ACTIVE', 'REJECTED', 'BLOCKED');
 CREATE TYPE asset_approval_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
 
 -- ============================================================================

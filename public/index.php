@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\ApiController;
 use App\Controller\AppController;
 use App\Controller\AssetController;
 use App\Controller\CategoryController;
@@ -69,6 +70,10 @@ $passwordResetService = new PasswordResetService(
 
 $routing = new Routing();
 
+$routing->register(
+    ApiController::class,
+    static fn (): ApiController => new ApiController($userRepository),
+);
 $routing->register(
     DefaultController::class,
     static fn (): DefaultController => new DefaultController($ticketRepository, $assetRepository, $userRepository),
@@ -152,6 +157,10 @@ $routing->get('/maintenance', DispatchController::class, 'schedule');
 $routing->get('/diagnostics', DiagnosticController::class, 'index');
 
 // Moduł Użytkowników, Kwalifikacji i Auth (UserController)
+$routing->get('/api/users', ApiController::class, 'users');
+$routing->patch('/api/users/{id}/block', ApiController::class, 'block');
+$routing->patch('/api/users/{id}/status', ApiController::class, 'status');
+$routing->delete('/api/users/{id}', ApiController::class, 'delete');
 $routing->get('/admin/users', UserController::class, 'index');
 $routing->get('/admin/users/{id}', UserController::class, 'show');
 $routing->post('/admin/users/{id}/activate', UserController::class, 'activate');

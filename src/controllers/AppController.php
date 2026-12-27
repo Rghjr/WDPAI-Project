@@ -50,6 +50,13 @@ abstract class AppController
         require $layoutPath;
     }
 
+    protected function renderJson(array $payload, int $status = 200): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
     protected function isPost(): bool
     {
         return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';

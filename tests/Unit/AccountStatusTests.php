@@ -54,6 +54,20 @@ final class AccountStatusTests extends TestCase
     }
 
     #[Test]
+    public function blockedAccount_CannotLogin(): void
+    {
+        $credentials = UserCredentials::fromRow([
+            'id' => 5,
+            'password_hash' => '$2y$10$hash',
+            'account_status' => 'BLOCKED',
+            'role_name' => 'ADMIN',
+        ]);
+
+        $this->assertSame(AccountStatus::BLOCKED, $credentials->accountStatus);
+        $this->assertFalse($credentials->accountStatus->canLogin());
+    }
+
+    #[Test]
     public function missingOrUnknownStatus_DefaultsToPendingAndCannotLogin(): void
     {
         $credentials = UserCredentials::fromRow([

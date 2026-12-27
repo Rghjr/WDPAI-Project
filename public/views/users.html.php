@@ -26,7 +26,7 @@ $pendingUsers = $pendingUsers ?? [];
 
         <?php if ($pendingUsers !== []): ?>
         <section class="data-table-container mb-lg" aria-labelledby="pending-accounts-heading">
-            <div class="flex-between mb-md">
+            <div class="flex-between flex-wrap gap-sm mb-md">
                 <h2 id="pending-accounts-heading" class="font-bold text-base">
                     <i class="fa-solid fa-user-clock text-amber" aria-hidden="true"></i>
                     Konta oczekujące na aktywację (PENDING)
@@ -34,7 +34,7 @@ $pendingUsers = $pendingUsers ?? [];
                 <span class="badge-amber"><i class="fa-solid fa-clock" aria-hidden="true"></i> <?= count($pendingUsers) ?></span>
             </div>
             <div class="table-responsive">
-                <table class="data-table" aria-label="Konta oczekujące na aktywację">
+                <table class="data-table data-table--stack" aria-label="Konta oczekujące na aktywację">
                     <thead>
                         <tr>
                             <th scope="col">Kandydat</th>
@@ -47,14 +47,16 @@ $pendingUsers = $pendingUsers ?? [];
                     <tbody>
                         <?php foreach ($pendingUsers as $pending): ?>
                             <tr>
-                                <td class="font-bold"><?= htmlspecialchars($pending->fullName(), ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="font-mono text-xs"><?= htmlspecialchars($pending->email, ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= htmlspecialchars($pending->requestedRole ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><span class="badge-blue font-bold"><?= htmlspecialchars($pending->roleName, ENT_QUOTES, 'UTF-8') ?></span></td>
-                                <td class="text-right">
-                                    <a href="/admin/users/<?= $pending->id ?>" class="btn-secondary btn-sm">
-                                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Karta konta
-                                    </a>
+                                <td class="font-bold" data-label="Kandydat"><?= htmlspecialchars($pending->fullName(), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="font-mono text-xs" data-label="E-mail"><?= htmlspecialchars($pending->email, ENT_QUOTES, 'UTF-8') ?></td>
+                                <td data-label="Prośba o rolę"><?= htmlspecialchars($pending->requestedRole ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td data-label="Rola systemowa"><span class="badge-blue font-bold"><?= htmlspecialchars($pending->roleName, ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td class="text-right" data-label="Akcja">
+                                    <div class="table-actions">
+                                        <a href="/admin/users/<?= $pending->id ?>" class="btn-secondary btn-sm">
+                                            <i class="fa-solid fa-id-card" aria-hidden="true"></i> Karta konta
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -93,56 +95,42 @@ $pendingUsers = $pendingUsers ?? [];
             </div>
         </section>
 
-        <section class="data-table-container">
+        <section class="data-table-container" id="users-app" data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <p id="users-action-message" class="form-success" role="status" aria-live="polite" hidden></p>
             <div class="table-responsive">
-                <table class="data-table" aria-label="Tabela pracowników serwisu">
+                <table class="data-table data-table--stack" aria-label="Tabela pracowników serwisu">
                     <thead>
                         <tr>
-                            <th scope="col">Specjalista UR</th>
-                            <th scope="col">Rola Systemowa</th>
-                            <th scope="col">Telefon</th>
-                            <th scope="col">Rejon Operacyjny</th>
-                            <th scope="col">Status Konta</th>
-                            <th scope="col">Otwarte Zlecenia</th>
-                            <th scope="col" class="text-right">Akcja</th>
+                            <th scope="col">Imię i nazwisko</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">Rola systemowa</th>
+                            <th scope="col">Status konta</th>
+                            <th scope="col" class="text-right">Akcje</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <?php foreach ($users as $member): ?>
-                            <tr>
-                                <td>
-                                    <div class="flex-row">
-                                        <div class="avatar-circle">
-                                            <i class="fa-solid <?= $member->isAdmin() ? 'fa-user-shield' : 'fa-user-gear' ?>"></i>
-                                        </div>
-                                        <div>
-                                            <div class="font-bold text-sm"><?= htmlspecialchars($member->fullName()) ?></div>
-                                            <div class="text-xs text-muted font-mono"><?= htmlspecialchars($member->employeeCode ?? '—') ?> • <?= htmlspecialchars($member->email) ?></div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="<?= $member->isAdmin() ? 'badge-red' : 'badge-blue' ?> font-bold">
-                                        <?= htmlspecialchars($member->roleName) ?>
-                                    </span>
-                                </td>
-                                <td class="font-mono text-xs"><?= htmlspecialchars($member->phone ?? '—') ?></td>
-                                <td><?= htmlspecialchars($member->baseLocation ?? '—') ?></td>
-                                <td>
-                                    <span class="<?= $member->accountStatus->badgeClass() ?>">
-                                        <i class="fa-solid <?= $member->accountStatus->iconClass() ?>" aria-hidden="true"></i>
-                                        <?= htmlspecialchars($member->accountStatus->label(), ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="font-bold"><?= $member->openTicketsCount ?></span>
-                                </td>
-                                <td class="text-right">
-                                    <a href="/admin/users/<?= $member->id ?>" class="btn-secondary btn-sm"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Karta konta</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
+                    <tbody id="users-table-body" aria-live="polite">
+                        <tr>
+                            <td colspan="5" class="text-muted">Ładowanie użytkowników…</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
+
+            <dialog id="reassign-dialog" class="user-dialog" aria-labelledby="reassign-dialog-title">
+                <form id="reassign-form">
+                    <h2 id="reassign-dialog-title">Przepnij zgłoszenia przed usunięciem konta</h2>
+                    <p id="reassign-dialog-text" class="text-sm text-muted mb-md"></p>
+                    <div class="form-group">
+                        <label for="reassign-target">Nowe konto dla zgłoszeń:</label>
+                        <select id="reassign-target" class="form-select" required></select>
+                    </div>
+                    <p id="reassign-error" class="form-error" role="alert" hidden></p>
+                    <div class="form-actions">
+                        <button type="button" id="reassign-cancel" class="btn-secondary">Anuluj</button>
+                        <button type="submit" id="reassign-submit" class="btn-primary">Przepnij i usuń</button>
+                    </div>
+                </form>
+            </dialog>
         </section>
+
+        <script src="/js/users.js" defer></script>

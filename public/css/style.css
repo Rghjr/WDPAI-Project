@@ -1677,6 +1677,64 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
 .btn-full { width: 100%; justify-content: center; }
 
+.btn-danger {
+    background: var(--clr-red);
+    color: #ffffff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-danger:hover {
+    background: var(--clr-red-hover);
+}
+
+.user-actions {
+    justify-content: flex-end;
+    margin-bottom: 4px;
+}
+
+.user-row-error {
+    display: block;
+    margin-top: 4px;
+}
+
+.user-row-error[hidden] {
+    display: none;
+}
+
+.user-dialog {
+    width: calc(100% - 32px);
+    max-width: 440px;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--clr-bg-card);
+    color: var(--clr-text-main);
+    box-shadow: var(--clr-shadow-dropdown);
+}
+
+.user-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.user-dialog h2 {
+    font-size: 1.05rem;
+    margin-bottom: 10px;
+}
+
+.user-dialog .form-actions {
+    margin-top: 20px;
+    padding-top: 16px;
+}
+
 .upload-dropzone {
     border: 2px dashed var(--border-color);
     border-radius: var(--radius-md);
