@@ -621,6 +621,279 @@ final class UserApiTests extends TestCase
         $this->assertSame(['error' => 'Not Found'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
     }
 
+    #[Test]
+    public function adminDeletesUserWithoutTicketsIncludingBlocked(): void
+    {
+        $this->authenticateAdmin();
+
+        foreach ([AccountStatus::ACTIVE, AccountStatus::BLOCKED] as $status) {
+            $repository = $this->createMock(UserRepositoryInterface::class);
+            $repository->expects($this->once())
+                ->method('findById')
+                ->with(2)
+                ->willReturn($this->makeUser(2, 'Jan', 'Kowalski', 'jan@example.com', 'TECHNICIAN', $status));
+            $repository->expects($this->once())
+                ->method('countReportedTickets')
+                ->with(2)
+                ->willReturn(0);
+            $repository->expects($this->once())
+                ->method('delete')
+                ->with(2, null)
+                ->willReturn(true);
+
+            $output = $this->captureOutput(static function () use ($repository): void {
+                (new ApiController($repository))->delete(2);
+            });
+
+            $this->assertSame(204, http_response_code());
+            $this->assertSame('', $output);
+        }
+    }
+
+    #[Test]
+    public function adminReassignsTicketsBeforeDeletingUser(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->exactly(2))
+            ->method('findById')
+            ->willReturnCallback(fn (int $id): User => $this->makeUser(
+                $id,
+                'Jan',
+                'Kowalski',
+                $id === 2 ? 'jan@example.com' : 'anna@example.com',
+                $id === 2 ? 'REPORTER' : 'ADMIN',
+                AccountStatus::BLOCKED,
+            ));
+        $repository->expects($this->once())
+            ->method('countReportedTickets')
+            ->with(2)
+            ->willReturn(3);
+        $repository->expects($this->once())
+            ->method('delete')
+            ->with(2, 5)
+            ->willReturn(true);
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(2, '{"reassignToUserId":5}');
+        });
+
+        $this->assertSame(204, http_response_code());
+        $this->assertSame('', $output);
+    }
+
+    #[Test]
+    public function deletingUserWithTicketsRequiresTargetAccount(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->any())
+            ->method('findById')
+            ->with(2)
+            ->willReturn($this->makeUser(2, 'Jan', 'Kowalski', 'jan@example.com', 'REPORTER', AccountStatus::ACTIVE));
+        $repository->expects($this->any())
+            ->method('countReportedTickets')
+            ->with(2)
+            ->willReturn(2);
+        $repository->expects($this->never())->method('delete');
+
+        foreach ([null, '', 'not-json', '[]', '{}', '{"reassignToUserId":null}'] as $rawBody) {
+            $output = $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->delete(2, $rawBody);
+            });
+
+            $this->assertSame(409, http_response_code());
+            $this->assertSame(
+                ['error' => 'Tickets must be reassigned before deleting the user'],
+                json_decode($output, true, flags: JSON_THROW_ON_ERROR),
+            );
+        }
+    }
+
+    #[Test]
+    public function invalidReassignTargetIsRejected(): void
+    {
+        $this->authenticateAdmin();
+
+        $invalidTargets = ['"5"', '0', '-1', '2', '1.5', 'true', '[]'];
+
+        foreach ($invalidTargets as $target) {
+            $repository = $this->createMock(UserRepositoryInterface::class);
+            $repository->expects($this->once())
+                ->method('findById')
+                ->with(2)
+                ->willReturn($this->makeUser(2, 'Jan', 'Kowalski', 'jan@example.com', 'REPORTER', AccountStatus::ACTIVE));
+            $repository->expects($this->once())
+                ->method('countReportedTickets')
+                ->with(2)
+                ->willReturn(1);
+            $repository->expects($this->never())->method('delete');
+
+            $rawBody = '{"reassignToUserId":' . $target . '}';
+            $output = $this->captureOutput(static function () use ($repository, $rawBody): void {
+                (new ApiController($repository))->delete(2, $rawBody);
+            });
+
+            $this->assertSame(400, http_response_code());
+            $this->assertSame(['error' => 'Bad Request'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+        }
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->exactly(2))
+            ->method('findById')
+            ->willReturnCallback(fn (int $id): ?User => $id === 2
+                ? $this->makeUser(2, 'Jan', 'Kowalski', 'jan@example.com', 'REPORTER', AccountStatus::ACTIVE)
+                : null);
+        $repository->expects($this->once())
+            ->method('countReportedTickets')
+            ->with(2)
+            ->willReturn(1);
+        $repository->expects($this->never())->method('delete');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(2, '{"reassignToUserId":99}');
+        });
+
+        $this->assertSame(400, http_response_code());
+        $this->assertSame(['error' => 'Bad Request'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function adminCannotDeleteOwnAccount(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('findById');
+        $repository->expects($this->never())->method('countReportedTickets');
+        $repository->expects($this->never())->method('delete');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(1, '{"reassignToUserId":5}');
+        });
+
+        $this->assertSame(400, http_response_code());
+        $this->assertSame(
+            ['error' => 'Cannot delete your own account'],
+            json_decode($output, true, flags: JSON_THROW_ON_ERROR),
+        );
+    }
+
+    #[Test]
+    public function invalidIdIsRejectedForDelete(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('delete');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(0);
+        });
+
+        $this->assertSame(400, http_response_code());
+        $this->assertSame(['error' => 'Bad Request'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function unknownUserIsNotFoundForDelete(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->once())
+            ->method('findById')
+            ->with(99)
+            ->willReturn(null);
+        $repository->expects($this->never())->method('delete');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(99);
+        });
+
+        $this->assertSame(404, http_response_code());
+        $this->assertSame(['error' => 'Not Found'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function failedDeleteReturnsNotFound(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->once())
+            ->method('findById')
+            ->with(2)
+            ->willReturn($this->makeUser(2, 'Jan', 'Kowalski', 'jan@example.com', 'TECHNICIAN', AccountStatus::ACTIVE));
+        $repository->expects($this->once())
+            ->method('countReportedTickets')
+            ->with(2)
+            ->willReturn(0);
+        $repository->expects($this->once())
+            ->method('delete')
+            ->with(2, null)
+            ->willReturn(false);
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(2);
+        });
+
+        $this->assertSame(404, http_response_code());
+        $this->assertSame(['error' => 'Not Found'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function guestAndNonAdminCannotDeleteUser(): void
+    {
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('delete');
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(2);
+        });
+        $this->assertSame(401, http_response_code());
+        $this->assertSame(['error' => 'Unauthorized'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+
+        $_SESSION = [
+            'user_id' => 2,
+            'role' => 'TECHNICIAN',
+            'csrf_token' => 'test-csrf-token',
+        ];
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = 'test-csrf-token';
+
+        $output = $this->captureOutput(static function () use ($repository): void {
+            (new ApiController($repository))->delete(3);
+        });
+        $this->assertSame(403, http_response_code());
+        $this->assertSame(['error' => 'Forbidden'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function missingOrInvalidCsrfIsForbiddenForDelete(): void
+    {
+        $this->authenticateAdmin();
+
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->expects($this->never())->method('delete');
+
+        foreach ([null, 'wrong-token'] as $header) {
+            if ($header === null) {
+                unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+            } else {
+                $_SERVER['HTTP_X_CSRF_TOKEN'] = $header;
+            }
+
+            $output = $this->captureOutput(static function () use ($repository): void {
+                (new ApiController($repository))->delete(2);
+            });
+
+            $this->assertSame(403, http_response_code());
+            $this->assertSame(['error' => 'Forbidden'], json_decode($output, true, flags: JSON_THROW_ON_ERROR));
+        }
+    }
+
     private function authenticateAdmin(): void
     {
         $_SESSION = [

@@ -53,6 +53,10 @@ interface UserRepositoryInterface
 
     public function setAccountStatus(int $id, AccountStatus $status, ?string $reason = null): bool;
 
+    public function countReportedTickets(int $id): int;
+
+    public function delete(int $id, ?int $reassignToUserId = null): bool;
+
     /**
      * @param array{name: string, address: string, city: string, latitude: float, longitude: float}|null $newClient
      */

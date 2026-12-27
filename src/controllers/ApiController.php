@@ -148,6 +148,69 @@ final class ApiController extends AppController
         $this->renderJson($this->serializeUser($user));
     }
 
+    public function delete(int $id, ?string $rawBody = null): void
+    {
+        if (!$this->requireAdminApi()) {
+            return;
+        }
+
+        if (!$this->requireCsrfHeader()) {
+            return;
+        }
+
+        if ($id <= 0) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return;
+        }
+
+        $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($id === $currentUserId) {
+            $this->renderJson(['error' => 'Cannot delete your own account'], 400);
+
+            return;
+        }
+
+        if ($this->userRepository->findById($id) === null) {
+            $this->renderJson(['error' => 'Not Found'], 404);
+
+            return;
+        }
+
+        $reassignToUserId = null;
+        if ($this->userRepository->countReportedTickets($id) > 0) {
+            $payload = $this->decodeBody($rawBody);
+            if (!is_array($payload) || !array_key_exists('reassignToUserId', $payload) || $payload['reassignToUserId'] === null) {
+                $this->renderJson(['error' => 'Tickets must be reassigned before deleting the user'], 409);
+
+                return;
+            }
+
+            $target = $payload['reassignToUserId'];
+            if (!is_int($target) || $target <= 0 || $target === $id) {
+                $this->renderJson(['error' => 'Bad Request'], 400);
+
+                return;
+            }
+
+            if ($this->userRepository->findById($target) === null) {
+                $this->renderJson(['error' => 'Bad Request'], 400);
+
+                return;
+            }
+
+            $reassignToUserId = $target;
+        }
+
+        if (!$this->userRepository->delete($id, $reassignToUserId)) {
+            $this->renderJson(['error' => 'Not Found'], 404);
+
+            return;
+        }
+
+        http_response_code(204);
+    }
+
     private function requireCsrfHeader(): bool
     {
         $csrfToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;

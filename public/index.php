@@ -160,6 +160,7 @@ $routing->get('/diagnostics', DiagnosticController::class, 'index');
 $routing->get('/api/users', ApiController::class, 'users');
 $routing->patch('/api/users/{id}/block', ApiController::class, 'block');
 $routing->patch('/api/users/{id}/status', ApiController::class, 'status');
+$routing->delete('/api/users/{id}', ApiController::class, 'delete');
 $routing->get('/admin/users', UserController::class, 'index');
 $routing->get('/admin/users/{id}', UserController::class, 'show');
 $routing->post('/admin/users/{id}/activate', UserController::class, 'activate');
