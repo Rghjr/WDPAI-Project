@@ -1,3 +1,7 @@
+<?php
+
+declare(strict_types=1);
+?>
         <!-- Pasek powrotu -->
         <div class="flex-between mb-lg">
             <a href="/" class="btn-secondary btn-sm">
@@ -34,7 +38,7 @@
                 <article class="card-block">
                     <div class="flex-between mb-md">
                         <div class="flex-row">
-                            <div class="avatar-circle" style="width: 54px; height: 54px; font-size: 1.5rem;">
+                            <div class="avatar-circle avatar-circle--lg">
                                 <i class="fa-solid fa-user-gear"></i>
                             </div>
                             <div>
@@ -145,20 +149,20 @@
                 <div class="card-block mb-lg">
                     <h2><i class="fa-solid fa-bell" aria-hidden="true"></i> Preferencje Powiadomień</h2>
                     
-                    <div class="mt-md flex-col" style="gap: 12px;">
-                        <label class="flex-row text-sm" style="cursor: pointer;">
+                    <div class="mt-md flex-col gap-md">
+                        <label class="flex-row text-sm cursor-pointer">
                             <input type="checkbox" checked>
                             <span>Alerty SMS przy awariach krytycznych (2H SLA)</span>
                         </label>
-                        <label class="flex-row text-sm" style="cursor: pointer;">
+                        <label class="flex-row text-sm cursor-pointer">
                             <input type="checkbox" checked>
                             <span>Poranne podsumowanie planu dnia o 06:30</span>
                         </label>
-                        <label class="flex-row text-sm" style="cursor: pointer;">
+                        <label class="flex-row text-sm cursor-pointer">
                             <input type="checkbox" checked>
                             <span>Automatyczna podpowiedź AI Ollama w zgłoszeniach</span>
                         </label>
-                        <label class="flex-row text-sm" style="cursor: pointer;">
+                        <label class="flex-row text-sm cursor-pointer">
                             <input type="checkbox" checked>
                             <span>Powiadomienia o zbliżających się badaniach UDT</span>
                         </label>
@@ -168,7 +172,7 @@
                 <!-- Aktywna sesja -->
                 <div class="card-block">
                     <h2><i class="fa-solid fa-shield" aria-hidden="true"></i> Informacje o Sesji</h2>
-                    <div class="text-xs text-muted mt-sm flex-col" style="gap: 6px;">
+                    <div class="text-xs text-muted mt-sm flex-col gap-xs">
                         <div><i class="fa-solid fa-network-wired"></i> Adres IP: 192.168.1.42 (Baza Poznań)</div>
                         <div><i class="fa-solid fa-clock"></i> Zalogowano: Dzisiaj, 07:15</div>
                         <div><i class="fa-solid fa-fingerprint"></i> Sesja PHP: Zabezpieczona (HttpOnly, SameSite)</div>

@@ -89,7 +89,7 @@ $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
                 <span class="section-subtitle">Gotowość do akcji mobilnej</span>
             </div>
             <div class="actions-grid">
-                <a href="/assets" class="action-btn blue" style="display: inline-block;" onclick="event.preventDefault(); alert('Skanowanie kodu QR: Otwórz aplikację Kamerą telefonu i naszkiecz kod znajdujący się na płytce/zewnętrznej etykiecie maszyny. Link do rejestracji urządzenia: /assets');">
+                <a href="/assets" class="action-btn blue" onclick="event.preventDefault(); alert('Skanowanie kodu QR: Otwórz aplikację kamerą telefonu i zeskanuj kod znajdujący się na tabliczce znamionowej maszyny. Link do rejestru urządzeń: /assets');">
                     <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
                     <div>
                         <strong>Skanuj kod QR</strong>
@@ -104,14 +104,14 @@ $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
                     </div>
                 </a>
                 <?php if (!$isReporter): ?>
-                <a href="/map" class="action-btn dark" style="display: inline-block;">
+                <a href="/map" class="action-btn dark">
                     <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
                     <div>
                         <strong>Mapa obiektów</strong>
                         <div class="text-xs text-muted">Trasy dojazdu</div>
                     </div>
                 </a>
-                <a href="/diagnostics" class="action-btn purple" style="display: inline-block;">
+                <a href="/diagnostics" class="action-btn purple">
                     <i class="fa-solid fa-brain" aria-hidden="true"></i>
                     <div>
                         <strong>Smart Diagnosis AI</strong>

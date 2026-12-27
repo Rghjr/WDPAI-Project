@@ -107,9 +107,9 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
             <span class="user-pill__avatar"><i class="fa-solid fa-user-gear" aria-hidden="true"></i></span>
             <span class="user-pill__name"><?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?></span>
         </a>
-        <form method="post" action="/logout" style="display:inline;margin:0;">
+        <form method="post" action="/logout" class="nav-logout-form">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-            <button type="submit" class="user-pill" title="Wyloguj się" style="border:0;cursor:pointer;font:inherit;">
+            <button type="submit" class="user-pill nav-logout-btn" title="Wyloguj się">
                 <span class="user-pill__avatar"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span>
                 <span class="user-pill__name">Wyloguj</span>
             </button>
