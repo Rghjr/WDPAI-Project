@@ -55,7 +55,7 @@ Aplikacja: `http://localhost:8080`
 
 Schemat bazy PostgreSQL 16 znajduje się w katalogu [`docker/db/`](docker/db/) i jest automatycznie ładowany przy pierwszym starcie kontenera bazy danych:
 - `01-schema.sql` — typy `ENUM`, 14 tabel relacyjnych, klucze obce (`ON DELETE RESTRICT` / `SET NULL` / `CASCADE`), ograniczenia `CHECK` i indeksy.
-- `02-seed.sql` — dane demonstracyjne (role `ADMIN` i `TECHNICIAN`, 8 użytkowników z hashami bcrypt, 8 klientów z GIS, 6 kategorii, 15 maszyn, 20 zgłoszeń, historia oraz metadane zdjęć).
+- `02-seed.sql` — dane demonstracyjne (3 role: `ADMIN`, `TECHNICIAN`, `REPORTER`, 10 kont użytkowników, w tym konto `PENDING`, z hashami bcrypt, 8 klientów z GIS, 6 kategorii, 16 maszyn, 20 zgłoszeń, historia oraz metadane zdjęć).
 - `03-logic.sql` — widoki (`v_ticket_overview`, `v_upcoming_inspections`), triggery (`trg_ticket_status_history`, `trg_ticket_sync_closed_at`, `trg_*_updated_at`) oraz funkcje (`fn_open_tickets_for_technician`, `fn_create_ticket`).
 
 > Uwaga: przy zmianie schematu w istniejącym środowisku należy zresetować wolumen bazy danych (`docker compose down -v && docker compose up --build -d`), aby skrypty z `docker/db/` wykonały się ponownie.
@@ -299,9 +299,15 @@ flowchart TD
 | `GET` | `/tickets/{id}` | `TicketController::show` | Zalogowany |
 | `POST` | `/tickets/{id}` | `TicketController::updateStatus` | `ADMIN` lub przypisany `TECHNICIAN` |
 | `POST` | `/tickets/{id}/priority` | `TicketController::updatePriority` | `ADMIN` |
+| `POST` | `/tickets/{id}/interest` | `TicketController::toggleInterest` | `TECHNICIAN` |
+| `POST` | `/tickets/{id}/assign` | `TicketController::assignTechnician` | `ADMIN` |
+| `POST` | `/tickets/{id}/visit` | `TicketController::updateVisit` | `ADMIN` lub przypisany `TECHNICIAN` |
+| `POST` | `/api/tickets/{id}/diagnose` | `ApiController::diagnose` | `ADMIN` lub przypisany `TECHNICIAN` (`X-CSRF-Token`) |
 | `GET` | `/assets` | `AssetController::index` | Zalogowany |
 | `GET` | `/assets/add` | `AssetController::add` | `ADMIN`, `TECHNICIAN`, `REPORTER` |
 | `POST` | `/assets` | `AssetController::store` | `ADMIN`, `TECHNICIAN`, `REPORTER` |
+| `GET` | `/assets/{id}/review` | `AssetController::review` | `ADMIN` |
+| `POST` | `/assets/{id}/review` | `AssetController::handleReview` | `ADMIN` |
 | `GET` | `/assets/{id}` | `AssetController::show` | Zalogowany (dla `REPORTER` tylko własna firma) |
 | `GET` | `/clients` | `ClientController::index` | `ADMIN` |
 | `GET` | `/clients/add` | `ClientController::add` | `ADMIN` |
