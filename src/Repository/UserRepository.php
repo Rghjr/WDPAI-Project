@@ -82,6 +82,40 @@ final class UserRepository implements UserRepositoryInterface
         return $row === false ? null : User::fromRow($row);
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findTechnicianLocations(?int $technicianId = null): array
+    {
+        $sql = "SELECT
+                    u.id,
+                    CONCAT(u.first_name, ' ', u.last_name) AS name,
+                    u.employee_code,
+                    u.base_location,
+                    u.last_latitude,
+                    u.last_longitude,
+                    u.last_seen_at
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                WHERE r.name = 'TECHNICIAN'
+                  AND u.account_status = 'ACTIVE'
+                  AND u.last_latitude IS NOT NULL
+                  AND u.last_longitude IS NOT NULL";
+        $params = [];
+
+        if ($technicianId !== null) {
+            $sql .= ' AND u.id = :technician_id';
+            $params['technician_id'] = $technicianId;
+        }
+
+        $sql .= ' ORDER BY u.last_name ASC, u.first_name ASC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
     public function findById(int $id): ?User
     {
         $stmt = $this->pdo->prepare(

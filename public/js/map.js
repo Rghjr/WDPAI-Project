@@ -1,0 +1,217 @@
+(function () {
+    const mapElement = document.getElementById('operational-map');
+    const dataElement = document.getElementById('map-data');
+
+    if (!mapElement || !dataElement) {
+        return;
+    }
+
+    const statusElement = document.getElementById('map-status');
+    const priorityClasses = ['low', 'medium', 'high', 'critical'];
+    const statusClasses = ['open', 'in-progress', 'resolved', 'closed'];
+
+    function setStatus(message) {
+        if (statusElement) {
+            statusElement.textContent = message;
+        }
+    }
+
+    function isValidCoordinate(latitude, longitude) {
+        return Number.isFinite(latitude)
+            && Number.isFinite(longitude)
+            && latitude >= -90
+            && latitude <= 90
+            && longitude >= -180
+            && longitude <= 180;
+    }
+
+    function normalizeClass(value, allowed, fallback) {
+        const normalized = String(value || '')
+            .toLowerCase()
+            .replace(/_/g, '-');
+
+        return allowed.includes(normalized) ? normalized : fallback;
+    }
+
+    function formatLastSeen(value) {
+        if (!value) {
+            return 'brak danych';
+        }
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return new Intl.DateTimeFormat('pl-PL', {
+            dateStyle: 'short',
+            timeStyle: 'short',
+        }).format(date);
+    }
+
+    function createLine(label, value) {
+        const line = document.createElement('p');
+        line.className = 'map-popup__line';
+
+        const labelElement = document.createElement('strong');
+        labelElement.textContent = label + ': ';
+        line.appendChild(labelElement);
+        line.appendChild(document.createTextNode(value));
+
+        return line;
+    }
+
+    function createJobPopup(ticket) {
+        const container = document.createElement('div');
+        container.className = 'map-popup';
+
+        const heading = document.createElement('strong');
+        heading.className = 'map-popup__title';
+        heading.textContent = '#WO-' + ticket.id + ' · ' + ticket.title;
+        container.appendChild(heading);
+
+        container.appendChild(createLine('Klient', ticket.clientName + ', ' + ticket.clientCity));
+        container.appendChild(createLine('Priorytet', ticket.priorityLabel));
+        container.appendChild(createLine('Status', ticket.statusLabel));
+        container.appendChild(createLine('Technik', ticket.technicianName));
+
+        const link = document.createElement('a');
+        link.href = ticket.url;
+        link.className = 'btn-secondary btn-sm map-popup__link';
+        link.textContent = 'Otwórz zgłoszenie';
+        container.appendChild(link);
+
+        return container;
+    }
+
+    function createTechnicianPopup(technician) {
+        const container = document.createElement('div');
+        container.className = 'map-popup';
+
+        const heading = document.createElement('strong');
+        heading.className = 'map-popup__title';
+        heading.textContent = technician.name || 'Technik';
+        container.appendChild(heading);
+
+        if (technician.employeeCode) {
+            container.appendChild(createLine('Kod', technician.employeeCode));
+        }
+
+        if (technician.baseLocation) {
+            container.appendChild(createLine('Baza', technician.baseLocation));
+        }
+
+        container.appendChild(createLine('Ostatnia lokalizacja', formatLastSeen(technician.lastSeenAt)));
+
+        return container;
+    }
+
+    function createJobIcon(ticket) {
+        const priority = normalizeClass(ticket.priority, priorityClasses, 'medium');
+        const status = normalizeClass(ticket.status, statusClasses, 'open');
+
+        return window.L.divIcon({
+            className: 'map-job-marker',
+            html: '<span class="map-job-pin map-job-pin--priority-' + priority
+                + ' map-job-pin--status-' + status + '" aria-hidden="true"></span>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            popupAnchor: [0, -16],
+        });
+    }
+
+    function createTechnicianIcon() {
+        return window.L.divIcon({
+            className: 'map-technician-marker',
+            html: '<span class="map-tech-pin" aria-hidden="true"><i class="fa-solid fa-user-gear"></i></span>',
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
+            popupAnchor: [0, -18],
+        });
+    }
+
+    if (typeof window.L === 'undefined') {
+        mapElement.classList.add('operational-map--unavailable');
+        setStatus('Nie udało się załadować biblioteki mapy. Sprawdź połączenie z internetem.');
+        return;
+    }
+
+    let payload;
+    try {
+        payload = JSON.parse(dataElement.textContent || '{}');
+    } catch (error) {
+        mapElement.classList.add('operational-map--unavailable');
+        setStatus('Nie udało się odczytać danych mapy.');
+        return;
+    }
+
+    const tickets = Array.isArray(payload.tickets) ? payload.tickets : [];
+    const technicians = Array.isArray(payload.technicians) ? payload.technicians : [];
+
+    const map = window.L.map(mapElement, {
+        scrollWheelZoom: false,
+    }).setView([52, 19], 6);
+
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    const bounds = window.L.latLngBounds();
+    let jobCount = 0;
+    let technicianCount = 0;
+
+    tickets.forEach(function (ticket) {
+        const latitude = Number(ticket.latitude);
+        const longitude = Number(ticket.longitude);
+
+        if (!isValidCoordinate(latitude, longitude)) {
+            return;
+        }
+
+        const priority = normalizeClass(ticket.priority, priorityClasses, 'medium');
+        const marker = window.L.marker([latitude, longitude], {
+            icon: createJobIcon(ticket),
+            title: '#WO-' + ticket.id + ' · ' + ticket.title,
+            zIndexOffset: priority === 'critical' ? 500 : (priority === 'high' ? 400 : 300),
+        });
+
+        marker.bindPopup(createJobPopup(ticket));
+        marker.addTo(map);
+        bounds.extend([latitude, longitude]);
+        jobCount += 1;
+    });
+
+    technicians.forEach(function (technician) {
+        const latitude = Number(technician.latitude);
+        const longitude = Number(technician.longitude);
+
+        if (!isValidCoordinate(latitude, longitude)) {
+            return;
+        }
+
+        const marker = window.L.marker([latitude, longitude], {
+            icon: createTechnicianIcon(),
+            title: technician.name,
+            zIndexOffset: 200,
+        });
+
+        marker.bindTooltip(technician.name, {
+            direction: 'top',
+            offset: [0, -16],
+        });
+        marker.bindPopup(createTechnicianPopup(technician));
+        marker.addTo(map);
+        bounds.extend([latitude, longitude]);
+        technicianCount += 1;
+    });
+
+    if (bounds.isValid()) {
+        map.fitBounds(bounds, {
+            padding: [40, 40],
+            maxZoom: 11,
+        });
+    }
+
+    setStatus('Na mapie: zlecenia ' + jobCount + ' · technicy ' + technicianCount + '.');
+})();

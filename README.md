@@ -16,7 +16,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Park maszynowy (EAM) | Rejestr maszyn z filtrowaniem i wyszukiwaniem (`/assets`), paszport techniczny maszyny (`/assets/{id}`) oraz rejestracja nowej maszyny dla ról `ADMIN`, `TECHNICIAN` i `REPORTER` (`/assets/add`, `POST /assets`). Nowa maszyna zapisuje się ze statusem `PENDING` i czeka na akceptację dyspozytora (`/assets/{id}/review`). Zgłaszający (`REPORTER`) widzi wszystkie maszyny swojej firmy (także oczekujące) i może dodać maszynę wyłącznie do swojej firmy. |
 | Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`), formularz nowej firmy (`GET`/`POST /clients/add`) oraz edycja istniejącej firmy (`GET`/`POST /clients/{id}/edit`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Kategorie maszyn | Lista kategorii maszyn (`/categories`) wraz z kategoriami z seeda oraz formularz nowej kategorii (`GET`/`POST /categories/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
-| Mapa operacyjna | Podgląd lokalizacji klientów i statystyk zespołu/zgłoszeń na mapie (`/map`, Leaflet JS), niedostępny dla roli `REPORTER`. |
+| Mapa operacyjna | Interaktywna mapa Leaflet (`/map`) z pinezkami aktywnych zleceń (`OPEN`/`IN_PROGRESS`) na współrzędnych klienta: kolor wypełnienia oznacza priorytet (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`), a obwódka status; bez filtra pokazuje też pinezki obecności wszystkich aktywnych techników ze współrzędnymi GPS (`users.last_latitude`, `last_longitude`, `last_seen_at`). Filtr `GET /map?technician={id}` zawęża zlecenia i pinezki techników do wybranego technika (niepoprawne ID → `400`, nieistniejący technik → `404`); widoczność zleceń dla technika pozostaje ograniczona do jego zgłoszeń i wolnych aktywnych. Niedostępna dla roli `REPORTER` (`403`). |
 | Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`), niedostępny dla roli `REPORTER`. |
 | Konteneryzacja | Środowisko uruchomieniowe oparte o Docker Compose (Nginx, PHP-FPM, PostgreSQL 16). |
 
@@ -99,6 +99,9 @@ erDiagram
         varchar employee_code UK "nullable"
         varchar phone "nullable"
         varchar base_location "nullable"
+        numeric last_latitude "nullable"
+        numeric last_longitude "nullable"
+        timestamptz last_seen_at "nullable"
         varchar company_name "nullable"
         varchar avatar_path "nullable"
         boolean is_active

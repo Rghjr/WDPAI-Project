@@ -225,38 +225,6 @@ final class AssetRepository
     }
 
     /**
-     * @return array<int, array<string, mixed>>
-     */
-    public function findClientLocations(?int $technicianId = null): array
-    {
-        $sql = "SELECT
-                c.id,
-                c.name,
-                c.address,
-                c.city,
-                c.latitude,
-                c.longitude,
-                COUNT(DISTINCT a.id)::int AS asset_count,
-                COUNT(DISTINCT t.id) FILTER (WHERE t.status IN ('OPEN', 'IN_PROGRESS'))::int AS active_tickets_count
-             FROM clients c
-             LEFT JOIN assets a ON a.client_id = c.id
-             LEFT JOIN tickets t ON t.asset_id = a.id";
-        $params = [];
-
-        if ($technicianId !== null) {
-            $sql .= " AND (t.assigned_to = :technician_id OR (t.assigned_to IS NULL AND t.status IN ('OPEN', 'IN_PROGRESS')))";
-            $params['technician_id'] = $technicianId;
-        }
-
-        $sql .= ' GROUP BY c.id ORDER BY active_tickets_count DESC, c.name ASC';
-
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt->fetchAll();
-    }
-
-    /**
      * @return array<string, int>
      */
     public function getStats(?int $clientId = null): array

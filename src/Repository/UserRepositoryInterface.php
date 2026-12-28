@@ -22,6 +22,11 @@ interface UserRepositoryInterface
 
     public function findDefaultTechnician(): ?User;
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findTechnicianLocations(?int $technicianId = null): array;
+
     public function findById(int $id): ?User;
 
     public function findByEmail(string $email): ?User;
