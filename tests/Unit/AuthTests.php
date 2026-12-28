@@ -13,13 +13,14 @@ use PHPUnit\Framework\TestCase;
 
 final class AuthTests extends TestCase
 {
-    private LoginThrottle $loginThrottle;
-    private MockObject&LoginAttemptRepositoryInterface $loginRepoMock;
-
-    protected function setUp(): void
+    private function createThrottle(?LoginAttemptRepositoryInterface $repository = null): LoginThrottle
     {
-        $this->loginRepoMock = $this->createMock(LoginAttemptRepositoryInterface::class);
-        $this->loginThrottle = new LoginThrottle($this->loginRepoMock);
+        return new LoginThrottle($repository ?? $this->createStub(LoginAttemptRepositoryInterface::class));
+    }
+
+    private function createRepoMock(): MockObject&LoginAttemptRepositoryInterface
+    {
+        return $this->createMock(LoginAttemptRepositoryInterface::class);
     }
 
     // -------------------------------------------------
@@ -29,15 +30,17 @@ final class AuthTests extends TestCase
     #[Test]
     public function loginThrottle_FourFailedAttempts_NotBlocked_AttemptRecorded(): void
     {
-        $this->loginRepoMock->method('isBlocked')
+        $repo = $this->createRepoMock();
+        $repo->expects($this->once())
+            ->method('isBlocked')
             ->with('user@example.com', '127.0.0.1')
             ->willReturn(false);
 
-        $this->loginRepoMock->expects($this->once())
+        $repo->expects($this->once())
             ->method('recordAttempt')
             ->with('user@example.com', '127.0.0.1', false);
 
-        $result = $this->loginThrottle->checkAndRecordAttempt(
+        $result = $this->createThrottle($repo)->checkAndRecordAttempt(
             ' User@Example.com ',
             '127.0.0.1',
             false
@@ -49,14 +52,16 @@ final class AuthTests extends TestCase
     #[Test]
     public function loginThrottle_WhenBlocked_ReturnsRateLimitInfoWithoutRecording(): void
     {
-        $this->loginRepoMock->method('isBlocked')
+        $repo = $this->createRepoMock();
+        $repo->expects($this->once())
+            ->method('isBlocked')
             ->with('user@example.com', '127.0.0.1')
             ->willReturn(true);
 
-        $this->loginRepoMock->expects($this->never())
+        $repo->expects($this->never())
             ->method('recordAttempt');
 
-        $result = $this->loginThrottle->checkAndRecordAttempt(
+        $result = $this->createThrottle($repo)->checkAndRecordAttempt(
             'user@example.com',
             '127.0.0.1',
             false
@@ -70,15 +75,16 @@ final class AuthTests extends TestCase
     #[Test]
     public function loginThrottle_Success_ClearsFailuresAndRecordsSuccess(): void
     {
-        $this->loginRepoMock->expects($this->once())
+        $repo = $this->createRepoMock();
+        $repo->expects($this->once())
             ->method('clearFailedAttempts')
             ->with('user@example.com', '127.0.0.1');
 
-        $this->loginRepoMock->expects($this->once())
+        $repo->expects($this->once())
             ->method('recordAttempt')
             ->with('user@example.com', '127.0.0.1', true);
 
-        $result = $this->loginThrottle->checkAndRecordAttempt(
+        $result = $this->createThrottle($repo)->checkAndRecordAttempt(
             ' User@Example.com ',
             '127.0.0.1',
             true
@@ -90,11 +96,13 @@ final class AuthTests extends TestCase
     #[Test]
     public function loginThrottle_CheckBlocked_ReturnsRateLimitInfo(): void
     {
-        $this->loginRepoMock->method('isBlocked')
+        $repo = $this->createRepoMock();
+        $repo->expects($this->once())
+            ->method('isBlocked')
             ->with('user@example.com', '127.0.0.1')
             ->willReturn(true);
 
-        $result = $this->loginThrottle->checkBlocked(' User@Example.com ', '127.0.0.1');
+        $result = $this->createThrottle($repo)->checkBlocked(' User@Example.com ', '127.0.0.1');
 
         $this->assertIsArray($result);
         $this->assertTrue($result['blocked']);

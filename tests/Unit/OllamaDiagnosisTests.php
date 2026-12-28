@@ -58,9 +58,9 @@ final class OllamaDiagnosisTests extends TestCase
     public function guestCannotTriggerDiagnosis(): void
     {
         $controller = new ApiController(
-            $this->createMock(UserRepositoryInterface::class),
-            $this->createMock(TicketLookupInterface::class),
-            $this->createMock(TicketDiagnosisServiceInterface::class),
+            $this->createStub(UserRepositoryInterface::class),
+            $this->createStub(TicketLookupInterface::class),
+            $this->createStub(TicketDiagnosisServiceInterface::class),
         );
 
         $output = $this->captureOutput(static fn () => $controller->diagnose(1));
@@ -82,7 +82,7 @@ final class OllamaDiagnosisTests extends TestCase
         $diagnosis->expects($this->never())->method('diagnose');
 
         $controller = new ApiController(
-            $this->createMock(UserRepositoryInterface::class),
+            $this->createStub(UserRepositoryInterface::class),
             $tickets,
             $diagnosis,
         );
@@ -108,7 +108,7 @@ final class OllamaDiagnosisTests extends TestCase
         $diagnosis->expects($this->never())->method('diagnose');
 
         $controller = new ApiController(
-            $this->createMock(UserRepositoryInterface::class),
+            $this->createStub(UserRepositoryInterface::class),
             $tickets,
             $diagnosis,
         );
@@ -126,9 +126,9 @@ final class OllamaDiagnosisTests extends TestCase
         $_SERVER['HTTP_X_CSRF_TOKEN'] = 'wrong-token';
 
         $controller = new ApiController(
-            $this->createMock(UserRepositoryInterface::class),
-            $this->createMock(TicketLookupInterface::class),
-            $this->createMock(TicketDiagnosisServiceInterface::class),
+            $this->createStub(UserRepositoryInterface::class),
+            $this->createStub(TicketLookupInterface::class),
+            $this->createStub(TicketDiagnosisServiceInterface::class),
         );
 
         $output = $this->captureOutput(static fn () => $controller->diagnose(5));
@@ -159,7 +159,7 @@ final class OllamaDiagnosisTests extends TestCase
         $diagnosis->expects($this->once())->method('diagnose')->with($ticket, 1)->willReturn($expected);
 
         $controller = new ApiController(
-            $this->createMock(UserRepositoryInterface::class),
+            $this->createStub(UserRepositoryInterface::class),
             $tickets,
             $diagnosis,
         );
@@ -192,7 +192,7 @@ final class OllamaDiagnosisTests extends TestCase
         $diagnosis->expects($this->once())->method('diagnose')->with($ticket, 25)->willReturn($expected);
 
         $controller = new ApiController(
-            $this->createMock(UserRepositoryInterface::class),
+            $this->createStub(UserRepositoryInterface::class),
             $tickets,
             $diagnosis,
         );
