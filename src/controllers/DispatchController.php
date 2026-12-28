@@ -30,10 +30,89 @@ final class DispatchController extends AppController
             return;
         }
 
+        $this->render('map', [
+            'pageTitle' => 'Centrum Dyspozytorskie – Mapa Operacyjna GIS',
+            'leaflet' => true,
+            'mapData' => $this->buildMapData($technicianId, $filterTechnicianId),
+            'technicians' => $this->assetRepository->findTechnicians(),
+            'activeTechnicianFilter' => $filterTechnicianId,
+            'userStats' => $this->userRepository->getStats(),
+            'ticketStats' => $this->ticketRepository->getStats(null, $technicianId),
+        ]);
+    }
+
+    public function mapMarkers(): void
+    {
+        if (!$this->requireMapApiRole()) {
+            return;
+        }
+
+        $technicianId = $this->currentTechnicianId();
+        $filterTechnicianId = $this->mapMarkersFilter();
+
+        if ($filterTechnicianId === false) {
+            return;
+        }
+
+        $this->renderJson($this->buildMapData($technicianId, $filterTechnicianId));
+    }
+
+    private function requireMapApiRole(): bool
+    {
+        if (!isset($_SESSION['user_id']) || !is_int($_SESSION['user_id'])) {
+            $this->renderJson(['error' => 'Unauthorized'], 401);
+
+            return false;
+        }
+
+        $role = $_SESSION['role'] ?? null;
+
+        if (!is_string($role) || !in_array($role, ['ADMIN', 'TECHNICIAN'], true)) {
+            $this->renderJson(['error' => 'Forbidden'], 403);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function mapMarkersFilter(): int|null|false
+    {
+        $rawFilter = $_GET['technician'] ?? null;
+
+        if ($rawFilter === null || $rawFilter === '') {
+            return null;
+        }
+
+        if (!is_string($rawFilter) || !ctype_digit($rawFilter) || (int) $rawFilter <= 0) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return false;
+        }
+
+        $filterTechnicianId = (int) $rawFilter;
+
+        if (!$this->assetRepository->technicianExists($filterTechnicianId)) {
+            $this->renderJson(['error' => 'Bad Request'], 400);
+
+            return false;
+        }
+
+        return $filterTechnicianId;
+    }
+
+    /**
+     * @return array{
+     *     tickets: list<array<string, mixed>>,
+     *     technicians: list<array<string, mixed>>
+     * }
+     */
+    private function buildMapData(?int $technicianId, ?int $filterTechnicianId): array
+    {
         $tickets = $this->ticketRepository->findActiveMapTickets(null, $technicianId, $filterTechnicianId);
         $technicians = $this->userRepository->findTechnicianLocations($filterTechnicianId);
 
-        $mapData = [
+        return [
             'tickets' => array_map(static function (array $row): array {
                 $priority = TicketPriority::tryFrom((string) $row['priority']) ?? TicketPriority::MEDIUM;
                 $status = TicketStatus::tryFrom((string) $row['status']) ?? TicketStatus::OPEN;
@@ -63,16 +142,6 @@ final class DispatchController extends AppController
                 'lastSeenAt' => isset($row['last_seen_at']) ? (string) $row['last_seen_at'] : null,
             ], $technicians),
         ];
-
-        $this->render('map', [
-            'pageTitle' => 'Centrum Dyspozytorskie – Mapa Operacyjna GIS',
-            'leaflet' => true,
-            'mapData' => $mapData,
-            'technicians' => $this->assetRepository->findTechnicians(),
-            'activeTechnicianFilter' => $filterTechnicianId,
-            'userStats' => $this->userRepository->getStats(),
-            'ticketStats' => $this->ticketRepository->getStats(null, $technicianId),
-        ]);
     }
 
     private function mapTechnicianFilter(): int|null|false

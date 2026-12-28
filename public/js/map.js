@@ -145,9 +145,6 @@
         return;
     }
 
-    const tickets = Array.isArray(payload.tickets) ? payload.tickets : [];
-    const technicians = Array.isArray(payload.technicians) ? payload.technicians : [];
-
     const map = window.L.map(mapElement, {
         scrollWheelZoom: false,
     }).setView([52, 19], 6);
@@ -157,61 +154,156 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
 
-    const bounds = window.L.latLngBounds();
-    let jobCount = 0;
-    let technicianCount = 0;
+    const markerLayer = window.L.layerGroup().addTo(map);
 
-    tickets.forEach(function (ticket) {
-        const latitude = Number(ticket.latitude);
-        const longitude = Number(ticket.longitude);
+    function renderMarkers(data) {
+        const tickets = Array.isArray(data.tickets) ? data.tickets : [];
+        const technicians = Array.isArray(data.technicians) ? data.technicians : [];
 
-        if (!isValidCoordinate(latitude, longitude)) {
-            return;
+        markerLayer.clearLayers();
+
+        const bounds = window.L.latLngBounds();
+        let jobCount = 0;
+        let technicianCount = 0;
+
+        tickets.forEach(function (ticket) {
+            const latitude = Number(ticket.latitude);
+            const longitude = Number(ticket.longitude);
+
+            if (!isValidCoordinate(latitude, longitude)) {
+                return;
+            }
+
+            const priority = normalizeClass(ticket.priority, priorityClasses, 'medium');
+            const marker = window.L.marker([latitude, longitude], {
+                icon: createJobIcon(ticket),
+                title: '#WO-' + ticket.id + ' · ' + ticket.title,
+                zIndexOffset: priority === 'critical' ? 500 : (priority === 'high' ? 400 : 300),
+            });
+
+            marker.bindPopup(createJobPopup(ticket));
+            marker.addTo(markerLayer);
+            bounds.extend([latitude, longitude]);
+            jobCount += 1;
+        });
+
+        technicians.forEach(function (technician) {
+            const latitude = Number(technician.latitude);
+            const longitude = Number(technician.longitude);
+
+            if (!isValidCoordinate(latitude, longitude)) {
+                return;
+            }
+
+            const marker = window.L.marker([latitude, longitude], {
+                icon: createTechnicianIcon(),
+                title: technician.name,
+                zIndexOffset: 200,
+            });
+
+            marker.bindTooltip(technician.name, {
+                direction: 'top',
+                offset: [0, -16],
+            });
+            marker.bindPopup(createTechnicianPopup(technician));
+            marker.addTo(markerLayer);
+            bounds.extend([latitude, longitude]);
+            technicianCount += 1;
+        });
+
+        if (bounds.isValid()) {
+            map.fitBounds(bounds, {
+                padding: [40, 40],
+                maxZoom: 11,
+            });
         }
 
-        const priority = normalizeClass(ticket.priority, priorityClasses, 'medium');
-        const marker = window.L.marker([latitude, longitude], {
-            icon: createJobIcon(ticket),
-            title: '#WO-' + ticket.id + ' · ' + ticket.title,
-            zIndexOffset: priority === 'critical' ? 500 : (priority === 'high' ? 400 : 300),
-        });
-
-        marker.bindPopup(createJobPopup(ticket));
-        marker.addTo(map);
-        bounds.extend([latitude, longitude]);
-        jobCount += 1;
-    });
-
-    technicians.forEach(function (technician) {
-        const latitude = Number(technician.latitude);
-        const longitude = Number(technician.longitude);
-
-        if (!isValidCoordinate(latitude, longitude)) {
-            return;
-        }
-
-        const marker = window.L.marker([latitude, longitude], {
-            icon: createTechnicianIcon(),
-            title: technician.name,
-            zIndexOffset: 200,
-        });
-
-        marker.bindTooltip(technician.name, {
-            direction: 'top',
-            offset: [0, -16],
-        });
-        marker.bindPopup(createTechnicianPopup(technician));
-        marker.addTo(map);
-        bounds.extend([latitude, longitude]);
-        technicianCount += 1;
-    });
-
-    if (bounds.isValid()) {
-        map.fitBounds(bounds, {
-            padding: [40, 40],
-            maxZoom: 11,
-        });
+        setStatus('Na mapie: zlecenia ' + jobCount + ' · technicy ' + technicianCount + '.');
     }
 
-    setStatus('Na mapie: zlecenia ' + jobCount + ' · technicy ' + technicianCount + '.');
+    let requestId = 0;
+
+    async function loadMarkers(technicianId) {
+        requestId += 1;
+        const currentRequest = requestId;
+        const query = technicianId === '' ? '' : '?technician=' + encodeURIComponent(technicianId);
+
+        setStatus('Ładowanie danych mapy…');
+        mapElement.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await fetch('/api/map/markers' + query, {
+                headers: {
+                    Accept: 'application/json',
+                },
+                credentials: 'same-origin',
+            });
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = null;
+            }
+
+            if (
+                !response.ok
+                || !data
+                || typeof data !== 'object'
+                || Array.isArray(data)
+            ) {
+                throw new Error('Invalid map markers response');
+            }
+
+            if (currentRequest !== requestId) {
+                return;
+            }
+
+            renderMarkers(data);
+        } catch (error) {
+            if (currentRequest !== requestId) {
+                return;
+            }
+
+            setStatus('Nie udało się załadować danych mapy. Spróbuj ponownie.');
+        } finally {
+            if (currentRequest === requestId) {
+                mapElement.removeAttribute('aria-busy');
+            }
+        }
+    }
+
+    renderMarkers(payload);
+
+    const filterForm = document.getElementById('map-filter-form');
+    if (filterForm) {
+        const filterSelect = document.getElementById('technician');
+        const filterClear = document.getElementById('map-filter-clear');
+
+        function syncClearButton() {
+            if (filterClear && filterSelect) {
+                filterClear.hidden = filterSelect.value === '';
+            }
+        }
+
+        filterForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            syncClearButton();
+            loadMarkers(filterSelect ? filterSelect.value : '');
+        });
+
+        if (filterSelect) {
+            filterSelect.addEventListener('change', syncClearButton);
+        }
+
+        if (filterClear && filterSelect) {
+            filterClear.addEventListener('click', function () {
+                filterSelect.value = '';
+                syncClearButton();
+                loadMarkers('');
+            });
+        }
+
+        syncClearButton();
+    }
 })();

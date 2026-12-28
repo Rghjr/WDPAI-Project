@@ -40,7 +40,7 @@ $mapJson = json_encode(
                 </div>
             </div>
 
-            <form method="get" action="/map" class="map-filter-form" aria-label="Filtr mapy operacyjnej">
+            <form id="map-filter-form" method="get" action="/map" class="map-filter-form" aria-label="Filtr mapy operacyjnej">
                 <label for="technician">Technik:</label>
                 <select id="technician" name="technician" class="form-select">
                     <option value="">Wszyscy technicy</option>
@@ -51,9 +51,7 @@ $mapJson = json_encode(
                     <?php endforeach; ?>
                 </select>
                 <button type="submit" class="btn-secondary btn-sm">Filtruj</button>
-                <?php if ($activeTechnicianFilter !== null): ?>
-                    <a href="/map" class="btn-secondary btn-sm">Wyczyść filtr</a>
-                <?php endif; ?>
+                <button type="button" id="map-filter-clear" class="btn-secondary btn-sm"<?= $activeTechnicianFilter === null ? ' hidden' : '' ?>>Wyczyść filtr</button>
             </form>
         </header>
 

@@ -166,6 +166,7 @@ $routing->get('/assets/{id}', AssetController::class, 'show');
 
 // Moduł Centrum Dyspozytorskiego, Mapy GIS i Harmonogramów UR (DispatchController)
 $routing->get('/map', DispatchController::class, 'map');
+$routing->get('/api/map/markers', DispatchController::class, 'mapMarkers');
 $routing->get('/schedule', DispatchController::class, 'schedule');
 $routing->get('/maintenance', DispatchController::class, 'schedule');
 
