@@ -51,7 +51,6 @@ services:
       SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
-      AI_ENABLED: ${AI_ENABLED:-false}
       UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-512}
     volumes:
       - .:/app

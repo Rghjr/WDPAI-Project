@@ -1,3 +1,7 @@
+<?php
+
+declare(strict_types=1);
+?>
         <div class="form-card">
             <header class="form-header">
                 <div class="form-header__top flex-between mb-sm">

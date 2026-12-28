@@ -74,7 +74,7 @@ final class UserRepository implements UserRepositoryInterface
     public function findDefaultTechnician(): ?User
     {
         $stmt = $this->pdo->prepare(
-            self::USER_SELECT . " WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE ORDER BY u.id ASC LIMIT 1"
+            self::USER_SELECT . " WHERE r.name = 'TECHNICIAN' AND u.account_status = 'ACTIVE' ORDER BY u.id ASC LIMIT 1"
         );
         $stmt->execute();
         $row = $stmt->fetch();
@@ -409,8 +409,8 @@ final class UserRepository implements UserRepositoryInterface
         $stmt = $this->pdo->prepare(
             "SELECT
                 COUNT(*)::int AS total,
-                COUNT(*) FILTER (WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE)::int AS active_technicians,
-                COUNT(*) FILTER (WHERE r.name = 'ADMIN' AND u.is_active = TRUE)::int AS active_admins,
+                COUNT(*) FILTER (WHERE r.name = 'TECHNICIAN' AND u.account_status = 'ACTIVE')::int AS active_technicians,
+                COUNT(*) FILTER (WHERE r.name = 'ADMIN' AND u.account_status = 'ACTIVE')::int AS active_admins,
                 COUNT(*) FILTER (WHERE u.account_status = 'PENDING')::int AS pending_accounts
              FROM users u
              JOIN roles r ON r.id = u.role_id"

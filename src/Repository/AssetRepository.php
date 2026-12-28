@@ -158,7 +158,7 @@ final class AssetRepository
             "SELECT u.id, CONCAT(u.first_name, ' ', u.last_name) AS name
              FROM users u
              JOIN roles r ON r.id = u.role_id
-             WHERE r.name = 'TECHNICIAN' AND u.is_active = TRUE
+             WHERE r.name = 'TECHNICIAN' AND u.account_status = 'ACTIVE'
              ORDER BY u.first_name ASC, u.last_name ASC"
         );
 
@@ -182,7 +182,7 @@ final class AssetRepository
                 SELECT 1
                 FROM users u
                 JOIN roles r ON r.id = u.role_id
-                WHERE u.id = :id AND r.name = 'TECHNICIAN' AND u.is_active = TRUE
+                WHERE u.id = :id AND r.name = 'TECHNICIAN' AND u.account_status = 'ACTIVE'
             )"
         );
         $stmt->execute(['id' => $id]);

@@ -93,7 +93,17 @@ SELECT
     t.description,
     t.priority,
     t.status,
-    t.ai_suggestion,
+    COALESCE(
+        (
+            SELECT s.cause
+            FROM ai_suggestions s
+            WHERE s.ticket_id = t.id
+              AND s.cause <> 'Diagnoza jest niedostępna'
+            ORDER BY s.created_at DESC, s.id DESC
+            LIMIT 1
+        ),
+        t.ai_suggestion
+    ) AS ai_suggestion,
     t.scheduled_for,
     t.visit_duration_minutes,
     t.created_at,

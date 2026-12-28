@@ -185,6 +185,12 @@ final class TicketController extends AppController
     {
         $this->requireLogin();
 
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
         $ticket = $this->ticketRepository->findById($id);
 
         if ($ticket === null) {

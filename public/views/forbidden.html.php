@@ -1,3 +1,7 @@
+<?php
+
+declare(strict_types=1);
+?>
 <div class="error-page-container">
         <div class="card-block error-box">
             <div class="error-badge-icon">
