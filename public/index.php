@@ -154,6 +154,7 @@ $routing->post('/tickets/{id}/priority', TicketController::class, 'updatePriorit
 $routing->post('/tickets/{id}/interest', TicketController::class, 'toggleInterest');
 $routing->post('/tickets/{id}/assign', TicketController::class, 'assignTechnician');
 $routing->post('/tickets/{id}/visit', TicketController::class, 'updateVisit');
+$routing->post('/tickets/{id}/arrive', TicketController::class, 'arrive');
 $routing->post('/api/tickets/{id}/diagnose', ApiController::class, 'diagnose');
 
 // Moduł EAM – Park Maszynowy i Paszport Techniczny (AssetController)
@@ -183,6 +184,7 @@ $routing->get('/admin/users/{id}', UserController::class, 'show');
 $routing->post('/admin/users/{id}/activate', UserController::class, 'activate');
 $routing->post('/admin/users/{id}/reject', UserController::class, 'reject');
 $routing->get('/profile', UserController::class, 'profile');
+$routing->post('/profile/base-coordinates', UserController::class, 'updateBaseLocation');
 
 // Moduł Firm Klientów (ClientController)
 $routing->get('/clients', ClientController::class, 'index');

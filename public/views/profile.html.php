@@ -33,6 +33,20 @@ declare(strict_types=1);
                 $hireDate = $user !== null ? (substr($user->createdAt, 0, 10) ?: '—') : '—';
                 $completedTicketsCount = $user?->completedTicketsCount ?? 0;
                 $openTicketsCount = $user?->openTicketsCount ?? 0;
+                $isTechnician = $user?->isTechnician() ?? false;
+                $errors = $errors ?? [];
+                $oldBaseLatitude = $oldBaseLatitude ?? '';
+                $oldBaseLongitude = $oldBaseLongitude ?? '';
+                $baseSaved = $baseSaved ?? false;
+                $formatCoordinate = static fn (?float $value): string => $value === null
+                    ? ''
+                    : rtrim(rtrim(number_format($value, 6, '.', ''), '0'), '.');
+                $baseLatitudeInput = $oldBaseLatitude !== ''
+                    ? $oldBaseLatitude
+                    : $formatCoordinate($user?->baseLatitude);
+                $baseLongitudeInput = $oldBaseLongitude !== ''
+                    ? $oldBaseLongitude
+                    : $formatCoordinate($user?->baseLongitude);
                 ?>
                 <!-- Karta tożsamości -->
                 <article class="card-block">
@@ -71,6 +85,66 @@ declare(strict_types=1);
                         </div>
                     </div>
                 </article>
+
+                <?php if ($isTechnician): ?>
+                <!-- Współrzędne bazy technika -->
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Współrzędne bazy technika</h2>
+                    <?php if ($baseSaved): ?>
+                        <p class="text-green" role="status">
+                            Zapisano współrzędne bazy. Pinezka na mapie została przeniesiona do nowej lokalizacji.
+                        </p>
+                    <?php endif; ?>
+                    <?php if (!empty($errors['form'])): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $errors['form']) ?></p>
+                    <?php endif; ?>
+                    <p class="text-xs text-muted mb-md">
+                        Podaj współrzędne geograficzne bazy macierzystej. Po zapisie Twoja pinezka na mapie operacyjnej
+                        zostanie przeniesiona na te współrzędne.
+                    </p>
+                    <form action="/profile/base-coordinates" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="form-group">
+                            <label for="base_latitude">Szerokość geograficzna (lat):</label>
+                            <input
+                                type="text"
+                                id="base_latitude"
+                                name="base_latitude"
+                                class="form-input"
+                                inputmode="decimal"
+                                placeholder="np. 52.4064"
+                                value="<?= htmlspecialchars($baseLatitudeInput, ENT_QUOTES, 'UTF-8') ?>"
+                                required
+                            >
+                            <?php if (!empty($errors['latitude'])): ?>
+                                <p class="text-red" role="alert"><?= htmlspecialchars((string) $errors['latitude']) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <div class="form-group">
+                            <label for="base_longitude">Długość geograficzna (lng):</label>
+                            <input
+                                type="text"
+                                id="base_longitude"
+                                name="base_longitude"
+                                class="form-input"
+                                inputmode="decimal"
+                                placeholder="np. 16.9252"
+                                value="<?= htmlspecialchars($baseLongitudeInput, ENT_QUOTES, 'UTF-8') ?>"
+                                required
+                            >
+                            <?php if (!empty($errors['longitude'])): ?>
+                                <p class="text-red" role="alert"><?= htmlspecialchars((string) $errors['longitude']) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <p class="text-muted text-xs mb-md">
+                            Zakres: szerokość od -90 do 90, długość od -180 do 180. Część dziesiętną oddziel kropką lub przecinkiem.
+                        </p>
+                        <button type="submit" class="btn-primary">
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz współrzędne bazy
+                        </button>
+                    </form>
+                </section>
+                <?php endif; ?>
 
                 <!-- Certyfikaty państwowe i uprawnienia techniczne -->
                 <section class="card-block">

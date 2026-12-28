@@ -22,6 +22,8 @@ final class UserRepository implements UserRepositoryInterface
                 u.employee_code,
                 u.phone,
                 u.base_location,
+                u.base_latitude,
+                u.base_longitude,
                 u.company_name,
                 u.is_active,
                 u.account_status,
@@ -433,6 +435,59 @@ final class UserRepository implements UserRepositoryInterface
 
             throw $exception;
         }
+    }
+
+    public function updateTechnicianBaseCoordinates(int $technicianId, float $latitude, float $longitude): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE users u
+             SET base_latitude = :base_latitude,
+                 base_longitude = :base_longitude,
+                 last_latitude = :last_latitude,
+                 last_longitude = :last_longitude,
+                 last_seen_at = CURRENT_TIMESTAMP,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE u.id = :id
+               AND u.role_id = (SELECT id FROM roles WHERE name = 'TECHNICIAN')
+             RETURNING u.id"
+        );
+        $latitudeValue = number_format($latitude, 6, '.', '');
+        $longitudeValue = number_format($longitude, 6, '.', '');
+        $stmt->bindValue(':base_latitude', $latitudeValue);
+        $stmt->bindValue(':base_longitude', $longitudeValue);
+        $stmt->bindValue(':last_latitude', $latitudeValue);
+        $stmt->bindValue(':last_longitude', $longitudeValue);
+        $stmt->bindValue(':id', $technicianId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function moveTechnicianToTicketClient(int $technicianId, int $ticketId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE users u
+             SET last_latitude = c.latitude,
+                 last_longitude = c.longitude,
+                 last_seen_at = CURRENT_TIMESTAMP,
+                 updated_at = CURRENT_TIMESTAMP
+             FROM tickets t
+             JOIN assets a ON a.id = t.asset_id
+             JOIN clients c ON c.id = a.client_id
+             WHERE u.id = :technician_id
+               AND u.role_id = (SELECT id FROM roles WHERE name = 'TECHNICIAN')
+               AND t.id = :ticket_id
+               AND t.assigned_to = u.id
+               AND t.status IN ('OPEN', 'IN_PROGRESS')
+               AND c.latitude IS NOT NULL
+               AND c.longitude IS NOT NULL
+             RETURNING u.id"
+        );
+        $stmt->bindValue(':technician_id', $technicianId, PDO::PARAM_INT);
+        $stmt->bindValue(':ticket_id', $ticketId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() !== false;
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Model\User;
 use App\Repository\ClientRepository;
 use App\Repository\UserRepositoryInterface;
+use App\Service\BaseLocationService;
 use App\Service\ClientValidationService;
 use App\Service\MailService;
 use App\Service\ValidationService;
@@ -18,6 +19,7 @@ final class UserController extends AppController
     private MailService $mailService;
     private ClientRepository $clientRepository;
     private ClientValidationService $clientValidationService;
+    private BaseLocationService $baseLocationService;
 
     public function __construct(
         private UserRepositoryInterface $userRepository,
@@ -25,11 +27,13 @@ final class UserController extends AppController
         ?MailService $mailService = null,
         ?ClientRepository $clientRepository = null,
         ?ClientValidationService $clientValidationService = null,
+        ?BaseLocationService $baseLocationService = null,
     ) {
         $this->validationService = $validationService ?? new ValidationService();
         $this->mailService = $mailService ?? new MailService();
         $this->clientRepository = $clientRepository ?? new ClientRepository();
         $this->clientValidationService = $clientValidationService ?? new ClientValidationService();
+        $this->baseLocationService = $baseLocationService ?? new BaseLocationService();
     }
 
     // Trasa zwykła: /admin/users (Panel zarządzania zespołem i uprawnieniami)
@@ -352,7 +356,7 @@ final class UserController extends AppController
     {
         $this->requireLogin();
 
-        $userId = $_SESSION['user_id'];
+        $userId = $_SESSION['user_id'] ?? null;
 
         if (!is_int($userId)) {
             $this->redirect('/login');
@@ -360,9 +364,96 @@ final class UserController extends AppController
 
         $user = $this->userRepository->findById($userId);
 
+        $this->renderProfile($user);
+    }
+
+    // Trasa zwykła: POST /profile/base-coordinates (Zapis bazy technika i przeniesienie pinezki)
+    public function updateBaseLocation(): void
+    {
+        $this->requireRole('TECHNICIAN');
+
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!is_int($userId)) {
+            $this->redirect('/login');
+        }
+
+        $user = $this->userRepository->findById($userId);
+        if ($user === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono użytkownika']);
+
+            return;
+        }
+
+        $fields = array_map('trim', $this->readFormFields(['base_latitude', 'base_longitude']));
+        $csrfToken = $_POST['csrf_token'] ?? '';
+
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($user, $fields): void {
+                $this->renderProfile(
+                    $user,
+                    ['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'],
+                    $fields['base_latitude'],
+                    $fields['base_longitude'],
+                );
+            },
+        )) {
+            return;
+        }
+
+        $result = $this->baseLocationService->validate([
+            'latitude' => $fields['base_latitude'],
+            'longitude' => $fields['base_longitude'],
+        ]);
+
+        $latitude = $result['values']['latitude'];
+        $longitude = $result['values']['longitude'];
+
+        if ($result['errors'] !== [] || $latitude === null || $longitude === null) {
+            http_response_code(422);
+            $this->renderProfile(
+                $user,
+                $result['errors'],
+                $fields['base_latitude'],
+                $fields['base_longitude'],
+            );
+
+            return;
+        }
+
+        if (!$this->userRepository->updateTechnicianBaseCoordinates($userId, $latitude, $longitude)) {
+            http_response_code(400);
+            $this->renderProfile(
+                $user,
+                ['form' => 'Nie udało się zapisać współrzędnych bazy.'],
+                $fields['base_latitude'],
+                $fields['base_longitude'],
+            );
+
+            return;
+        }
+
+        $this->redirect('/profile?base_saved=1');
+    }
+
+    /**
+     * @param array<string, string> $errors
+     */
+    private function renderProfile(
+        ?User $user,
+        array $errors = [],
+        string $oldBaseLatitude = '',
+        string $oldBaseLongitude = '',
+    ): void {
         $this->render('profile', [
             'pageTitle' => 'Karta Serwisanta – ' . ($user !== null ? $user->fullName() : 'Profil'),
             'user' => $user,
+            'csrfToken' => $this->csrfToken(),
+            'errors' => $errors,
+            'oldBaseLatitude' => $oldBaseLatitude,
+            'oldBaseLongitude' => $oldBaseLongitude,
+            'baseSaved' => isset($_GET['base_saved']) && $_GET['base_saved'] === '1',
         ]);
     }
 }

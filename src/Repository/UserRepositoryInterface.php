@@ -72,6 +72,10 @@ interface UserRepositoryInterface
         ?array $newClient = null,
     ): bool;
 
+    public function updateTechnicianBaseCoordinates(int $technicianId, float $latitude, float $longitude): bool;
+
+    public function moveTechnicianToTicketClient(int $technicianId, int $ticketId): bool;
+
     /**
      * @return array<string, int>
      */
