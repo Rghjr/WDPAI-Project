@@ -169,6 +169,7 @@ final class InspectionReminderTests extends TestCase
             'next_inspection_at' => self::TARGET_DATE,
             'udt_valid_until' => self::TARGET_DATE,
             'technician_email' => 'piotr.kowalski@assetfix.ai',
+            'technician_first_name' => 'Piotr',
             'technician_account_status' => 'ACTIVE',
             'technician_role' => 'TECHNICIAN',
         ]);
