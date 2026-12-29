@@ -44,6 +44,7 @@ final class TicketController extends AppController
         $this->visitScheduleService = $visitScheduleService ?? new VisitScheduleService();
         $this->priorityChangeService = $priorityChangeService ?? new PriorityChangeService();
         $this->userRepository = $userRepository ?? new UserRepository();
+        $this->accessUserRepository = $this->userRepository;
         $this->mailService = $mailService ?? new MailService();
         $this->aiSuggestionRepository = $aiSuggestionRepository ?? new AiSuggestionRepository();
         $this->photoService = $photoService ?? new TicketPhotoService();
