@@ -1,3 +1,23 @@
+x-php-environment: &php-environment
+  DB_HOST: ${DB_HOST:-db}
+  DB_PORT: ${DB_PORT:-5432}
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  APP_ENV: ${APP_ENV:-development}
+  APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
+  SESSION_NAME: ${SESSION_NAME:-session_id}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
+  OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+  UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-512}
+
+x-app-volumes: &app-volumes
+  - .:/app
+  - vendor_data:/app/vendor
+
 services:
   server:
     build:
@@ -37,27 +57,26 @@ services:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
-    environment:
-      DB_HOST: ${DB_HOST:-db}
-      DB_PORT: ${DB_PORT:-5432}
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      APP_ENV: ${APP_ENV:-development}
-      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
-      SESSION_NAME: ${SESSION_NAME:-session_id}
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
-      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
-      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-512}
-    volumes:
-      - .:/app
-      - vendor_data:/app/vendor
+    environment: *php-environment
+    volumes: *app-volumes
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - pg-network
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: ["crond", "-f", "-l", "2", "-c", "/etc/crontabs"]
+    environment: *php-environment
+    volumes: *app-volumes
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
     networks:
       - pg-network
   
