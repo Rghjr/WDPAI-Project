@@ -66,7 +66,7 @@ $hasScheduleFilters = $activePriorityFilter !== null || $activeTechnicianFilter 
         <?php if ($activeTab === 'udt'): ?>
             <section class="data-table-container">
                 <div class="table-responsive">
-                    <table class="data-table" aria-label="Harmonogram przeglądów UDT">
+                    <table class="data-table data-table--stack" aria-label="Harmonogram przeglądów UDT">
                         <thead>
                             <tr>
                                 <th scope="col">Maszyna &amp; S/N</th>
@@ -82,20 +82,22 @@ $hasScheduleFilters = $activePriorityFilter !== null || $activeTechnicianFilter 
                             <?php foreach ($upcomingInspections as $insp): ?>
                                 <?php $days = (int) $insp['days_until_inspection']; ?>
                                 <tr>
-                                    <td>
-                                        <a href="/assets/<?= (int) $insp['asset_id'] ?>" class="font-bold text-blue"><?= htmlspecialchars((string) $insp['asset_name']) ?></a>
-                                        <div class="text-xs font-mono text-muted"><?= htmlspecialchars((string) $insp['serial_number']) ?></div>
+                                    <td data-label="Maszyna i S/N">
+                                        <div>
+                                            <a href="/assets/<?= (int) $insp['asset_id'] ?>" class="font-bold text-blue"><?= htmlspecialchars((string) $insp['asset_name']) ?></a>
+                                            <div class="text-xs font-mono text-muted"><?= htmlspecialchars((string) $insp['serial_number']) ?></div>
+                                        </div>
                                     </td>
-                                    <td><?= htmlspecialchars((string) $insp['client_name']) ?> (<?= htmlspecialchars((string) $insp['client_city']) ?>)</td>
-                                    <td class="font-mono text-xs"><?= htmlspecialchars((string) ($insp['udt_number'] ?? '—')) ?></td>
-                                    <td class="font-mono"><?= htmlspecialchars((string) $insp['next_inspection_at']) ?></td>
-                                    <td>
+                                    <td data-label="Klient"><?= htmlspecialchars((string) $insp['client_name']) ?> (<?= htmlspecialchars((string) $insp['client_city']) ?>)</td>
+                                    <td class="font-mono text-xs" data-label="Nr UDT"><?= htmlspecialchars((string) ($insp['udt_number'] ?? '—')) ?></td>
+                                    <td class="font-mono" data-label="Termin przeglądu"><?= htmlspecialchars((string) $insp['next_inspection_at']) ?></td>
+                                    <td data-label="Pozostało dni">
                                         <span class="<?= $days <= 7 ? 'badge-red' : ($days <= 30 ? 'badge-amber' : 'badge-green') ?>">
                                             <?= $days < 0 ? 'Przeterminowany (' . abs($days) . ' dni)' : $days . ' dni' ?>
                                         </span>
                                     </td>
-                                    <td><?= htmlspecialchars(trim((string) ($insp['technician_name'] ?? '')) ?: 'Nieprzypisany') ?></td>
-                                    <td class="text-right">
+                                    <td data-label="Opiekun"><?= htmlspecialchars(trim((string) ($insp['technician_name'] ?? '')) ?: 'Nieprzypisany') ?></td>
+                                    <td class="text-right" data-label="Akcja">
                                         <a href="/assets/<?= (int) $insp['asset_id'] ?>" class="btn-secondary btn-sm">Paszport EAM</a>
                                     </td>
                                 </tr>
@@ -136,7 +138,7 @@ $hasScheduleFilters = $activePriorityFilter !== null || $activeTechnicianFilter 
                     </form>
                 </div>
                 <div class="table-responsive">
-                    <table class="data-table" aria-label="Zaplanowane zlecenia serwisowe">
+                    <table class="data-table data-table--stack" aria-label="Zaplanowane zlecenia serwisowe">
                         <thead>
                             <tr>
                                 <th scope="col">Zlecenie</th>
@@ -155,15 +157,17 @@ $hasScheduleFilters = $activePriorityFilter !== null || $activeTechnicianFilter 
                             <?php endif; ?>
                             <?php foreach ($scheduledTickets as $item): ?>
                                 <tr>
-                                    <td><a href="/tickets/<?= $item->id ?>" class="ticket-code">#WO-<?= $item->id ?></a></td>
-                                    <td>
-                                        <div class="font-semibold"><?= htmlspecialchars($item->title) ?></div>
-                                        <div class="text-xs text-muted"><?= htmlspecialchars($item->assetName) ?> • <?= htmlspecialchars($item->clientCity) ?></div>
+                                    <td data-label="Zlecenie"><a href="/tickets/<?= $item->id ?>" class="ticket-code">#WO-<?= $item->id ?></a></td>
+                                    <td data-label="Maszyna i klient">
+                                        <div>
+                                            <div class="font-semibold"><?= htmlspecialchars($item->title) ?></div>
+                                            <div class="text-xs text-muted"><?= htmlspecialchars($item->assetName) ?> • <?= htmlspecialchars($item->clientCity) ?></div>
+                                        </div>
                                     </td>
-                                    <td><span class="<?= $item->priority->badgeClass() ?>"><?= htmlspecialchars($item->priority->label()) ?></span></td>
-                                    <td><span class="<?= $item->status->badgeClass() ?>"><?= htmlspecialchars($item->status->label()) ?></span></td>
-                                    <td><?= htmlspecialchars($item->technicianName) ?></td>
-                                    <td class="text-right">
+                                    <td data-label="Priorytet"><span class="<?= $item->priority->badgeClass() ?>"><?= htmlspecialchars($item->priority->label()) ?></span></td>
+                                    <td data-label="Status"><span class="<?= $item->status->badgeClass() ?>"><?= htmlspecialchars($item->status->label()) ?></span></td>
+                                    <td data-label="Technik"><?= htmlspecialchars($item->technicianName) ?></td>
+                                    <td class="text-right" data-label="Akcja">
                                         <a href="/tickets/<?= $item->id ?>" class="btn-secondary btn-sm">Szczegóły</a>
                                     </td>
                                 </tr>

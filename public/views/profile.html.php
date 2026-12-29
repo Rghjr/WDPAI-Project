@@ -3,11 +3,11 @@
 declare(strict_types=1);
 ?>
         <!-- Pasek powrotu -->
-        <div class="flex-between mb-lg">
+        <div class="flex-between flex-wrap gap-sm mb-lg">
             <a href="/" class="btn-secondary btn-sm">
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Wróć do pulpitu operacyjnego
             </a>
-            <div class="flex-row">
+            <div class="flex-row flex-wrap gap-sm">
                 <button type="button" class="btn-secondary btn-sm" onclick="window.print()">
                     <i class="fa-solid fa-id-badge" aria-hidden="true"></i> Drukuj legitymację serwisanta
                 </button>
@@ -50,7 +50,7 @@ declare(strict_types=1);
                 ?>
                 <!-- Karta tożsamości -->
                 <article class="card-block">
-                    <div class="flex-between mb-md">
+                    <div class="flex-between flex-wrap gap-sm mb-md">
                         <div class="flex-row">
                             <div class="avatar-circle avatar-circle--lg">
                                 <i class="fa-solid fa-user-gear"></i>
