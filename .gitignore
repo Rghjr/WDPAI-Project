@@ -17,5 +17,6 @@ coverage/
 
 # Dane generowane w czasie dziawania aplikacji
 uploads/
+storage/uploads/
 var/
 *.log

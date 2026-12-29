@@ -42,6 +42,9 @@ $visitStartInput = $visitStartInput ?? '';
 $visitStartDisplay = $visitStartDisplay ?? '';
 $canManageAssignment = $canViewInterestedUsers && $ticket->isActive();
 $technicians = $technicians ?? [];
+$photoError = $photoError ?? null;
+$photosFailed = $photosFailed ?? false;
+$remainingPhotoSlots = $remainingPhotoSlots ?? 0;
 $interestedIds = [];
 foreach ($interestedUsers as $interestedUser) {
     $interestedIds[(int) $interestedUser['user_id']] = true;
@@ -385,27 +388,65 @@ foreach ($interestedUsers as $interestedUser) {
                 </section>
 
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-camera" aria-hidden="true"></i> Dokumentacja fotograficzna (<?= count($photos) ?>)</h2>
+                    <h2><i class="fa-solid fa-camera" aria-hidden="true"></i> Dokumentacja fotograficzna (<?= count($photos) ?>/3)</h2>
+                    <?php if ($photosFailed): ?>
+                        <p class="form-error" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                            Zgłoszenie zostało utworzone, ale nie udało się zapisać zdjęć. Możesz dodać je ponownie z karty zgłoszenia.
+                        </p>
+                    <?php endif; ?>
+                    <?php if (!empty($photoError)): ?>
+                        <p class="form-error" role="alert"><?= htmlspecialchars((string) $photoError) ?></p>
+                    <?php endif; ?>
                     <?php if (!empty($photos)): ?>
-                        <ul class="asset-meta-list mb-md">
+                        <ul class="photo-gallery mb-md">
                             <?php foreach ($photos as $photo): ?>
-                                <li class="flex-between">
-                                    <span>
-                                        <i class="fa-regular fa-image" aria-hidden="true"></i>
+                                <li class="photo-card">
+                                    <?php if (!empty($photo['available'])): ?>
+                                        <a href="<?= htmlspecialchars((string) $photo['url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener">
+                                            <img
+                                                src="<?= htmlspecialchars((string) $photo['url'], ENT_QUOTES, 'UTF-8') ?>"
+                                                alt="<?= htmlspecialchars((string) $photo['original_name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                loading="lazy"
+                                                class="photo-thumb"
+                                            >
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="photo-missing">
+                                            <i class="fa-regular fa-image" aria-hidden="true"></i>
+                                            Brak pliku demo
+                                        </span>
+                                    <?php endif; ?>
+                                    <div class="photo-meta">
                                         <strong><?= htmlspecialchars((string) $photo['original_name']) ?></strong>
                                         <span class="text-muted text-xs">(<?= htmlspecialchars((string) $photo['mime_type']) ?>, <?= number_format((int) $photo['size_bytes'] / 1024, 1) ?> KB)</span>
-                                    </span>
-                                    <span class="text-muted text-xs"><?= htmlspecialchars(trim((string) ($photo['uploaded_by_name'] ?? '')) ?: 'Technik') ?></span>
+                                        <span class="text-muted text-xs"><?= htmlspecialchars(trim((string) ($photo['uploaded_by_name'] ?? '')) ?: 'Zgłaszający') ?></span>
+                                    </div>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
+                    <?php else: ?>
+                        <p class="text-muted text-sm mb-md">Brak zdjęć.</p>
                     <?php endif; ?>
                     <?php if ($canUpdateStatus): ?>
-                    <div class="upload-dropzone">
-                        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
-                        <p class="font-semibold text-sm">Przeciągnij i upuść pliki lub kliknij poniżej</p>
-                        <input type="file" id="ticket-photos" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" class="mt-sm">
-                    </div>
+                        <?php if ($remainingPhotoSlots > 0): ?>
+                            <form action="/tickets/<?= $ticketId ?>/photos" method="POST" enctype="multipart/form-data">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                <div class="upload-dropzone">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <label for="ticket-photos" class="font-semibold text-sm">
+                                        Dodaj zdjęcia JPG/PNG (do 5 MB każde, pozostało: <?= $remainingPhotoSlots ?>)
+                                    </label>
+                                    <input type="file" id="ticket-photos" name="photos[]" multiple accept="image/jpeg,image/png" class="mt-sm">
+                                    <p class="text-muted text-xs">Możesz dodać maksymalnie 3 zdjęcia łącznie na zgłoszenie.</p>
+                                </div>
+                                <button type="submit" class="btn-primary mt-md">
+                                    <i class="fa-solid fa-upload" aria-hidden="true"></i> Dodaj zdjęcia
+                                </button>
+                            </form>
+                        <?php else: ?>
+                            <p class="text-muted text-sm">Osiągnięto limit 3 zdjęć na zgłoszenie.</p>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </section>
             </div>

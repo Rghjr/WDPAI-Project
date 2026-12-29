@@ -70,9 +70,12 @@ declare(strict_types=1);
                 </div>
 
                 <div class="form-group">
-                    <label for="photo">Załącz zdjęcie uszkodzenia / tabliczki znamionowej (opcjonalnie):</label>
-                    <input type="file" id="photo" name="photo" class="form-input" accept="image/jpeg,image/png,image/webp">
-                    <span class="form-hint">Dopuszczalne formaty: JPG, PNG, WebP do 5MB.</span>
+                    <label for="photos">Załącz zdjęcia uszkodzenia / tabliczki znamionowej (opcjonalnie):</label>
+                    <input type="file" id="photos" name="photos[]" class="form-input" accept="image/jpeg,image/png" multiple>
+                    <span class="form-hint">Maksymalnie 3 pliki JPG lub PNG, każdy do 5 MB. Zdjęcia są opcjonalne.</span>
+                    <?php if (isset($errors['photos'])): ?>
+                        <span class="form-error" role="alert"><?= htmlspecialchars($errors['photos']) ?></span>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-actions">
