@@ -178,14 +178,121 @@ final class DispatchController extends AppController
         $technicianId = $this->technicianIdOrFail();
 
         $activeTab = isset($_GET['tab']) && is_string($_GET['tab']) ? $_GET['tab'] : 'dispatch';
+        $priorityFilter = null;
+        $technicianFilter = null;
+        $technicians = [];
+
+        if ($activeTab !== 'udt') {
+            $priorityFilter = $this->schedulePriorityFilter();
+            if ($priorityFilter === false) {
+                return;
+            }
+
+            $technicianFilter = $this->scheduleTechnicianFilter($technicianId);
+            if ($technicianFilter === false) {
+                return;
+            }
+
+            $technicians = $this->scheduleTechnicianOptions($technicianId);
+        }
 
         $this->render('schedule', [
             'pageTitle' => 'Harmonogram i Dyspozycja Zespołu UR',
             'activeTab' => $activeTab,
             'upcomingInspections' => $this->assetRepository->findUpcomingInspections(90),
-            'scheduledTickets' => $this->ticketRepository->findAll(null, null, null, 'today', null, $technicianId),
+            'scheduledTickets' => $this->ticketRepository->findAll(
+                null,
+                $priorityFilter?->value,
+                null,
+                'active',
+                null,
+                $technicianId,
+                $technicianFilter,
+            ),
+            'technicians' => $technicians,
+            'priorities' => TicketPriority::cases(),
+            'activePriorityFilter' => $priorityFilter?->value,
+            'activeTechnicianFilter' => $technicianFilter,
             'assetStats' => $this->assetRepository->getStats(),
             'ticketStats' => $this->ticketRepository->getStats(null, $technicianId),
         ]);
+    }
+
+    private function schedulePriorityFilter(): TicketPriority|null|false
+    {
+        $rawFilter = $_GET['priority'] ?? null;
+
+        if ($rawFilter === null || $rawFilter === '') {
+            return null;
+        }
+
+        if (!is_string($rawFilter)) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr priorytetu']);
+
+            return false;
+        }
+
+        $priority = TicketPriority::tryFrom(strtoupper(trim($rawFilter)));
+
+        if ($priority === null) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr priorytetu']);
+
+            return false;
+        }
+
+        return $priority;
+    }
+
+    private function scheduleTechnicianFilter(?int $currentTechnicianId): int|null|false
+    {
+        $rawFilter = $_GET['technician'] ?? null;
+
+        if ($rawFilter === null || $rawFilter === '') {
+            return null;
+        }
+
+        if (!is_string($rawFilter) || !ctype_digit($rawFilter) || (int) $rawFilter <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr technika']);
+
+            return false;
+        }
+
+        $filterTechnicianId = (int) $rawFilter;
+
+        if ($currentTechnicianId !== null && $filterTechnicianId !== $currentTechnicianId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+
+            return false;
+        }
+
+        if (!$this->assetRepository->technicianExists($filterTechnicianId)) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono technika']);
+
+            return false;
+        }
+
+        return $filterTechnicianId;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function scheduleTechnicianOptions(?int $currentTechnicianId): array
+    {
+        $technicians = $this->assetRepository->findTechnicians();
+
+        if ($currentTechnicianId === null) {
+            return $technicians;
+        }
+
+        return array_values(array_filter(
+            $technicians,
+            static fn (array $technician): bool => (int) ($technician['id'] ?? 0) === $currentTechnicianId,
+        ));
     }
 }

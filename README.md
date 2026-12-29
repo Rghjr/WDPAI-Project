@@ -17,7 +17,7 @@ Aplikacja webowa B2B w PHP 8.3 dla firm serwisowych do zarządzania zgłoszeniam
 | Firmy klientów | Lista firm z adresami i współrzędnymi GPS (`/clients`), formularz nowej firmy (`GET`/`POST /clients/add`) oraz edycja istniejącej firmy (`GET`/`POST /clients/{id}/edit`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Kategorie maszyn | Lista kategorii maszyn (`/categories`) wraz z kategoriami z seeda oraz formularz nowej kategorii (`GET`/`POST /categories/add`) dostępne tylko dla roli `ADMIN` z weryfikacją CSRF. |
 | Mapa operacyjna | Interaktywna mapa Leaflet (`/map`) z pinezkami aktywnych zleceń (`OPEN`/`IN_PROGRESS`) na współrzędnych klienta: kolor wypełnienia oznacza priorytet (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`), a obwódka status; bez filtra pokazuje też pinezki obecności wszystkich aktywnych techników ze współrzędnymi GPS (`users.last_latitude`, `last_longitude`, `last_seen_at`). Filtr `GET /map?technician={id}` zawęża zlecenia i pinezki techników do wybranego technika (niepoprawne ID → `400`, nieistniejący technik → `404`); ten sam filtr w widoku działa bez przeładowania strony przez `GET /api/map/markers?technician={id}` (puste `technician` = wszyscy, niepoprawne lub nieistniejące ID → `400`, gość `401`, rola `REPORTER` `403`), a odpowiedź JSON ma kształt `{tickets: [...], technicians: [...]}`. Widoczność zleceń dla technika pozostaje ograniczona do jego zgłoszeń i wolnych aktywnych. Niedostępna dla roli `REPORTER` (`403`). Technik (`TECHNICIAN`) może w karcie profilu (`/profile`) podać i zapisać współrzędne bazy macierzystej (`POST /profile/base-coordinates`, CSRF): oba pola są wymagane, walidowane w zakresach -90..90 / -180..180 z obsługą kropki i przecinka (`422` z błędem przy polu), a zapis aktualizuje `users.base_latitude`/`base_longitude` oraz od razu `last_latitude`/`last_longitude` i `last_seen_at`, więc pinezka technika na mapie przenosi się do bazy; formularz widzą i mogą wysłać tylko technicy (inni `403`). |
-| Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`), niedostępny dla roli `REPORTER`. |
+| Harmonogram | Widok dyspozycji i nadchodzących przeglądów UDT (`/schedule`, `/maintenance`), niedostępny dla roli `REPORTER` (`403`). Zakładka „Zaplanowane zlecenia” domyślnie pokazuje wszystkie aktywne zlecenia (`OPEN`/`IN_PROGRESS`) widoczne dla użytkownika i ma serwerowe filtry `GET` (formularz + URL): typ zadania/priorytet (`priority=LOW/MEDIUM/HIGH/CRITICAL`) oraz technika (`technician={id}`, tylko zlecenia przypisane do wybranego technika, bez nieprzypisanych). Filtr technika dla `ADMIN` obejmuje wszystkich aktywnych techników, a `TECHNICIAN` widzi w nim tylko siebie i nie może filtrować cudzych zleceń (`403`). Błędny priorytet lub format technika → `400`, nieistniejący aktywny technik → `404`; filtry dotyczą wyłącznie zakładki zleceń. |
 | Konteneryzacja | Środowisko uruchomieniowe oparte o Docker Compose (Nginx, PHP-FPM, PostgreSQL 16). |
 
 ## Tech stack
@@ -324,8 +324,8 @@ flowchart TD
 | `POST` | `/categories/add` | `CategoryController::store` | `ADMIN` |
 | `GET` | `/map` | `DispatchController::map` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/api/map/markers` | `DispatchController::mapMarkers` | `ADMIN`, `TECHNICIAN` (gość `401`, `REPORTER` `403`, zły `technician` `400`) |
-| `GET` | `/schedule` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
-| `GET` | `/maintenance` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` |
+| `GET` | `/schedule` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` (filtry `priority`, `technician`; złe wartości `400`/`404`) |
+| `GET` | `/maintenance` | `DispatchController::schedule` | `ADMIN`, `TECHNICIAN` (filtry `priority`, `technician`; złe wartości `400`/`404`) |
 | `GET` | `/diagnostics` | `DiagnosticController::index` | `ADMIN`, `TECHNICIAN` |
 | `GET` | `/admin/users` | `UserController::index` | `ADMIN` |
 | `GET` | `/admin/users/{id}` | `UserController::show` | `ADMIN` |

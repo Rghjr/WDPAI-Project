@@ -6,6 +6,11 @@ $dueUdtInSevenDays = (int) ($assetStats['due_7_days'] ?? 0);
 $dueUdtInThirtyDays = (int) ($assetStats['due_30_days'] ?? 0);
 $activeTicketsCount = (int) ($ticketStats['active_count'] ?? 0);
 $totalTicketsCount = (int) ($ticketStats['total'] ?? 0);
+$technicians = is_array($technicians ?? null) ? $technicians : [];
+$priorities = is_array($priorities ?? null) ? $priorities : [];
+$activePriorityFilter = is_string($activePriorityFilter ?? null) ? $activePriorityFilter : null;
+$activeTechnicianFilter = is_int($activeTechnicianFilter ?? null) ? $activeTechnicianFilter : null;
+$hasScheduleFilters = $activePriorityFilter !== null || $activeTechnicianFilter !== null;
 ?>
         <header class="dashboard-header mb-lg">
             <div>
@@ -101,6 +106,35 @@ $totalTicketsCount = (int) ($ticketStats['total'] ?? 0);
             </section>
         <?php else: ?>
             <section class="data-table-container">
+                <div class="table-toolbar">
+                    <form method="get" action="/schedule" class="schedule-filter-form" aria-label="Filtry harmonogramu zleceń">
+                        <input type="hidden" name="tab" value="dispatch">
+                        <div class="schedule-filter-field">
+                            <label for="schedule-priority">Typ zadania (priorytet)</label>
+                            <select id="schedule-priority" name="priority" class="form-select">
+                                <option value="">Wszystkie priorytety</option>
+                                <?php foreach ($priorities as $priority): ?>
+                                    <option value="<?= htmlspecialchars($priority->value) ?>" <?= $activePriorityFilter === $priority->value ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($priority->label()) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="schedule-filter-field">
+                            <label for="schedule-technician">Technik</label>
+                            <select id="schedule-technician" name="technician" class="form-select">
+                                <option value="">Wszyscy technicy</option>
+                                <?php foreach ($technicians as $technician): ?>
+                                    <option value="<?= (int) $technician['id'] ?>" <?= (int) $technician['id'] === $activeTechnicianFilter ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars((string) ($technician['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-secondary btn-sm">Filtruj</button>
+                        <a href="/schedule?tab=dispatch" class="btn-secondary btn-sm"<?= $hasScheduleFilters ? '' : ' hidden' ?>>Wyczyść filtry</a>
+                    </form>
+                </div>
                 <div class="table-responsive">
                     <table class="data-table" aria-label="Zaplanowane zlecenia serwisowe">
                         <thead>
@@ -114,6 +148,11 @@ $totalTicketsCount = (int) ($ticketStats['total'] ?? 0);
                             </tr>
                         </thead>
                         <tbody>
+                            <?php if (empty($scheduledTickets)): ?>
+                                <tr>
+                                    <td colspan="6" class="text-muted">Brak zleceń spełniających wybrane filtry.</td>
+                                </tr>
+                            <?php endif; ?>
                             <?php foreach ($scheduledTickets as $item): ?>
                                 <tr>
                                     <td><a href="/tickets/<?= $item->id ?>" class="ticket-code">#WO-<?= $item->id ?></a></td>

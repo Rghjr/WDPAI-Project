@@ -1127,6 +1127,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     border-color: var(--clr-blue);
 }
 
+.schedule-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    width: 100%;
+}
+
+.schedule-filter-field {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    max-width: 320px;
+}
+
+.schedule-filter-field label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--clr-text-muted);
+}
+
+.schedule-filter-field .form-select {
+    width: 100%;
+}
+
+@media (max-width: 640px) {
+    .schedule-filter-field {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .schedule-filter-form .btn-secondary {
+        flex: 1 1 auto;
+    }
+}
+
 .table-responsive {
     width: 100%;
     overflow-x: auto;

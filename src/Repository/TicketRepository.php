@@ -31,6 +31,7 @@ final class TicketRepository implements TicketLookupInterface
         ?string $filter = null,
         ?int $clientId = null,
         ?int $technicianId = null,
+        ?int $assignedTechnicianId = null,
     ): array {
         $sql = 'SELECT * FROM v_ticket_overview WHERE 1=1';
         $params = [];
@@ -54,6 +55,11 @@ final class TicketRepository implements TicketLookupInterface
             $sql .= " AND status IN ('OPEN', 'IN_PROGRESS')";
         } elseif ($filter === 'today') {
             $sql .= " AND status IN ('OPEN', 'IN_PROGRESS') AND (scheduled_for::date <= CURRENT_DATE + INTERVAL '1 day' OR scheduled_for IS NULL)";
+        }
+
+        if ($assignedTechnicianId !== null) {
+            $sql .= ' AND assigned_to = :assigned_technician_id';
+            $params['assigned_technician_id'] = $assignedTechnicianId;
         }
 
         if ($search !== null && trim($search) !== '') {
