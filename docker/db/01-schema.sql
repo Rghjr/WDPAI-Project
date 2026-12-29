@@ -37,6 +37,11 @@ CREATE TABLE users (
     employee_code VARCHAR(32) NULL UNIQUE,
     phone VARCHAR(32) NULL,
     base_location VARCHAR(120) NULL,
+    base_latitude NUMERIC(9, 6) NULL,
+    base_longitude NUMERIC(9, 6) NULL,
+    last_latitude NUMERIC(9, 6) NULL,
+    last_longitude NUMERIC(9, 6) NULL,
+    last_seen_at TIMESTAMPTZ NULL,
     company_name VARCHAR(150) NULL,
     avatar_path VARCHAR(255) NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -46,7 +51,19 @@ CREATE TABLE users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT users_requested_role_check
-        CHECK (requested_role IS NULL OR requested_role IN ('ADMIN', 'TECHNICIAN', 'REPORTER'))
+        CHECK (requested_role IS NULL OR requested_role IN ('ADMIN', 'TECHNICIAN', 'REPORTER')),
+    CONSTRAINT users_base_latitude_check
+        CHECK (base_latitude IS NULL OR (base_latitude >= -90 AND base_latitude <= 90)),
+    CONSTRAINT users_base_longitude_check
+        CHECK (base_longitude IS NULL OR (base_longitude >= -180 AND base_longitude <= 180)),
+    CONSTRAINT users_base_coordinates_pair_check
+        CHECK ((base_latitude IS NULL) = (base_longitude IS NULL)),
+    CONSTRAINT users_last_latitude_check
+        CHECK (last_latitude IS NULL OR (last_latitude >= -90 AND last_latitude <= 90)),
+    CONSTRAINT users_last_longitude_check
+        CHECK (last_longitude IS NULL OR (last_longitude >= -180 AND last_longitude <= 180)),
+    CONSTRAINT users_last_presence_pair_check
+        CHECK ((last_latitude IS NULL) = (last_longitude IS NULL))
 );
 
 CREATE TABLE password_reset_tokens (

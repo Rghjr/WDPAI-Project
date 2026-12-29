@@ -29,6 +29,8 @@ final readonly class Ticket
         public string $createdAt,
         public string $updatedAt,
         public ?string $closedAt,
+        public ?float $clientLatitude = null,
+        public ?float $clientLongitude = null,
     ) {
     }
 
@@ -60,6 +62,8 @@ final readonly class Ticket
             createdAt: (string) $row['created_at'],
             updatedAt: (string) $row['updated_at'],
             closedAt: isset($row['closed_at']) ? (string) $row['closed_at'] : null,
+            clientLatitude: isset($row['client_latitude']) ? (float) $row['client_latitude'] : null,
+            clientLongitude: isset($row['client_longitude']) ? (float) $row['client_longitude'] : null,
         );
     }
 
@@ -77,5 +81,10 @@ final readonly class Ticket
     public function isActive(): bool
     {
         return in_array($this->status, [TicketStatus::OPEN, TicketStatus::IN_PROGRESS], true);
+    }
+
+    public function hasClientCoordinates(): bool
+    {
+        return $this->clientLatitude !== null && $this->clientLongitude !== null;
     }
 }

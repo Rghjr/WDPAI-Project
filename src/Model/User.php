@@ -24,6 +24,8 @@ final readonly class User
         public AccountStatus $accountStatus = AccountStatus::PENDING,
         public ?string $rejectionReason = null,
         public ?string $requestedRole = null,
+        public ?float $baseLatitude = null,
+        public ?float $baseLongitude = null,
     ) {
     }
 
@@ -50,6 +52,8 @@ final readonly class User
             accountStatus: AccountStatus::tryFrom((string) ($row['account_status'] ?? '')) ?? AccountStatus::PENDING,
             rejectionReason: isset($row['rejection_reason']) ? (string) $row['rejection_reason'] : null,
             requestedRole: isset($row['requested_role']) ? (string) $row['requested_role'] : null,
+            baseLatitude: isset($row['base_latitude']) ? (float) $row['base_latitude'] : null,
+            baseLongitude: isset($row['base_longitude']) ? (float) $row['base_longitude'] : null,
         );
     }
 
@@ -61,6 +65,11 @@ final readonly class User
     public function isAdmin(): bool
     {
         return $this->roleName === 'ADMIN';
+    }
+
+    public function isTechnician(): bool
+    {
+        return $this->roleName === 'TECHNICIAN';
     }
 
     public function isPending(): bool

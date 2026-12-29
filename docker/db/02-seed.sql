@@ -233,6 +233,28 @@ INSERT INTO users (
     );
 
 -- ============================================================================
+-- 3b. OBECNOŚĆ TECHNIKÓW (WSPÓŁRZĘDNE GPS DO MAPY OPERACYJNEJ)
+-- ============================================================================
+
+UPDATE users SET base_latitude = 52.406400, base_longitude = 16.925200, last_latitude = 52.406400, last_longitude = 16.925200, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '4 minutes'
+WHERE email = 'piotr.kowalski@assetfix.ai';
+
+UPDATE users SET base_latitude = 52.536400, base_longitude = 16.941200, last_latitude = 52.536400, last_longitude = 16.941200, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '9 minutes'
+WHERE email = 'marek.nowak@assetfix.ai';
+
+UPDATE users SET base_latitude = 50.064700, base_longitude = 19.945000, last_latitude = 50.064700, last_longitude = 19.945000, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '12 minutes'
+WHERE email = 'anna.zielinska@assetfix.ai';
+
+UPDATE users SET base_latitude = 51.107900, base_longitude = 17.038500, last_latitude = 51.107900, last_longitude = 17.038500, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '7 minutes'
+WHERE email = 'lukasz.wojcik@assetfix.ai';
+
+UPDATE users SET base_latitude = 54.352000, base_longitude = 18.646600, last_latitude = 54.352000, last_longitude = 18.646600, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+WHERE email = 'karolina.mazur@assetfix.ai';
+
+UPDATE users SET base_latitude = 51.759200, base_longitude = 19.456000, last_latitude = 51.759200, last_longitude = 19.456000, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '20 minutes'
+WHERE email = 'dawid.lewandowski@assetfix.ai';
+
+-- ============================================================================
 -- 4. KATEGORIE MASZYN (6 KATEGORII)
 -- ============================================================================
 

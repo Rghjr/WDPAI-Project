@@ -31,6 +31,7 @@ final class TicketRepository implements TicketLookupInterface
         ?string $filter = null,
         ?int $clientId = null,
         ?int $technicianId = null,
+        ?int $assignedTechnicianId = null,
     ): array {
         $sql = 'SELECT * FROM v_ticket_overview WHERE 1=1';
         $params = [];
@@ -54,6 +55,11 @@ final class TicketRepository implements TicketLookupInterface
             $sql .= " AND status IN ('OPEN', 'IN_PROGRESS')";
         } elseif ($filter === 'today') {
             $sql .= " AND status IN ('OPEN', 'IN_PROGRESS') AND (scheduled_for::date <= CURRENT_DATE + INTERVAL '1 day' OR scheduled_for IS NULL)";
+        }
+
+        if ($assignedTechnicianId !== null) {
+            $sql .= ' AND assigned_to = :assigned_technician_id';
+            $params['assigned_technician_id'] = $assignedTechnicianId;
         }
 
         if ($search !== null && trim($search) !== '') {
@@ -98,6 +104,45 @@ final class TicketRepository implements TicketLookupInterface
         $stmt->execute();
 
         return array_map(Ticket::fromRow(...), $stmt->fetchAll());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findActiveMapTickets(
+        ?int $clientId = null,
+        ?int $technicianId = null,
+        ?int $assignedTechnicianId = null,
+    ): array {
+        $sql = "SELECT
+                    id,
+                    title,
+                    priority::text AS priority,
+                    status::text AS status,
+                    client_name,
+                    client_city,
+                    client_latitude,
+                    client_longitude,
+                    assigned_to,
+                    technician_name
+                FROM v_ticket_overview
+                WHERE status IN ('OPEN', 'IN_PROGRESS')
+                  AND client_latitude IS NOT NULL
+                  AND client_longitude IS NOT NULL";
+        $params = [];
+        $sql = $this->appendVisibilityFilter($sql, $params, $clientId, $technicianId);
+
+        if ($assignedTechnicianId !== null) {
+            $sql .= ' AND assigned_to = :assigned_technician_id';
+            $params['assigned_technician_id'] = $assignedTechnicianId;
+        }
+
+        $sql .= " ORDER BY CASE priority WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, created_at DESC";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
     }
 
     /**

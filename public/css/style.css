@@ -53,6 +53,14 @@
     --clr-on-dark: #ffffff;
     --clr-avatar: #cbd5e1;
 
+    /* Mapa operacyjna (Leaflet) */
+    --clr-map-status-open: #f8fafc;
+    --clr-map-status-in-progress: #a855f7;
+    --clr-map-status-resolved: #22c55e;
+    --clr-map-status-closed: #94a3b8;
+    --clr-map-tech: #0f766e;
+    --clr-map-tech-border: #99f6e4;
+
     /* Cienie */
     --clr-shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
     --clr-shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
@@ -1117,6 +1125,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     background: var(--clr-blue);
     color: #ffffff;
     border-color: var(--clr-blue);
+}
+
+.schedule-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    width: 100%;
+}
+
+.schedule-filter-field {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    max-width: 320px;
+}
+
+.schedule-filter-field label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--clr-text-muted);
+}
+
+.schedule-filter-field .form-select {
+    width: 100%;
+}
+
+@media (max-width: 640px) {
+    .schedule-filter-field {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .schedule-filter-form .btn-secondary {
+        flex: 1 1 auto;
+    }
 }
 
 .table-responsive {
@@ -2460,6 +2506,189 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .hover-underline:hover {
     text-decoration: underline;
+}
+
+/* ==========================================================================
+   21. Mapa operacyjna Leaflet (/map)
+   ========================================================================== */
+.map-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.map-filter-form label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--clr-text-muted);
+}
+
+.map-filter-form .form-select {
+    width: auto;
+    min-width: 220px;
+    max-width: 100%;
+}
+
+.map-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.map-status {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--clr-text-muted);
+}
+
+.operational-map {
+    width: 100%;
+    height: 640px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--clr-action-dark-bg);
+    box-shadow: var(--clr-shadow-card);
+}
+
+.operational-map:focus-visible {
+    outline: 3px solid var(--clr-blue);
+    outline-offset: 2px;
+}
+
+.operational-map--unavailable {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    color: var(--clr-on-dark);
+    text-align: center;
+}
+
+.map-job-marker,
+.map-technician-marker {
+    background: transparent;
+    border: 0;
+}
+
+.map-job-pin {
+    display: block;
+    width: 30px;
+    height: 30px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 4px solid var(--clr-map-status-open);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.45);
+}
+
+.map-job-pin--priority-low { background: var(--clr-green); }
+.map-job-pin--priority-medium { background: var(--clr-blue); }
+.map-job-pin--priority-high { background: var(--clr-amber); }
+.map-job-pin--priority-critical { background: var(--clr-red); }
+
+.map-job-pin--status-open { border-color: var(--clr-map-status-open); }
+.map-job-pin--status-in-progress { border-color: var(--clr-map-status-in-progress); }
+.map-job-pin--status-resolved { border-color: var(--clr-map-status-resolved); }
+.map-job-pin--status-closed { border-color: var(--clr-map-status-closed); }
+
+.map-tech-pin {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 2px solid var(--clr-map-tech-border);
+    background: var(--clr-map-tech);
+    color: var(--clr-on-accent);
+    font-size: 0.85rem;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.45);
+}
+
+.map-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 210px;
+    max-width: 280px;
+    color: var(--clr-text-main);
+}
+
+.map-popup__title {
+    font-size: 0.9rem;
+}
+
+.map-popup__line {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.map-popup__link {
+    margin-top: 6px;
+    align-self: flex-start;
+}
+
+.map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--clr-bg-card);
+}
+
+.map-legend__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.map-legend__title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--clr-text-main);
+}
+
+.map-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--clr-text-muted);
+}
+
+.map-legend-pin {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 3px solid var(--clr-map-status-open);
+    background: var(--clr-text-dim);
+    color: var(--clr-on-accent);
+    font-size: 0.55rem;
+}
+
+.map-legend-pin--tech {
+    border-radius: 5px;
+    border-color: var(--clr-map-tech-border);
+    background: var(--clr-map-tech);
+}
+
+@media (max-width: 768px) {
+    .operational-map {
+        height: 480px;
+    }
+
+    .map-filter-form .form-select {
+        min-width: 0;
+        flex: 1 1 180px;
+    }
 }
 
 

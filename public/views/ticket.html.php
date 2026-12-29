@@ -20,6 +20,7 @@ $isAssignedTechnician = $currentRole === 'TECHNICIAN'
     && $ticket->assignedTo === $currentUserId;
 $canEditVisit = $ticket->isActive() && ($currentRole === 'ADMIN' || $isAssignedTechnician);
 $canSeeVisitForm = $currentRole === 'ADMIN' || $isAssignedTechnician;
+$canMarkArrival = $isAssignedTechnician && $ticket->isActive();
 $canDiagnose = $canDiagnose ?? false;
 $latestAiSuggestion = $latestAiSuggestion ?? null;
 $hasLegacyAiSuggestion = $ticket->aiSuggestion !== null && trim($ticket->aiSuggestion) !== '';
@@ -32,6 +33,8 @@ $interestedUsers = $interestedUsers ?? [];
 $assignmentError = $assignmentError ?? null;
 $visitError = $visitError ?? null;
 $priorityError = $priorityError ?? null;
+$arrivalError = $arrivalError ?? null;
+$arrived = $arrived ?? false;
 $statusMailFailed = $statusMailFailed ?? false;
 $priorityHistory = $priorityHistory ?? [];
 $canChangePriority = $currentRole === 'ADMIN' && $ticket->isActive();
@@ -214,6 +217,29 @@ foreach ($interestedUsers as $interestedUser) {
                         </form>
                     <?php else: ?>
                         <p class="text-muted text-sm">Zmiana terminu wizyty jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
+
+                <?php if ($canMarkArrival || !empty($arrivalError)): ?>
+                <section class="card-block">
+                    <h2><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Potwierdzenie przyjazdu</h2>
+                    <?php if (!empty($arrivalError)): ?>
+                        <p class="text-red" role="alert"><?= htmlspecialchars((string) $arrivalError) ?></p>
+                    <?php endif; ?>
+                    <?php if ($arrived): ?>
+                        <p class="text-green" role="status">Zapisano Twoją pozycję na mapie.</p>
+                    <?php endif; ?>
+                    <?php if ($canMarkArrival): ?>
+                        <p class="text-muted text-sm">
+                            Po dotarciu na miejsce potwierdź przyjazd. Twoja pinezka na mapie zostanie przeniesiona do lokalizacji klienta.
+                        </p>
+                        <form action="/tickets/<?= $ticketId ?>/arrive" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i> Jestem na miejscu
+                            </button>
+                        </form>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>

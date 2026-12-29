@@ -690,6 +690,83 @@ final class TicketController extends AppController
         $this->redirect('/tickets/' . $id);
     }
 
+    public function arrive(int $id): void
+    {
+        $this->requireRole('TECHNICIAN');
+
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!is_int($userId)) {
+            $this->redirect('/login');
+        }
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+
+            return;
+        }
+
+        if ($ticket->assignedTo !== $userId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    arrivalError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        if (!$ticket->isActive()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                arrivalError: 'Potwierdzić przyjazd można tylko na aktywnych zgłoszeniach.',
+            ));
+
+            return;
+        }
+
+        if (!$ticket->hasClientCoordinates()) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                arrivalError: 'Zgłoszenie nie ma współrzędnych lokalizacji klienta.',
+            ));
+
+            return;
+        }
+
+        if (!$this->userRepository->moveTechnicianToTicketClient($userId, $id)) {
+            http_response_code(400);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                arrivalError: 'Nie udało się zaktualizować lokalizacji technika.',
+            ));
+
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id . '?arrived=1');
+    }
+
     private function buildTicketViewContext(
         int $id,
         ?string $statusError = null,
@@ -697,6 +774,7 @@ final class TicketController extends AppController
         ?string $assignmentError = null,
         ?string $visitError = null,
         ?string $priorityError = null,
+        ?string $arrivalError = null,
     ): array {
         $ticket = $this->ticketRepository->findById($id);
         $role = $_SESSION['role'] ?? '';
@@ -714,6 +792,8 @@ final class TicketController extends AppController
             'assignmentError' => $assignmentError,
             'visitError' => $visitError,
             'priorityError' => $priorityError,
+            'arrivalError' => $arrivalError,
+            'arrived' => isset($_GET['arrived']) && $_GET['arrived'] === '1',
             'visitStartInput' => $ticket === null
                 ? ''
                 : $this->visitScheduleService->toInput($ticket->scheduledFor),
