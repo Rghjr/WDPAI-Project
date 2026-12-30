@@ -8,7 +8,7 @@ use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 use RuntimeException;
 
-final class MailService
+final class MailService implements InspectionReminderNotifierInterface
 {
     private string $host;
     private int $port;
@@ -156,6 +156,68 @@ final class MailService
                 . $noteAlt
                 . 'Zobacz zgłoszenie w AssetFix AI: ' . $ticketUrl . "\n",
             'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia.',
+        );
+    }
+
+    /**
+     * @param array<int, array{label: string, date: string}> $dueItems
+     */
+    public function sendInspectionReminderEmail(
+        string $recipientEmail,
+        string $firstName,
+        int $assetId,
+        string $assetName,
+        string $serialNumber,
+        ?string $clientName,
+        array $dueItems,
+        int $daysUntil,
+    ): void {
+        $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
+        $safeAssetName = htmlspecialchars($assetName, ENT_QUOTES, 'UTF-8');
+        $safeSerialNumber = htmlspecialchars($serialNumber, ENT_QUOTES, 'UTF-8');
+        $assetUrl = $this->appUrl() . '/assets/' . $assetId;
+        $safeAssetUrl = htmlspecialchars($assetUrl, ENT_QUOTES, 'UTF-8');
+
+        $greetingHtml = trim($firstName) !== ''
+            ? '<p>Cześć ' . $safeFirstName . '!</p>'
+            : '<p>Cześć!</p>';
+        $greetingAlt = trim($firstName) !== ''
+            ? 'Cześć ' . $firstName . "!\n\n"
+            : "Cześć!\n\n";
+
+        $clientHtml = '';
+        $clientAlt = '';
+        if ($clientName !== null && trim($clientName) !== '') {
+            $safeClientName = htmlspecialchars($clientName, ENT_QUOTES, 'UTF-8');
+            $clientHtml = '<p><strong>Klient:</strong> ' . $safeClientName . '</p>';
+            $clientAlt = 'Klient: ' . $clientName . "\n";
+        }
+
+        $itemsListHtml = '';
+        $itemsListAlt = '';
+        foreach ($dueItems as $item) {
+            $safeLabel = htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8');
+            $safeDate = htmlspecialchars($item['date'], ENT_QUOTES, 'UTF-8');
+            $itemsListHtml .= '<li><strong>' . $safeLabel . ':</strong> ' . $safeDate . '</li>';
+            $itemsListAlt .= '- ' . $item['label'] . ': ' . $item['date'] . "\n";
+        }
+
+        $this->sendHtmlMessage(
+            $recipientEmail,
+            'Przypomnienie o terminie: ' . $assetName . ' (za ' . $daysUntil . ' dni)',
+            $greetingHtml
+                . '<p>Przypominamy, że za ' . $daysUntil . ' dni upływa termin dla maszyny '
+                . '<strong>' . $safeAssetName . '</strong> (nr seryjny: ' . $safeSerialNumber . ').</p>'
+                . $clientHtml
+                . '<ul>' . $itemsListHtml . '</ul>'
+                . '<p><a href="' . $safeAssetUrl . '">Zobacz kartę maszyny w AssetFix AI</a></p>',
+            $greetingAlt
+                . 'Przypominamy, że za ' . $daysUntil . ' dni upływa termin dla maszyny '
+                . $assetName . ' (nr seryjny: ' . $serialNumber . ").\n\n"
+                . $clientAlt
+                . $itemsListAlt
+                . "\nZobacz kartę maszyny w AssetFix AI: " . $assetUrl . "\n",
+            'Nie udało się wysłać e-maila z przypomnieniem o przeglądzie.',
         );
     }
 

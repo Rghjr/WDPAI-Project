@@ -16,6 +16,7 @@ use App\Repository\TicketRepository;
 use App\Repository\UserRepository;
 use App\Service\MailService;
 use App\Service\PriorityChangeService;
+use App\Service\TicketPhotoService;
 use App\Service\VisitScheduleService;
 use InvalidArgumentException;
 use Throwable;
@@ -27,6 +28,7 @@ final class TicketController extends AppController
     private UserRepository $userRepository;
     private MailService $mailService;
     private AiSuggestionRepository $aiSuggestionRepository;
+    private TicketPhotoService $photoService;
 
     public function __construct(
         private TicketRepository $ticketRepository,
@@ -37,12 +39,15 @@ final class TicketController extends AppController
         ?UserRepository $userRepository = null,
         ?MailService $mailService = null,
         ?AiSuggestionRepository $aiSuggestionRepository = null,
+        ?TicketPhotoService $photoService = null,
     ) {
         $this->visitScheduleService = $visitScheduleService ?? new VisitScheduleService();
         $this->priorityChangeService = $priorityChangeService ?? new PriorityChangeService();
         $this->userRepository = $userRepository ?? new UserRepository();
+        $this->accessUserRepository = $this->userRepository;
         $this->mailService = $mailService ?? new MailService();
         $this->aiSuggestionRepository = $aiSuggestionRepository ?? new AiSuggestionRepository();
+        $this->photoService = $photoService ?? new TicketPhotoService();
     }
 
     // Trasa zwykła: /tickets
@@ -157,6 +162,13 @@ final class TicketController extends AppController
             $errors['description'] = 'Opis objawów jest wymagany.';
         }
 
+        $validatedPhotos = [];
+        try {
+            $validatedPhotos = $this->photoService->validateUploads($_FILES['photos'] ?? []);
+        } catch (InvalidArgumentException $exception) {
+            $errors['photos'] = $exception->getMessage();
+        }
+
         if ($errors !== [] || $priority === null) {
             http_response_code(422);
             $this->renderAddTicket($errors, $old, $reporterClientId);
@@ -178,7 +190,164 @@ final class TicketController extends AppController
             $priority,
         );
 
+        $storedPhotos = [];
+        try {
+            $storedPhotos = $this->photoService->store($ticketId, $validatedPhotos);
+            $this->ticketRepository->addPhotos($ticketId, $reportedBy, $storedPhotos);
+        } catch (Throwable $exception) {
+            $this->photoService->deleteStored($storedPhotos);
+            error_log(sprintf(
+                'Nie udało się zapisać zdjęć zgłoszenia #%d: %s',
+                $ticketId,
+                $exception->getMessage(),
+            ));
+            $this->redirect('/tickets/' . $ticketId . '?photos_failed=1');
+        }
+
         $this->redirect('/tickets/' . $ticketId);
+    }
+
+    public function uploadPhotos(int $id): void
+    {
+        $this->requireLogin();
+
+        if ($id <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        $role = $_SESSION['role'] ?? '';
+        $userId = $_SESSION['user_id'] ?? null;
+        $isAdmin = $role === 'ADMIN';
+        $isAssignedTechnician = $role === 'TECHNICIAN'
+            && is_int($userId)
+            && $ticket->assignedTo === $userId;
+
+        if (!$isAdmin && !$isAssignedTechnician) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!$this->validateCsrfOrFail(
+            is_string($csrfToken) ? $csrfToken : '',
+            function () use ($id): void {
+                $this->render('ticket', $this->buildTicketViewContext(
+                    $id,
+                    photoError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                ));
+            },
+        )) {
+            return;
+        }
+
+        try {
+            $existingCount = $this->ticketRepository->countPhotosByTicketId($id);
+            $validatedPhotos = $this->photoService->validateUploads($_FILES['photos'] ?? [], $existingCount);
+            if ($validatedPhotos === []) {
+                throw new InvalidArgumentException(
+                    'Wybierz co najmniej jedno zdjęcie JPG lub PNG (maksymalnie 5 MB).',
+                );
+            }
+
+            $storedPhotos = $this->photoService->store($id, $validatedPhotos);
+            $this->ticketRepository->addPhotos($id, is_int($userId) ? $userId : null, $storedPhotos);
+        } catch (InvalidArgumentException $exception) {
+            http_response_code(422);
+            $this->render('ticket', $this->buildTicketViewContext($id, photoError: $exception->getMessage()));
+            return;
+        } catch (Throwable $exception) {
+            if (isset($storedPhotos)) {
+                $this->photoService->deleteStored($storedPhotos);
+            }
+            error_log(sprintf(
+                'Nie udało się dodać zdjęć do zgłoszenia #%d: %s',
+                $id,
+                $exception->getMessage(),
+            ));
+            http_response_code(500);
+            $this->render('ticket', $this->buildTicketViewContext(
+                $id,
+                photoError: 'Nie udało się zapisać zdjęć. Spróbuj ponownie.',
+            ));
+            return;
+        }
+
+        $this->redirect('/tickets/' . $id);
+    }
+
+    public function showPhoto(int $id, int $photoId): void
+    {
+        $this->requireLogin();
+        $reporterClientId = $this->reporterClientIdOrFail();
+        $technicianId = $this->technicianIdOrFail();
+
+        if ($id <= 0 || $photoId <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zdjęcia']);
+            return;
+        }
+
+        $ticket = $this->ticketRepository->findById($id);
+        if ($ticket === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            return;
+        }
+
+        if ($reporterClientId !== null && $ticket->clientId !== $reporterClientId) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        if ($technicianId !== null && !$ticket->isVisibleToTechnician($technicianId)) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            return;
+        }
+
+        $photo = $this->ticketRepository->findPhotoByTicketId($id, $photoId);
+        if ($photo === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zdjęcia']);
+            return;
+        }
+
+        $filePath = $this->photoService->resolvePhotoPath((string) $photo['file_path']);
+        if ($filePath === null) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => 'Nie znaleziono pliku zdjęcia']);
+            return;
+        }
+
+        $mimeType = (string) $photo['mime_type'];
+        if (!isset(TicketPhotoService::ALLOWED_MIME_TYPES[$mimeType])) {
+            $mimeType = 'application/octet-stream';
+        }
+
+        $extension = TicketPhotoService::ALLOWED_MIME_TYPES[(string) $photo['mime_type']] ?? 'bin';
+        session_write_close();
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        http_response_code(200);
+        header('Content-Type: ' . $mimeType);
+        header('Content-Length: ' . (string) filesize($filePath));
+        header('Content-Disposition: inline; filename="ticket-' . $id . '-photo-' . $photoId . '.' . $extension . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($filePath);
+        exit;
     }
 
     public function updateStatus(int $id): void
@@ -775,17 +944,30 @@ final class TicketController extends AppController
         ?string $visitError = null,
         ?string $priorityError = null,
         ?string $arrivalError = null,
+        ?string $photoError = null,
     ): array {
         $ticket = $this->ticketRepository->findById($id);
         $role = $_SESSION['role'] ?? '';
         $userId = $_SESSION['user_id'] ?? null;
+        $photos = array_map(
+            function (array $photo) use ($id): array {
+                $photo['url'] = '/tickets/' . $id . '/photos/' . (int) $photo['id'];
+                $photo['available'] = $this->photoService->resolvePhotoPath((string) $photo['file_path']) !== null;
+
+                return $photo;
+            },
+            $this->ticketRepository->findPhotosByTicketId($id),
+        );
         $context = [
             'pageTitle' => 'Szczegóły Awarii #' . $id,
             'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
             'priorityHistory' => $this->ticketRepository->findPriorityHistoryByTicketId($id),
             'latestRepairNote' => $this->ticketRepository->findLatestNoteByTicketId($id),
-            'photos' => $this->ticketRepository->findPhotosByTicketId($id),
+            'photos' => $photos,
+            'remainingPhotoSlots' => max(0, TicketPhotoService::MAX_FILES - count($photos)),
+            'photoError' => $photoError,
+            'photosFailed' => isset($_GET['photos_failed']) && $_GET['photos_failed'] === '1',
             'statusError' => $statusError,
             'statusMailFailed' => isset($_GET['mail_failed']) && $_GET['mail_failed'] === '1',
             'interestError' => $interestError,

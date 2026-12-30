@@ -10,6 +10,7 @@ RUN apk add --no-cache \
         libpng \
         libjpeg-turbo \
         postgresql-libs \
+        tzdata \
     && apk add --no-cache --virtual .build-deps \
         zlib-dev \
         libzip-dev \
@@ -26,6 +27,13 @@ RUN apk add --no-cache \
         pgsql \
         pdo_pgsql \
     && apk del .build-deps
+
+ENV TZ=Europe/Warsaw
+RUN cp /usr/share/zoneinfo/Europe/Warsaw /etc/localtime \
+    && echo 'Europe/Warsaw' > /etc/timezone
+
+COPY docker/scheduler/crontab /etc/crontabs/root
+RUN chmod 600 /etc/crontabs/root
 
 RUN { \
       echo 'memory_limit = -1'; \

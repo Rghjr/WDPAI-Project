@@ -306,6 +306,74 @@ final class TicketRepository implements TicketLookupInterface
         return $stmt->fetchAll();
     }
 
+    public function countPhotosByTicketId(int $ticketId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM ticket_photos WHERE ticket_id = :ticket_id');
+        $stmt->execute(['ticket_id' => $ticketId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findPhotoByTicketId(int $ticketId, int $photoId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, ticket_id, file_path, original_name, mime_type, size_bytes
+             FROM ticket_photos
+             WHERE id = :photo_id AND ticket_id = :ticket_id
+             LIMIT 1'
+        );
+        $stmt->execute([
+            'photo_id' => $photoId,
+            'ticket_id' => $ticketId,
+        ]);
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    /**
+     * @param array<int, array{file_path: string, original_name: string, mime_type: string, size_bytes: int}> $photos
+     */
+    public function addPhotos(int $ticketId, ?int $uploadedBy, array $photos): void
+    {
+        if ($photos === []) {
+            return;
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO ticket_photos (ticket_id, uploaded_by, file_path, original_name, mime_type, size_bytes)
+                 VALUES (:ticket_id, :uploaded_by, :file_path, :original_name, :mime_type, :size_bytes)'
+            );
+
+            foreach ($photos as $photo) {
+                $stmt->bindValue(':ticket_id', $ticketId, PDO::PARAM_INT);
+                $stmt->bindValue(
+                    ':uploaded_by',
+                    $uploadedBy,
+                    $uploadedBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT,
+                );
+                $stmt->bindValue(':file_path', $photo['file_path'], PDO::PARAM_STR);
+                $stmt->bindValue(':original_name', $photo['original_name'], PDO::PARAM_STR);
+                $stmt->bindValue(':mime_type', $photo['mime_type'], PDO::PARAM_STR);
+                $stmt->bindValue(':size_bytes', $photo['size_bytes'], PDO::PARAM_INT);
+                $stmt->execute();
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function findLatestCriticalIncident(?int $clientId = null, ?int $technicianId = null): ?Ticket
     {
         $sql = "SELECT * FROM v_ticket_overview

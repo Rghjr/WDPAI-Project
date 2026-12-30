@@ -11,6 +11,8 @@ abstract class AppController
 {
     public const REMEMBER_ME_LIFETIME = 2592000;
 
+    protected ?UserRepository $accessUserRepository = null;
+
     protected function render(string $template, array $variables = []): void
     {
         $templatePath = dirname(__DIR__, 2) . '/public/views/' . $template . '.html.php';
@@ -118,7 +120,7 @@ abstract class AppController
             return null;
         }
 
-        return (new UserRepository())->findById($userId)?->clientId;
+        return ($this->accessUserRepository ?? new UserRepository())->findById($userId)?->clientId;
     }
 
     protected function reporterClientIdOrFail(): ?int

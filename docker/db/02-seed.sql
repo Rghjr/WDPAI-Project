@@ -885,7 +885,7 @@ VALUES
     (
         (SELECT id FROM tickets WHERE title = 'Przegrzanie przekładni głównej i spadek ciśnienia oleju'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
-        'uploads/tickets/1/demo-gearbox-temp.jpg',
+        'storage/uploads/tickets/1/demo-gearbox-temp.jpg',
         'termowizja-przekladnia-v90.jpg',
         'image/jpeg',
         482310
@@ -893,7 +893,7 @@ VALUES
     (
         (SELECT id FROM tickets WHERE title = 'Przegrzanie przekładni głównej i spadek ciśnienia oleju'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
-        'uploads/tickets/1/demo-oil-sightglass.png',
+        'storage/uploads/tickets/1/demo-oil-sightglass.png',
         'wziernik-poziom-oleju.png',
         'image/png',
         319420
@@ -901,7 +901,7 @@ VALUES
     (
         (SELECT id FROM tickets WHERE title = 'Zacinające się drzwi kabinowe na 3. piętrze'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
-        'uploads/tickets/2/demo-kone-door-track.jpg',
+        'storage/uploads/tickets/2/demo-kone-door-track.jpg',
         'prowadnica-drzwi-pietro3.jpg',
         'image/jpeg',
         265100
@@ -909,7 +909,7 @@ VALUES
     (
         (SELECT id FROM tickets WHERE title = 'Wyciek z rozdzielacza hydraulicznego osi Y1'),
         (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
-        'uploads/tickets/3/demo-hydraulic-manifold.jpg',
+        'storage/uploads/tickets/3/demo-hydraulic-manifold.jpg',
         'wyciek-rozdzielacz-y1.jpg',
         'image/jpeg',
         541880
@@ -917,15 +917,15 @@ VALUES
     (
         (SELECT id FROM tickets WHERE title = 'Awaria falownika napędu jazdy suwnicy RTG #11'),
         (SELECT id FROM users WHERE email = 'karolina.mazur@assetfix.ai'),
-        'uploads/tickets/11/demo-rtg-inverter-fault.webp',
-        'panel-falownika-blad-f0042.webp',
-        'image/webp',
+        'storage/uploads/tickets/11/demo-rtg-inverter-fault.jpg',
+        'panel-falownika-blad-f0042.jpg',
+        'image/jpeg',
         198450
     ),
     (
         (SELECT id FROM tickets WHERE title = 'Wymiana zgarniacza osłony teleskopowej osi X'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
-        'uploads/tickets/10/demo-dmg-wiper-after.jpg',
+        'storage/uploads/tickets/10/demo-dmg-wiper-after.jpg',
         'oslona-os-x-po-wymianie.jpg',
         'image/jpeg',
         374900

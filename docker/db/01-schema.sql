@@ -232,7 +232,7 @@ CREATE TABLE reminder_logs (
     status reminder_status NOT NULL,
     error_message TEXT NULL,
     sent_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT reminder_logs_unique_asset_date UNIQUE (asset_id, reminder_for_date)
+    CONSTRAINT reminder_logs_unique_asset_date_recipient UNIQUE (asset_id, reminder_for_date, recipient_email)
 );
 
 CREATE TABLE login_attempts (
