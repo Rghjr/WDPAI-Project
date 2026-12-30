@@ -1839,15 +1839,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     background: var(--clr-bg-card-subtle);
 }
 
+.upload-dropzone label {
+    display: block;
+}
+
 .upload-dropzone input[type="file"] {
-    width: 100%;
+    display: block;
+    width: fit-content;
     max-width: 100%;
+    margin: 8px auto 0;
 }
 
 .upload-icon {
+    display: block;
     font-size: 2rem;
     color: var(--clr-blue);
-    margin-bottom: 8px;
+    margin: 0 auto 8px;
 }
 
 .photo-gallery {
