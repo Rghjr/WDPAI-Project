@@ -11,7 +11,7 @@ declare(strict_types=1);
                     AssetFix<span class="text-blue">.AI</span>
                 </h1>
                 <p class="text-muted text-sm mb-sm">
-                    Dostęp do platformy serwisowej i predykcyjnej EAM
+                    <?= htmlspecialchars(t('login.subtitle'), ENT_QUOTES, 'UTF-8') ?>
                 </p>
             </div>
 
@@ -27,14 +27,14 @@ declare(strict_types=1);
                 <?php endif; ?>
 
                 <div class="form-group">
-                    <label for="email">E-mail służbowy:</label>
+                    <label for="email"><?= htmlspecialchars(t('auth.email_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input type="email" id="email" name="email" class="form-input" placeholder="nazwisko@assetfix.ai" value="<?= htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
                 </div>
 
                 <div class="form-group">
                     <div class="flex-between">
-                        <label for="password">Hasło dostępu:</label>
-                        <a href="/forgot-password" class="text-muted text-xs">Zapomniałeś hasła?</a>
+                        <label for="password"><?= htmlspecialchars(t('login.password_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                        <a href="/forgot-password" class="text-muted text-xs"><?= htmlspecialchars(t('login.forgot_password'), ENT_QUOTES, 'UTF-8') ?></a>
                     </div>
                     <input type="password" id="password" name="password" class="form-input" placeholder="••••••••••••" required autocomplete="current-password">
                 </div>
@@ -42,18 +42,18 @@ declare(strict_types=1);
                 <div class="flex-row mb-lg">
                     <input type="checkbox" id="remember" name="remember" value="1" class="form-checkbox">
                     <label for="remember" class="text-muted text-sm cursor-pointer">
-                        Zapamiętaj tę sesję na 30 dni
+                        <?= htmlspecialchars(t('login.remember'), ENT_QUOTES, 'UTF-8') ?>
                     </label>
                 </div>
 
                 <button type="submit" class="btn-primary btn-full">
-                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Zaloguj się do systemu
+                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> <?= htmlspecialchars(t('login.submit'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </form>
 
             <p class="text-center text-sm text-muted mt-lg">
-                Nie masz jeszcze konta?
-                <a href="/register" class="auth-link">Zarejestruj się</a>
+                <?= htmlspecialchars(t('login.no_account'), ENT_QUOTES, 'UTF-8') ?>
+                <a href="/register" class="auth-link"><?= htmlspecialchars(t('login.register_link'), ENT_QUOTES, 'UTF-8') ?></a>
             </p>
 
             <!-- Konta demonstracyjne dla oceniającego (Kryterium 20 i 23) -->
@@ -73,10 +73,10 @@ declare(strict_types=1);
             ?>
             <div class="demo-credentials">
                 <div class="demo-title">
-                    <i class="fa-solid fa-key" aria-hidden="true"></i> Szybkie logowanie demo:
+                    <i class="fa-solid fa-key" aria-hidden="true"></i> <?= htmlspecialchars(t('login.demo_title'), ENT_QUOTES, 'UTF-8') ?>
                 </div>
                 <p class="text-muted text-xs mb-sm text-center">
-                    Wspólne hasło: <strong><?= htmlspecialchars($demoPassword, ENT_QUOTES, 'UTF-8') ?></strong>
+                    <?= htmlspecialchars(t('login.demo_shared_password'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($demoPassword, ENT_QUOTES, 'UTF-8') ?></strong>
                 </p>
                 <div class="demo-badges">
                     <?php foreach ($demoAccounts as $account): ?>
@@ -85,7 +85,7 @@ declare(strict_types=1);
                                 <strong><?= htmlspecialchars($account['name'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($account['role'], ENT_QUOTES, 'UTF-8') ?>)</strong>
                                 <div class="text-muted text-xs"><?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
-                            <span class="<?= htmlspecialchars($account['badge'], ENT_QUOTES, 'UTF-8') ?> text-xs">Wstaw</span>
+                            <span class="<?= htmlspecialchars($account['badge'], ENT_QUOTES, 'UTF-8') ?> text-xs"><?= htmlspecialchars(t('login.demo_insert'), ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     <?php endforeach; ?>
                 </div>

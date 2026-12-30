@@ -10,6 +10,7 @@ use App\Controller\ClientController;
 use App\Controller\DefaultController;
 use App\Controller\DiagnosticController;
 use App\Controller\DispatchController;
+use App\Controller\LanguageController;
 use App\Controller\SecurityController;
 use App\Controller\TicketController;
 use App\Controller\UserController;
@@ -140,6 +141,10 @@ $routing->register(
     DiagnosticController::class,
     static fn (): DiagnosticController => new DiagnosticController($ticketRepository, $assetRepository),
 );
+$routing->register(
+    LanguageController::class,
+    static fn (): LanguageController => new LanguageController(),
+);
 
 // Strona główna (Pulpit operacyjny)
 $routing->get('/', DefaultController::class, 'index');
@@ -210,6 +215,7 @@ $routing->post('/forgot-password', SecurityController::class, 'forgotPassword');
 $routing->get('/reset-password', SecurityController::class, 'resetPassword');
 $routing->post('/reset-password', SecurityController::class, 'resetPassword');
 $routing->post('/logout', SecurityController::class, 'logout');
+$routing->get('/lang/{code}', LanguageController::class, 'change');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],

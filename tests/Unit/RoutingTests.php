@@ -22,6 +22,11 @@ final class RoutingStubController extends AppController
     {
         self::$calls[] = ['remove', $id];
     }
+
+    public function language(string $code): void
+    {
+        self::$calls[] = ['language', $code];
+    }
 }
 
 final class RoutingTests extends TestCase
@@ -89,6 +94,18 @@ final class RoutingTests extends TestCase
         $this->assertFalse($routing->dispatch('PATCH', '/items/abc'));
         $this->assertFalse($routing->dispatch('DELETE', '/items/abc'));
         $this->assertSame([], RoutingStubController::$calls);
+    }
+
+    #[Test]
+    public function languageRouteDispatchesStringCode(): void
+    {
+        $routing = new Routing();
+        $routing->get('/lang/{code}', RoutingStubController::class, 'language');
+
+        $matched = $routing->dispatch('GET', '/lang/en');
+
+        $this->assertTrue($matched);
+        $this->assertSame([['language', 'en']], RoutingStubController::$calls);
     }
 
     #[Test]

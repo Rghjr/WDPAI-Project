@@ -408,6 +408,47 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     50% { opacity: 0.6; transform: scale(0.9); }
 }
 
+/* Przełącznik języka */
+.language-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    background: var(--clr-surface-muted);
+}
+
+.language-switch__link {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius-full);
+    color: var(--clr-text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.language-switch__link:hover {
+    color: var(--clr-text-main);
+}
+
+.language-switch__link:focus-visible {
+    outline: 2px solid var(--border-color-focus);
+    outline-offset: 2px;
+}
+
+.language-switch__link.active {
+    background: var(--clr-bg-card);
+    color: var(--clr-blue);
+    box-shadow: var(--clr-shadow-soft);
+}
+
 /* Przełącznik motywu */
 .theme-toggle {
     position: relative;

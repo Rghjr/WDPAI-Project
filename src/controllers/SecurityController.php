@@ -53,7 +53,7 @@ final class SecurityController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () {
-            $this->renderLogin('Nieprawidłowy e-mail lub hasło.');
+            $this->renderLogin(t('login.error_invalid_credentials'));
         })) {
 
             return;
@@ -147,7 +147,7 @@ final class SecurityController extends AppController
         ];
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($old): void {
-            $this->renderRegister(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+            $this->renderRegister(['form' => t('auth.csrf_error')], $old);
         })) {
             return;
         }
@@ -205,7 +205,7 @@ final class SecurityController extends AppController
         if ($roleId === null) {
             http_response_code(500);
             $this->renderRegister(
-                ['form' => 'Nie udało się przyjąć rejestracji. Spróbuj ponownie później.'],
+                ['form' => t('register.error_role_unavailable')],
                 $old,
             );
 
@@ -243,7 +243,7 @@ final class SecurityController extends AppController
             ));
             http_response_code(500);
             $this->renderRegister(
-                ['form' => 'Konto zostało utworzone i oczekuje na zatwierdzenie, ale nie udało się wysłać e-maila powitalnego.'],
+                ['form' => t('register.error_welcome_mail')],
                 $old,
             );
 
@@ -264,7 +264,7 @@ final class SecurityController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function (): void {
-            $this->renderForgotPassword('Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.');
+            $this->renderForgotPassword(t('auth.csrf_error'));
         })) {
             return;
         }
@@ -297,7 +297,7 @@ final class SecurityController extends AppController
         $this->renderForgotPassword(
             null,
             $email,
-            'Jeśli podany adres należy do aktywnego konta, wysłaliśmy na niego link do zmiany hasła. Link jest ważny przez godzinę.',
+            t('forgot_password.info_sent'),
         );
     }
 
@@ -308,7 +308,7 @@ final class SecurityController extends AppController
             $tokenValue = is_string($token) ? $token : '';
             $valid = $this->passwordResetService->isTokenValid($tokenValue);
             $this->renderResetPassword(
-                error: $valid ? null : 'Link do zmiany hasła jest nieprawidłowy lub wygasł.',
+                error: $valid ? null : t('reset_password.error_invalid_token'),
                 token: $tokenValue,
                 tokenValid: $valid,
             );
@@ -322,7 +322,7 @@ final class SecurityController extends AppController
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($tokenValue): void {
             $this->renderResetPassword(
-                error: 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.',
+                error: t('auth.csrf_error'),
                 token: $tokenValue,
                 tokenValid: $this->passwordResetService->isTokenValid($tokenValue),
             );
@@ -333,7 +333,7 @@ final class SecurityController extends AppController
         if (!$this->passwordResetService->isTokenValid($tokenValue)) {
             http_response_code(422);
             $this->renderResetPassword(
-                error: 'Link do zmiany hasła jest nieprawidłowy lub wygasł.',
+                error: t('reset_password.error_invalid_token'),
                 token: $tokenValue,
                 tokenValid: false,
             );
@@ -372,7 +372,7 @@ final class SecurityController extends AppController
         if (!$this->passwordResetService->resetPassword($tokenValue, $passwordValue)) {
             http_response_code(422);
             $this->renderResetPassword(
-                error: 'Link do zmiany hasła jest nieprawidłowy lub wygasł.',
+                error: t('reset_password.error_invalid_token'),
                 token: $tokenValue,
                 tokenValid: false,
             );
@@ -397,11 +397,13 @@ final class SecurityController extends AppController
             return;
         }
 
+        $language = currentLanguage();
+        $sessionName = session_name();
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {
             $cookieParameters = session_get_cookie_params();
-            setcookie(session_name(), '', [
+            setcookie($sessionName, '', [
                 'expires' => time() - 42000,
                 'path' => $cookieParameters['path'],
                 'domain' => $cookieParameters['domain'],
@@ -412,6 +414,10 @@ final class SecurityController extends AppController
         }
 
         session_destroy();
+        unset($_COOKIE[$sessionName]);
+        session_id(session_create_id());
+        session_start();
+        $_SESSION['lang'] = $language;
 
         $this->redirect('/login');
     }
@@ -425,7 +431,7 @@ final class SecurityController extends AppController
             return;
         }
 
-        $this->renderLogin('Nieprawidłowy e-mail lub hasło.', false, $email);
+        $this->renderLogin(t('login.error_invalid_credentials'), false, $email);
     }
 
     private function renderTooManyAttempts(int $retryAfter, string $email): void
@@ -433,7 +439,7 @@ final class SecurityController extends AppController
         http_response_code(429);
         header('Retry-After: ' . $retryAfter);
         $this->renderLogin(
-            'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później.',
+            t('login.error_too_many_attempts'),
             false,
             $email,
         );
@@ -454,13 +460,13 @@ final class SecurityController extends AppController
     ): void {
         $info = null;
         if ($reset) {
-            $info = 'Hasło zostało zmienione. Możesz zalogować się nowym hasłem.';
+            $info = t('login.info_reset');
         } elseif ($registered) {
-            $info = 'Rejestracja została przyjęta. Konto oczekuje na zatwierdzenie przez administratora.';
+            $info = t('login.info_registered');
         }
 
         $this->render('login', [
-            'pageTitle' => 'Logowanie do systemu AssetFix AI',
+            'pageTitle' => t('page_title.login'),
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
             'info' => $info,
@@ -475,7 +481,7 @@ final class SecurityController extends AppController
         ?string $info = null,
     ): void {
         $this->render('forgot-password', [
-            'pageTitle' => 'Odzyskiwanie hasła w AssetFix AI',
+            'pageTitle' => t('page_title.forgot_password'),
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
             'info' => $info,
@@ -493,7 +499,7 @@ final class SecurityController extends AppController
         array $errors = [],
     ): void {
         $this->render('reset-password', [
-            'pageTitle' => 'Ustawienie nowego hasła w AssetFix AI',
+            'pageTitle' => t('page_title.reset_password'),
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
             'token' => $token,
@@ -520,7 +526,7 @@ final class SecurityController extends AppController
     private function renderRegister(array $errors = [], array $old = []): void
     {
         $this->render('register', [
-            'pageTitle' => 'Rejestracja konta w AssetFix AI',
+            'pageTitle' => t('page_title.register'),
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
             'old' => $old,

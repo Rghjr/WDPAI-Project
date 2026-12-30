@@ -40,7 +40,7 @@ final class TicketPhotoService
     {
         $remaining = self::MAX_FILES - $existingCount;
         if ($remaining <= 0) {
-            throw new InvalidArgumentException('Na zgłoszeniu może być maksymalnie 3 zdjęcia.');
+            throw new InvalidArgumentException(t('validation.ticket.photo.max_total'));
         }
 
         $entries = $this->normalizeFiles($files);
@@ -50,7 +50,7 @@ final class TicketPhotoService
 
         if (count($entries) > $remaining) {
             throw new InvalidArgumentException(
-                sprintf('Można dodać maksymalnie %d zdjęć łącznie na zgłoszeniu.', self::MAX_FILES),
+                t('validation.ticket.photo.max_upload', ['max' => self::MAX_FILES]),
             );
         }
 
@@ -60,17 +60,17 @@ final class TicketPhotoService
         foreach ($entries as $entry) {
             $tmpName = $entry['tmp_name'];
             if (!is_file($tmpName)) {
-                throw new InvalidArgumentException('Nie udało się odczytać przesłanego zdjęcia.');
+                throw new InvalidArgumentException(t('validation.ticket.photo.unreadable'));
             }
 
             $size = filesize($tmpName);
             if ($size === false || $size <= 0 || $size > self::MAX_FILE_SIZE) {
-                throw new InvalidArgumentException('Każde zdjęcie może mieć maksymalnie 5 MB.');
+                throw new InvalidArgumentException(t('validation.ticket.photo.too_large'));
             }
 
             $mimeType = $finfo->file($tmpName);
             if (!is_string($mimeType) || !isset(self::ALLOWED_MIME_TYPES[$mimeType])) {
-                throw new InvalidArgumentException('Dozwolone są wyłącznie zdjęcia JPG i PNG.');
+                throw new InvalidArgumentException(t('validation.ticket.photo.invalid_type'));
             }
 
             $validated[] = [
@@ -96,7 +96,7 @@ final class TicketPhotoService
         }
 
         if ($ticketId <= 0) {
-            throw new InvalidArgumentException('Nieprawidłowe ID zgłoszenia.');
+            throw new InvalidArgumentException(t('validation.ticket.photo.invalid_id'));
         }
 
         $directory = $this->storageRoot() . DIRECTORY_SEPARATOR . 'tickets' . DIRECTORY_SEPARATOR . $ticketId;
@@ -110,7 +110,7 @@ final class TicketPhotoService
         try {
             foreach ($uploads as $upload) {
                 if (!in_array($upload['extension'], self::ALLOWED_MIME_TYPES, true)) {
-                    throw new InvalidArgumentException('Dozwolone są wyłącznie zdjęcia JPG i PNG.');
+                    throw new InvalidArgumentException(t('validation.ticket.photo.invalid_type'));
                 }
 
                 $fileName = bin2hex(random_bytes(16)) . '.' . $upload['extension'];
@@ -208,14 +208,14 @@ final class TicketPhotoService
             if ($error !== UPLOAD_ERR_OK) {
                 throw new InvalidArgumentException(
                     $error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE
-                        ? 'Każde zdjęcie może mieć maksymalnie 5 MB.'
-                        : 'Nie udało się przesłać zdjęcia. Spróbuj ponownie.',
+                        ? t('validation.ticket.photo.too_large')
+                        : t('validation.ticket.photo.upload_failed'),
                 );
             }
 
             $tmpName = $tmpNames[$index] ?? '';
             if (!is_string($tmpName) || $tmpName === '') {
-                throw new InvalidArgumentException('Nie udało się przesłać zdjęcia. Spróbuj ponownie.');
+                throw new InvalidArgumentException(t('validation.ticket.photo.upload_failed'));
             }
 
             $entries[] = [

@@ -11,7 +11,7 @@ declare(strict_types=1);
                 AssetFix<span class="text-blue">.AI</span>
             </h1>
             <p class="text-muted text-sm mb-sm">
-                Podaj e-mail powiązany z kontem, aby otrzymać link do zmiany hasła
+                <?= htmlspecialchars(t('forgot_password.subtitle'), ENT_QUOTES, 'UTF-8') ?>
             </p>
         </div>
 
@@ -27,18 +27,18 @@ declare(strict_types=1);
             <?php endif; ?>
 
             <div class="form-group">
-                <label for="email">E-mail służbowy:</label>
+                <label for="email"><?= htmlspecialchars(t('auth.email_label'), ENT_QUOTES, 'UTF-8') ?></label>
                 <input type="email" id="email" name="email" class="form-input" maxlength="150" placeholder="nazwisko@assetfix.ai" value="<?= htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
             </div>
 
             <button type="submit" class="btn-primary btn-full">
-                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Wyślij link do zmiany hasła
+                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <?= htmlspecialchars(t('forgot_password.submit'), ENT_QUOTES, 'UTF-8') ?>
             </button>
         </form>
 
         <p class="text-center text-sm text-muted mt-lg">
-            Pamiętasz hasło?
-            <a href="/login" class="auth-link">Wróć do logowania</a>
+            <?= htmlspecialchars(t('forgot_password.remember_password'), ENT_QUOTES, 'UTF-8') ?>
+            <a href="/login" class="auth-link"><?= htmlspecialchars(t('auth.back_to_login'), ENT_QUOTES, 'UTF-8') ?></a>
         </p>
 
     </div>

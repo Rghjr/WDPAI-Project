@@ -126,7 +126,7 @@ final class TicketController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail($csrfToken, function () use ($old, $reporterClientId): void {
-            $this->renderAddTicket(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old, $reporterClientId);
+            $this->renderAddTicket(['form' => t('auth.csrf_error')], $old, $reporterClientId);
         })) {
 
             return;
@@ -142,24 +142,24 @@ final class TicketController extends AppController
             || ($reporterClientId !== null && $asset->clientId !== $reporterClientId)
         ) {
             $errors['asset_id'] = $reporterClientId !== null
-                ? 'Wybierz zatwierdzoną maszynę swojej firmy.'
-                : 'Wybierz zatwierdzoną maszynę z bazy.';
+                ? t('validation.ticket.asset_own_company')
+                : t('validation.ticket.asset_any');
         }
 
         $priority = TicketPriority::tryFrom(strtoupper($old['priority']));
         if ($priority === null) {
-            $errors['priority'] = 'Wybierz poprawny poziom pilności.';
+            $errors['priority'] = t('validation.ticket.priority_level');
         }
 
         $title = trim($old['title']);
         $titleLength = preg_match_all('/./u', $title);
         if ($titleLength === false || $titleLength === 0 || $titleLength > 120) {
-            $errors['title'] = 'Tytuł zgłoszenia jest wymagany i może mieć maksymalnie 120 znaków.';
+            $errors['title'] = t('validation.ticket.title');
         }
 
         $description = trim($old['description']);
         if ($description === '') {
-            $errors['description'] = 'Opis objawów jest wymagany.';
+            $errors['description'] = t('validation.ticket.description');
         }
 
         $validatedPhotos = [];
@@ -243,7 +243,7 @@ final class TicketController extends AppController
             function () use ($id): void {
                 $this->render('ticket', $this->buildTicketViewContext(
                     $id,
-                    photoError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                    photoError: t('auth.csrf_error'),
                 ));
             },
         )) {
@@ -254,9 +254,7 @@ final class TicketController extends AppController
             $existingCount = $this->ticketRepository->countPhotosByTicketId($id);
             $validatedPhotos = $this->photoService->validateUploads($_FILES['photos'] ?? [], $existingCount);
             if ($validatedPhotos === []) {
-                throw new InvalidArgumentException(
-                    'Wybierz co najmniej jedno zdjęcie JPG lub PNG (maksymalnie 5 MB).',
-                );
+                throw new InvalidArgumentException(t('validation.ticket.photo.missing'));
             }
 
             $storedPhotos = $this->photoService->store($id, $validatedPhotos);
@@ -277,7 +275,7 @@ final class TicketController extends AppController
             http_response_code(500);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                photoError: 'Nie udało się zapisać zdjęć. Spróbuj ponownie.',
+                photoError: t('validation.ticket.photo.save_failed'),
             ));
             return;
         }
@@ -384,7 +382,7 @@ final class TicketController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail($csrfToken, function () use ($id): void {
-            $this->render('ticket', $this->buildTicketViewContext($id, 'Nieprawidłowy token bezpieczeństwa.'));
+            $this->render('ticket', $this->buildTicketViewContext($id, t('auth.csrf_error')));
         })) {
 
             return;
@@ -397,7 +395,7 @@ final class TicketController extends AppController
 
         if ($status === null) {
             http_response_code(422);
-            $this->render('ticket', $this->buildTicketViewContext($id, 'Wybierz poprawny status zgłoszenia.'));
+            $this->render('ticket', $this->buildTicketViewContext($id, t('validation.ticket.status')));
             return;
         }
 
@@ -406,7 +404,7 @@ final class TicketController extends AppController
         $isFinalStatus = in_array($status->value, ['CLOSED', 'RESOLVED'], true);
         if ($isFinalStatus && ($note === null || trim($note) === '')) {
             http_response_code(422);
-            $this->render('ticket', $this->buildTicketViewContext($id, 'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.'));
+            $this->render('ticket', $this->buildTicketViewContext($id, t('validation.ticket.final_status_note')));
             return;
         }
 
@@ -499,7 +497,7 @@ final class TicketController extends AppController
             function () use ($id): void {
                 $this->render('ticket', $this->buildTicketViewContext(
                     $id,
-                    priorityError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                    priorityError: t('auth.csrf_error'),
                 ));
             },
         )) {
@@ -510,7 +508,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                priorityError: 'Zmieniać priorytet można tylko na aktywnych zgłoszeniach.',
+                priorityError: t('validation.ticket.priority_active_only'),
             ));
             return;
         }
@@ -522,7 +520,7 @@ final class TicketController extends AppController
             http_response_code(422);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                priorityError: 'Wybierz poprawny priorytet.',
+                priorityError: t('validation.ticket.priority'),
             ));
             return;
         }
@@ -554,7 +552,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                priorityError: 'Nie udało się zmienić priorytetu zgłoszenia.',
+                priorityError: t('validation.ticket.priority_update_failed'),
             ));
             return;
         }
@@ -599,7 +597,7 @@ final class TicketController extends AppController
                 $this->render('ticket', $this->buildTicketViewContext(
                     $id,
                     null,
-                    'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                    t('auth.csrf_error'),
                 ));
             },
         )) {
@@ -611,7 +609,7 @@ final class TicketController extends AppController
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
                 null,
-                'Zgłoszenie nie jest już wolne — nie można zmienić chęci wzięcia go.',
+                t('validation.ticket.interest_closed'),
             ));
             return;
         }
@@ -650,7 +648,7 @@ final class TicketController extends AppController
             function () use ($id): void {
                 $this->render('ticket', $this->buildTicketViewContext(
                     $id,
-                    assignmentError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                    assignmentError: t('auth.csrf_error'),
                 ));
             },
         )) {
@@ -661,7 +659,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                assignmentError: 'Przypisywać i zdejmować technika można tylko na aktywnych zgłoszeniach.',
+                assignmentError: t('validation.ticket.assign_active_only'),
             ));
             return;
         }
@@ -684,7 +682,7 @@ final class TicketController extends AppController
                     http_response_code(422);
                     $this->render('ticket', $this->buildTicketViewContext(
                         $id,
-                        assignmentError: 'Wybierz poprawnego technika z listy.',
+                        assignmentError: t('validation.ticket.technician_invalid'),
                     ));
                     return;
                 }
@@ -695,7 +693,7 @@ final class TicketController extends AppController
                     http_response_code(422);
                     $this->render('ticket', $this->buildTicketViewContext(
                         $id,
-                        assignmentError: 'Wybrany technik nie istnieje lub jest nieaktywny.',
+                        assignmentError: t('validation.ticket.technician_unavailable'),
                     ));
                     return;
                 }
@@ -708,7 +706,7 @@ final class TicketController extends AppController
                     http_response_code(422);
                     $this->render('ticket', $this->buildTicketViewContext(
                         $id,
-                        assignmentError: 'Podaj poprawny początek wizyty.',
+                        assignmentError: t('validation.visit.start'),
                     ));
                     return;
                 }
@@ -721,7 +719,7 @@ final class TicketController extends AppController
                     http_response_code(422);
                     $this->render('ticket', $this->buildTicketViewContext(
                         $id,
-                        assignmentError: 'Czas wizyty musi być liczbą całkowitą większą od zera.',
+                        assignmentError: t('validation.visit.duration'),
                     ));
                     return;
                 }
@@ -748,7 +746,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                assignmentError: 'Nie udało się zaktualizować przypisania zgłoszenia.',
+                assignmentError: t('validation.ticket.assign_update_failed'),
             ));
             return;
         }
@@ -794,7 +792,7 @@ final class TicketController extends AppController
             function () use ($id): void {
                 $this->render('ticket', $this->buildTicketViewContext(
                     $id,
-                    visitError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                    visitError: t('auth.csrf_error'),
                 ));
             },
         )) {
@@ -805,7 +803,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                visitError: 'Zmieniać termin wizyty można tylko na aktywnych zgłoszeniach.',
+                visitError: t('validation.visit.active_only'),
             ));
             return;
         }
@@ -818,7 +816,7 @@ final class TicketController extends AppController
             http_response_code(422);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                visitError: 'Podaj poprawny początek wizyty.',
+                visitError: t('validation.visit.start'),
             ));
             return;
         }
@@ -831,7 +829,7 @@ final class TicketController extends AppController
             http_response_code(422);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                visitError: 'Czas wizyty musi być liczbą całkowitą większą od zera.',
+                visitError: t('validation.visit.duration'),
             ));
             return;
         }
@@ -851,7 +849,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                visitError: 'Nie udało się zaktualizować terminu wizyty.',
+                visitError: t('validation.visit.update_failed'),
             ));
             return;
         }
@@ -896,7 +894,7 @@ final class TicketController extends AppController
             function () use ($id): void {
                 $this->render('ticket', $this->buildTicketViewContext(
                     $id,
-                    arrivalError: 'Nieprawidłowy token bezpieczeństwa. Odśwież stronę i spróbuj ponownie.',
+                    arrivalError: t('auth.csrf_error'),
                 ));
             },
         )) {
@@ -907,7 +905,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                arrivalError: 'Potwierdzić przyjazd można tylko na aktywnych zgłoszeniach.',
+                arrivalError: t('validation.ticket.arrival_active_only'),
             ));
 
             return;
@@ -917,7 +915,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                arrivalError: 'Zgłoszenie nie ma współrzędnych lokalizacji klienta.',
+                arrivalError: t('validation.ticket.arrival_no_coordinates'),
             ));
 
             return;
@@ -927,7 +925,7 @@ final class TicketController extends AppController
             http_response_code(400);
             $this->render('ticket', $this->buildTicketViewContext(
                 $id,
-                arrivalError: 'Nie udało się zaktualizować lokalizacji technika.',
+                arrivalError: t('validation.ticket.arrival_update_failed'),
             ));
 
             return;

@@ -67,7 +67,9 @@ final class Routing
         foreach ($parts as &$part) {
             if (str_starts_with($part, '{') && str_ends_with($part, '}')) {
                 $parameterName = trim($part, '{}');
-                $part = '(?P<' . $parameterName . '>\d+)';
+                $part = $parameterName === 'id'
+                    ? '(?P<id>\d+)'
+                    : '(?P<' . $parameterName . '>[A-Za-z0-9_-]+)';
                 continue;
             }
 

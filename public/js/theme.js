@@ -12,7 +12,7 @@ function getCurrentTheme() {
 function getSavedTheme() {
     try {
         const theme = localStorage.getItem(storageKey);
-        return ['system', 'light', 'dark'].includes(theme) ? theme : null;
+        return ['light', 'dark'].includes(theme) ? theme : null;
     } catch (error) {
         return null;
     }
@@ -27,6 +27,11 @@ if (!['light', 'dark'].includes(document.documentElement.dataset.theme)) {
 
 function saveTheme(theme) {
     try {
+        if (theme === 'system') {
+            localStorage.removeItem(storageKey);
+            return;
+        }
+
         localStorage.setItem(storageKey, theme);
     } catch (error) {
         // Motyw nadal działa w bieżącym dokumencie.
@@ -45,11 +50,13 @@ function syncThemeToggle() {
         light: 'dark',
         dark: 'system',
     }[currentMode];
+    const themeLabels = {
+        light: themeToggle.dataset.labelLight ?? 'Switch to light theme',
+        dark: themeToggle.dataset.labelDark ?? 'Switch to dark theme',
+        system: themeToggle.dataset.labelSystem ?? 'Switch to system theme',
+    };
     themeToggle.setAttribute('aria-pressed', String(isDark));
-    themeToggle.setAttribute(
-        'aria-label',
-        `Ustaw ${nextMode === 'system' ? 'motyw systemowy' : `motyw ${nextMode}`}`
-    );
+    themeToggle.setAttribute('aria-label', themeLabels[nextMode] ?? themeLabels.light);
     themeToggle.dataset.mode = currentMode;
 
     if (themeIcon) {
@@ -77,7 +84,7 @@ themeToggle?.addEventListener('click', () => {
 });
 
 colorSchemeQuery.addEventListener('change', (event) => {
-    if (getSavedTheme() !== null && getSavedTheme() !== 'system') {
+    if (getSavedTheme() !== null) {
         return;
     }
 
