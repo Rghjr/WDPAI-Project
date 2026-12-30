@@ -46,7 +46,7 @@ final class ValidationService
     {
         if ($rule === 'required') {
             if (!is_string($value) || trim($value) === '') {
-                return 'Pole "' . $field . '" jest wymagane.';
+                return t('validation.required', ['field' => $this->fieldLabel($field)]);
             }
 
             return null;
@@ -54,7 +54,7 @@ final class ValidationService
 
         if ($rule === 'email') {
             if (is_string($value) && trim($value) !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
-                return 'Pole "' . $field . '" musi być poprawnym adresem e-mail.';
+                return t('validation.email', ['field' => $this->fieldLabel($field)]);
             }
 
             return null;
@@ -64,7 +64,10 @@ final class ValidationService
             $min = (int) $match[1];
             $length = is_string($value) ? strlen(trim($value)) : 0;
             if ($length < $min) {
-                return 'Pole "' . $field . '" musi mieć przynajmniej ' . $min . ' znaków.';
+                return t('validation.min_length', [
+                    'field' => $this->fieldLabel($field),
+                    'min' => $min,
+                ]);
             }
 
             return null;
@@ -74,7 +77,10 @@ final class ValidationService
             $max = (int) $match[1];
             $length = is_string($value) ? strlen(trim($value)) : 0;
             if ($length > $max) {
-                return 'Pole "' . $field . '" może mieć maksymalnie ' . $max . ' znaków.';
+                return t('validation.max_length', [
+                    'field' => $this->fieldLabel($field),
+                    'max' => $max,
+                ]);
             }
 
             return null;
@@ -83,7 +89,10 @@ final class ValidationService
         if (preg_match('/^matches:(\w+)$/', $rule, $match) === 1) {
             $otherField = $match[1];
             if (!isset($data[$otherField]) || $data[$otherField] !== $value) {
-                return 'Pole "' . $field . '" musi być identyczne z polem "' . $otherField . '".';
+                return t('validation.matches', [
+                    'field' => $this->fieldLabel($field),
+                    'other' => $this->fieldLabel($otherField),
+                ]);
             }
 
             return null;
@@ -92,7 +101,10 @@ final class ValidationService
         if (preg_match('/^in:(.+)$/', $rule, $match) === 1) {
             $allowed = explode(',', $match[1]);
             if (!in_array($value, $allowed, true)) {
-                return 'Pole "' . $field . '" musi mieć jedną z wartości: ' . implode(', ', $allowed) . '.';
+                return t('validation.in', [
+                    'field' => $this->fieldLabel($field),
+                    'allowed' => implode(', ', $allowed),
+                ]);
             }
 
             return null;
@@ -101,13 +113,21 @@ final class ValidationService
         if ($rule === 'unique') {
             if ($this->uniqueChecker !== null) {
                 if (!($this->uniqueChecker)($value)) {
-                    return 'Podana wartość już istnieje w systemie.';
+                    return t('validation.unique_taken');
                 }
             } else {
-                return 'Pole "' . $field . '" musi być unikalne.';
+                return t('validation.unique', ['field' => $this->fieldLabel($field)]);
             }
         }
 
         return null;
+    }
+
+    private function fieldLabel(string $field): string
+    {
+        $key = 'validation.field.' . $field;
+        $label = t($key);
+
+        return $label === $key ? $field : $label;
     }
 }

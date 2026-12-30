@@ -45,11 +45,13 @@ function syncThemeToggle() {
         light: 'dark',
         dark: 'system',
     }[currentMode];
+    const themeLabels = {
+        light: themeToggle.dataset.labelLight ?? 'Switch to light theme',
+        dark: themeToggle.dataset.labelDark ?? 'Switch to dark theme',
+        system: themeToggle.dataset.labelSystem ?? 'Switch to system theme',
+    };
     themeToggle.setAttribute('aria-pressed', String(isDark));
-    themeToggle.setAttribute(
-        'aria-label',
-        `Ustaw ${nextMode === 'system' ? 'motyw systemowy' : `motyw ${nextMode}`}`
-    );
+    themeToggle.setAttribute('aria-label', themeLabels[nextMode] ?? themeLabels.light);
     themeToggle.dataset.mode = currentMode;
 
     if (themeIcon) {

@@ -10,6 +10,8 @@ $isAdmin = ($_SESSION['role'] ?? '') === 'ADMIN';
 $isReporter = ($_SESSION['role'] ?? '') === 'REPORTER';
 $isAuthScreen = in_array($path, ['/login', '/register', '/forgot-password', '/reset-password'], true);
 $showAppNav = $isLoggedIn && !$isAuthScreen;
+$currentLanguage = currentLanguage();
+$redirectTarget = rawurlencode($currentUri);
 ?>
 <nav class="site-navigation" aria-label="<?= htmlspecialchars(t('nav.aria_main'), ENT_QUOTES, 'UTF-8') ?>">
     <div class="site-navigation__brand-wrapper">
@@ -93,7 +95,14 @@ $showAppNav = $isLoggedIn && !$isAuthScreen;
     <?php endif; ?>
 
     <div class="site-navigation__actions">
-        <button class="theme-toggle" type="button" aria-label="<?= htmlspecialchars(t('nav.theme_toggle'), ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false">
+        <div class="language-switch" role="group" aria-label="<?= htmlspecialchars(t('nav.language_switch'), ENT_QUOTES, 'UTF-8') ?>">
+            <?php foreach (supportedLanguages() as $language): ?>
+            <a href="/lang/<?= htmlspecialchars($language, ENT_QUOTES, 'UTF-8') ?>?redirect=<?= htmlspecialchars($redirectTarget, ENT_QUOTES, 'UTF-8') ?>" class="language-switch__link<?= $language === $currentLanguage ? ' active' : '' ?>" lang="<?= htmlspecialchars($language, ENT_QUOTES, 'UTF-8') ?>" hreflang="<?= htmlspecialchars($language, ENT_QUOTES, 'UTF-8') ?>"<?= $language === $currentLanguage ? ' aria-current="true"' : '' ?>>
+                <?= htmlspecialchars(strtoupper($language), ENT_QUOTES, 'UTF-8') ?>
+            </a>
+            <?php endforeach; ?>
+        </div>
+        <button class="theme-toggle" type="button" aria-label="<?= htmlspecialchars(t('nav.theme_toggle'), ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false" data-label-light="<?= htmlspecialchars(t('nav.theme_mode_light'), ENT_QUOTES, 'UTF-8') ?>" data-label-dark="<?= htmlspecialchars(t('nav.theme_mode_dark'), ENT_QUOTES, 'UTF-8') ?>" data-label-system="<?= htmlspecialchars(t('nav.theme_mode_system'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="theme-toggle__icon" aria-hidden="true">☾</span>
         </button>
 

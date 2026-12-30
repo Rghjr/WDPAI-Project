@@ -397,11 +397,13 @@ final class SecurityController extends AppController
             return;
         }
 
+        $language = currentLanguage();
+        $sessionName = session_name();
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {
             $cookieParameters = session_get_cookie_params();
-            setcookie(session_name(), '', [
+            setcookie($sessionName, '', [
                 'expires' => time() - 42000,
                 'path' => $cookieParameters['path'],
                 'domain' => $cookieParameters['domain'],
@@ -412,6 +414,10 @@ final class SecurityController extends AppController
         }
 
         session_destroy();
+        unset($_COOKIE[$sessionName]);
+        session_id(session_create_id());
+        session_start();
+        $_SESSION['lang'] = $language;
 
         $this->redirect('/login');
     }

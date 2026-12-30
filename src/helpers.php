@@ -2,13 +2,57 @@
 
 declare(strict_types=1);
 
-function t(string $key): string
+/**
+ * @return list<string>
+ */
+function supportedLanguages(): array
 {
-    static $catalog = null;
+    return ['pl', 'en'];
+}
 
-    if ($catalog === null) {
-        $catalog = require dirname(__DIR__) . '/lang/pl.php';
+function currentLanguage(): string
+{
+    $language = $_SESSION['lang'] ?? null;
+
+    return is_string($language) && in_array($language, supportedLanguages(), true)
+        ? $language
+        : 'pl';
+}
+
+/**
+ * @param array<string, string|int> $replacements
+ */
+function t(string $key, array $replacements = []): string
+{
+    static $catalogs = [];
+
+    $language = currentLanguage();
+
+    if (!array_key_exists($language, $catalogs)) {
+        $catalogs[$language] = [];
+        $path = dirname(__DIR__) . '/lang/' . $language . '.php';
+
+        if (is_file($path)) {
+            $catalog = require $path;
+            if (is_array($catalog)) {
+                $catalogs[$language] = $catalog;
+            }
+        }
     }
 
-    return isset($catalog[$key]) && is_string($catalog[$key]) ? $catalog[$key] : $key;
+    $message = $catalogs[$language][$key] ?? null;
+    if (!is_string($message)) {
+        return $key;
+    }
+
+    if ($replacements === []) {
+        return $message;
+    }
+
+    $pairs = [];
+    foreach ($replacements as $name => $value) {
+        $pairs[':' . $name] = (string) $value;
+    }
+
+    return strtr($message, $pairs);
 }
