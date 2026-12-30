@@ -89,7 +89,7 @@ final class AssetController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail($csrfToken, function () use ($old, $lockedClientId): void {
-            $this->renderAddAsset(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old, $lockedClientId);
+            $this->renderAddAsset(['form' => t('auth.csrf_error')], $old, $lockedClientId);
         })) {
 
             return;
@@ -148,7 +148,7 @@ final class AssetController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail($csrfToken, function () use ($asset, $old): void {
-            $this->renderReviewAsset($asset, ['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+            $this->renderReviewAsset($asset, ['form' => t('auth.csrf_error')], $old);
         })) {
             return;
         }
@@ -156,7 +156,7 @@ final class AssetController extends AppController
         $decision = $_POST['decision'] ?? '';
         if (!is_string($decision) || !in_array($decision, ['save', 'approve', 'reject'], true)) {
             http_response_code(400);
-            $this->renderReviewAsset($asset, ['form' => 'Wybierz poprawną akcję dyspozytora.'], $old);
+            $this->renderReviewAsset($asset, ['form' => t('validation.asset.review_action')], $old);
 
             return;
         }
@@ -272,23 +272,23 @@ final class AssetController extends AppController
     private function validateAssetInput(array $old, ?int $excludeAssetId = null, ?int $lockedClientId = null): array
     {
         $errors = [];
-        $clientId = $lockedClientId ?? $this->validatedForeignKey('client_id', 'Wybierz klienta istniejącego w bazie.', $errors, $this->assetRepository->clientExists(...));
-        $categoryId = $this->validatedForeignKey('category_id', 'Wybierz kategorię istniejącą w bazie.', $errors, $this->assetRepository->categoryExists(...));
-        $assignedTechnicianId = $this->validatedOptionalForeignKey('assigned_technician_id', 'Wybierz aktywnego technika istniejącego w bazie.', $errors, $this->assetRepository->technicianExists(...));
+        $clientId = $lockedClientId ?? $this->validatedForeignKey('client_id', t('validation.asset.client'), $errors, $this->assetRepository->clientExists(...));
+        $categoryId = $this->validatedForeignKey('category_id', t('validation.asset.category'), $errors, $this->assetRepository->categoryExists(...));
+        $assignedTechnicianId = $this->validatedOptionalForeignKey('assigned_technician_id', t('validation.asset.technician'), $errors, $this->assetRepository->technicianExists(...));
 
-        $name = $this->validatedText('name', 150, true, $errors, 'Nazwa urządzenia jest wymagana i może mieć maksymalnie 150 znaków.');
-        $serialNumber = $this->validatedText('serial_number', 64, true, $errors, 'Numer seryjny jest wymagany i może mieć maksymalnie 64 znaki.');
+        $name = $this->validatedText('name', 150, true, $errors, t('validation.asset.name'));
+        $serialNumber = $this->validatedText('serial_number', 64, true, $errors, t('validation.asset.serial_required'));
         if ($serialNumber !== null && $this->assetRepository->serialNumberExists($serialNumber, $excludeAssetId)) {
-            $errors['serial_number'] = 'Urządzenie o tym numerze seryjnym już istnieje.';
+            $errors['serial_number'] = t('validation.asset.serial_unique');
         }
-        $manufacturer = $this->validatedText('manufacturer', 120, false, $errors, 'Producent może mieć maksymalnie 120 znaków.');
-        $model = $this->validatedText('model', 120, false, $errors, 'Model może mieć maksymalnie 120 znaków.');
-        $udtNumber = $this->validatedText('udt_number', 64, false, $errors, 'Numer UDT może mieć maksymalnie 64 znaki.');
-        $locationDetails = $this->validatedText('location_details', 255, false, $errors, 'Lokalizacja może mieć maksymalnie 255 znaków.');
+        $manufacturer = $this->validatedText('manufacturer', 120, false, $errors, t('validation.asset.manufacturer'));
+        $model = $this->validatedText('model', 120, false, $errors, t('validation.asset.model'));
+        $udtNumber = $this->validatedText('udt_number', 64, false, $errors, t('validation.asset.udt_number'));
+        $locationDetails = $this->validatedText('location_details', 255, false, $errors, t('validation.asset.location'));
 
         $status = AssetStatus::tryFrom($old['status']);
         if ($status === null) {
-            $errors['status'] = 'Wybierz poprawny status urządzenia.';
+            $errors['status'] = t('validation.asset.status');
         }
 
         $productionYear = $this->validatedProductionYear($old['production_year'], $errors);
@@ -399,7 +399,7 @@ final class AssetController extends AppController
             return null;
         }
         if (!ctype_digit($value) || (int) $value < 1950 || (int) $value > 2100) {
-            $errors['production_year'] = 'Rok produkcji musi mieścić się w zakresie 1950–2100.';
+            $errors['production_year'] = t('validation.asset.production_year');
 
             return null;
         }
@@ -415,7 +415,7 @@ final class AssetController extends AppController
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         if ($date === false || $date->format('Y-m-d') !== $value) {
-            $errors['next_inspection_at'] = 'Podaj poprawną datę następnego przeglądu.';
+            $errors['next_inspection_at'] = t('validation.asset.next_inspection');
 
             return null;
         }

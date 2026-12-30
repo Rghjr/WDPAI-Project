@@ -46,7 +46,7 @@ final class ClientController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($old): void {
-            $this->renderAddClient(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+            $this->renderAddClient(['form' => t('auth.csrf_error')], $old);
         })) {
             return;
         }
@@ -99,7 +99,7 @@ final class ClientController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($client, $old): void {
-            $this->renderEditClient($client, ['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+            $this->renderEditClient($client, ['form' => t('auth.csrf_error')], $old);
         })) {
             return;
         }

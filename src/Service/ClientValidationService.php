@@ -22,21 +22,21 @@ final class ClientValidationService
             'name',
             150,
             $errors,
-            'Nazwa firmy jest wymagana i może mieć maksymalnie 150 znaków.',
+            t('validation.client.name'),
         );
         $address = $this->validatedText(
             $input['address'] ?? '',
             'address',
             200,
             $errors,
-            'Adres jest wymagany i może mieć maksymalnie 200 znaków.',
+            t('validation.client.address'),
         );
         $city = $this->validatedText(
             $input['city'] ?? '',
             'city',
             100,
             $errors,
-            'Miasto jest wymagane i może mieć maksymalnie 100 znaków.',
+            t('validation.client.city'),
         );
         $latitude = $this->validatedCoordinate(
             $input['latitude'] ?? '',
@@ -44,7 +44,7 @@ final class ClientValidationService
             -90.0,
             90.0,
             $errors,
-            'Podaj szerokość geograficzną z zakresu od -90 do 90.',
+            t('validation.client.latitude'),
         );
         $longitude = $this->validatedCoordinate(
             $input['longitude'] ?? '',
@@ -52,7 +52,7 @@ final class ClientValidationService
             -180.0,
             180.0,
             $errors,
-            'Podaj długość geograficzną z zakresu od -180 do 180.',
+            t('validation.client.longitude'),
         );
 
         return [

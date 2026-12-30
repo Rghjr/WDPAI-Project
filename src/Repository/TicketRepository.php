@@ -485,9 +485,7 @@ final class TicketRepository implements TicketLookupInterface
             in_array($newStatus->value, ['RESOLVED', 'CLOSED'], true)
             && $trimmedNote === ''
         ) {
-            throw new \InvalidArgumentException(
-                'Przejście na status "Zamknięte" lub "Rozwiązane" wymaga wprowadzenia notatki.',
-            );
+            throw new \InvalidArgumentException(t('validation.ticket.final_status_note'));
         }
 
         $this->pdo->beginTransaction();
@@ -798,9 +796,7 @@ final class TicketRepository implements TicketLookupInterface
         ]);
 
         if ($stmt->fetchColumn() !== false) {
-            throw new VisitConflictException(
-                'Termin wizyty koliduje z inną wizytą tego technika — wizyty nie mogą się nakładać ani stykać.',
-            );
+            throw new VisitConflictException(t('validation.visit.conflict'));
         }
     }
 
@@ -808,7 +804,7 @@ final class TicketRepository implements TicketLookupInterface
     {
         if ($exception instanceof PDOException && (string) $exception->getCode() === '23P01') {
             return new VisitConflictException(
-                'Termin wizyty koliduje z inną wizytą tego technika — wizyty nie mogą się nakładać ani stykać.',
+                t('validation.visit.conflict'),
                 0,
                 $exception,
             );

@@ -33,7 +33,7 @@ final class VisitScheduleService
             $start === false
             || (is_array($errors) && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
         ) {
-            throw new InvalidArgumentException('Nieprawidłowy początek wizyty.');
+            throw new InvalidArgumentException(t('validation.visit.start_invalid'));
         }
 
         return $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:sP');
@@ -48,7 +48,7 @@ final class VisitScheduleService
 
         $duration = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($duration === false) {
-            throw new InvalidArgumentException('Czas wizyty musi być liczbą całkowitą większą od zera.');
+            throw new InvalidArgumentException(t('validation.visit.duration'));
         }
 
         return $duration;
