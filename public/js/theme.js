@@ -12,7 +12,7 @@ function getCurrentTheme() {
 function getSavedTheme() {
     try {
         const theme = localStorage.getItem(storageKey);
-        return ['system', 'light', 'dark'].includes(theme) ? theme : null;
+        return ['light', 'dark'].includes(theme) ? theme : null;
     } catch (error) {
         return null;
     }
@@ -27,6 +27,11 @@ if (!['light', 'dark'].includes(document.documentElement.dataset.theme)) {
 
 function saveTheme(theme) {
     try {
+        if (theme === 'system') {
+            localStorage.removeItem(storageKey);
+            return;
+        }
+
         localStorage.setItem(storageKey, theme);
     } catch (error) {
         // Motyw nadal działa w bieżącym dokumencie.
@@ -79,7 +84,7 @@ themeToggle?.addEventListener('click', () => {
 });
 
 colorSchemeQuery.addEventListener('change', (event) => {
-    if (getSavedTheme() !== null && getSavedTheme() !== 'system') {
+    if (getSavedTheme() !== null) {
         return;
     }
 
