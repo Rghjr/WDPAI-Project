@@ -77,8 +77,20 @@ $mapJson = json_encode(
                     'summary' => 'map_js.summary',
                     'loading' => 'map_js.loading',
                     'loadFailed' => 'map_js.load_failed',
+                    'selectionTicket' => 'map_js.selection_ticket',
+                    'selectionTechnician' => 'map_js.selection_technician',
                 ]) ?>"
             ></div>
+
+            <aside
+                id="map-selection"
+                class="map-selection"
+                aria-live="polite"
+                aria-label="<?= htmlspecialchars(t('map.selection_aria'), ENT_QUOTES, 'UTF-8') ?>"
+                data-empty="<?= htmlspecialchars(t('map.selection_empty'), ENT_QUOTES, 'UTF-8') ?>"
+            >
+                <p class="map-selection__empty"><?= htmlspecialchars(t('map.selection_empty'), ENT_QUOTES, 'UTF-8') ?></p>
+            </aside>
 
             <div class="map-legend" aria-label="<?= htmlspecialchars(t('map.legend_aria'), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="map-legend__group">

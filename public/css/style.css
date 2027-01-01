@@ -1573,6 +1573,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: flex;
     flex-direction: column;
     gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
 }
 
 .demo-account-pill {
@@ -1580,11 +1582,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     justify-content: space-between;
     align-items: center;
     gap: 10px;
+    width: 100%;
     padding: 8px 12px;
     background: var(--clr-bg-card-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     font-size: 0.8rem;
+    color: inherit;
+    text-align: left;
     cursor: pointer;
     transition: all 0.15s ease;
 }
@@ -2711,19 +2716,100 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: var(--clr-text-main);
 }
 
+.map-popup__kicker {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--clr-text-muted);
+}
+
 .map-popup__title {
     font-size: 0.9rem;
+    color: var(--clr-text-main);
 }
 
 .map-popup__line {
     margin: 0;
     font-size: 0.8rem;
     line-height: 1.35;
+    color: var(--clr-text-main);
 }
 
 .map-popup__link {
     margin-top: 6px;
     align-self: flex-start;
+}
+
+.map-selection {
+    padding: 16px 18px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--clr-bg-card);
+    color: var(--clr-text-main);
+    box-shadow: var(--clr-shadow-card);
+}
+
+.map-selection .map-popup {
+    min-width: 0;
+    max-width: none;
+}
+
+.map-selection__empty {
+    margin: 0;
+    color: var(--clr-text-muted);
+    font-size: 0.9rem;
+}
+
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-container .leaflet-tooltip,
+.leaflet-tooltip,
+.leaflet-container .map-pin-tooltip,
+.map-pin-tooltip {
+    background: var(--clr-bg-card) !important;
+    background-color: var(--clr-bg-card) !important;
+    color: var(--clr-text-main) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+
+.leaflet-container .leaflet-popup-content,
+.leaflet-popup-content,
+.leaflet-container .leaflet-tooltip,
+.leaflet-tooltip,
+.leaflet-container .leaflet-popup-content p,
+.leaflet-popup-content p,
+.leaflet-container .leaflet-popup-content strong,
+.leaflet-popup-content strong {
+    color: var(--clr-text-main) !important;
+}
+
+.leaflet-container .leaflet-popup-content p,
+.leaflet-popup-content p {
+    margin: 0;
+}
+
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before,
+.leaflet-tooltip-top::before,
+.leaflet-tooltip-bottom::before,
+.leaflet-tooltip-left::before,
+.leaflet-tooltip-right::before {
+    border-top-color: var(--clr-bg-card) !important;
+    border-bottom-color: var(--clr-bg-card) !important;
+    border-left-color: var(--clr-bg-card) !important;
+    border-right-color: var(--clr-bg-card) !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button,
+a.leaflet-popup-close-button {
+    color: var(--clr-text-muted) !important;
 }
 
 .map-legend {
