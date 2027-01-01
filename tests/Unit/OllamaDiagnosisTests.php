@@ -267,11 +267,12 @@ final class OllamaDiagnosisTests extends TestCase
             'parts' => 'Czujnik PT100',
         ], $valid);
 
-        $fallback = OllamaService::parseModelResponse(OllamaClient::UNAVAILABLE_MESSAGE);
+        $unavailable = OllamaClient::unavailableMessage();
+        $fallback = OllamaService::parseModelResponse($unavailable);
         $this->assertSame([
-            'cause' => OllamaClient::UNAVAILABLE_MESSAGE,
-            'checks' => OllamaClient::UNAVAILABLE_MESSAGE,
-            'parts' => OllamaClient::UNAVAILABLE_MESSAGE,
+            'cause' => $unavailable,
+            'checks' => $unavailable,
+            'parts' => $unavailable,
         ], $fallback);
     }
 

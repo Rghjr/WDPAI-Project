@@ -25,16 +25,18 @@ final class MailService implements InspectionReminderNotifierInterface
     public function sendWelcomeEmail(string $recipientEmail, string $firstName): void
     {
         $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
+        $body = t('mail.welcome.body');
+        $followUp = t('mail.welcome.follow_up');
 
         $this->sendHtmlMessage(
             $recipientEmail,
-            'Dziękujemy za rejestrację w AssetFix AI, ' . $firstName . '!',
-            '<p>Cześć ' . $safeFirstName . '!</p>'
-                . '<p>Dziękujemy za rejestrację w AssetFix AI. Twoje konto zostało utworzone i oczekuje na zatwierdzenie przez administratora.</p>'
-                . '<p>Po zatwierdzeniu konta będziesz mógł się zalogować do panelu AssetFix AI.</p>',
-            'Cześć ' . $firstName . "!\n\n"
-                . "Dziękujemy za rejestrację w AssetFix AI. Twoje konto zostało utworzone i oczekuje na zatwierdzenie przez administratora.\n\n"
-                . 'Po zatwierdzeniu konta będziesz mógł się zalogować do panelu AssetFix AI.',
+            t('mail.welcome.subject', ['name' => $firstName]),
+            '<p>' . t('mail.greeting', ['name' => $safeFirstName]) . '</p>'
+                . '<p>' . $body . '</p>'
+                . '<p>' . $followUp . '</p>',
+            t('mail.greeting', ['name' => $firstName]) . "\n\n"
+                . $body . "\n\n"
+                . $followUp,
             'Nie udało się wysłać e-maila powitalnego.',
         );
     }
@@ -43,18 +45,19 @@ final class MailService implements InspectionReminderNotifierInterface
     {
         $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
         $safeResetUrl = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
+        $notice = t('mail.password_reset.notice');
 
         $this->sendHtmlMessage(
             $recipientEmail,
-            'Resetowanie hasła w AssetFix AI',
-            '<p>Cześć ' . $safeFirstName . '!</p>'
-                . '<p>Otrzymaliśmy prośbę o zmianę hasła do Twojego konta AssetFix AI. Kliknij poniższy link, aby ustawić nowe hasło:</p>'
+            t('mail.password_reset.subject'),
+            '<p>' . t('mail.greeting', ['name' => $safeFirstName]) . '</p>'
+                . '<p>' . t('mail.password_reset.body_html') . '</p>'
                 . '<p><a href="' . $safeResetUrl . '">' . $safeResetUrl . '</a></p>'
-                . '<p>Link jest jednorazowy i wygasa po godzinie. Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.</p>',
-            'Cześć ' . $firstName . "!\n\n"
-                . "Otrzymaliśmy prośbę o zmianę hasła do Twojego konta AssetFix AI. Otwórz poniższy link, aby ustawić nowe hasło:\n"
+                . '<p>' . $notice . '</p>',
+            t('mail.greeting', ['name' => $firstName]) . "\n\n"
+                . t('mail.password_reset.body_plain') . "\n"
                 . $resetUrl . "\n\n"
-                . "Link jest jednorazowy i wygasa po godzinie. Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.\n",
+                . $notice . "\n",
             'Nie udało się wysłać e-maila resetowania hasła.',
         );
     }
@@ -63,18 +66,21 @@ final class MailService implements InspectionReminderNotifierInterface
     {
         $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
         $safeReason = nl2br(htmlspecialchars($reason, ENT_QUOTES, 'UTF-8'));
+        $body = t('mail.account_rejected.body');
+        $reasonLabel = t('mail.account_rejected.reason_label');
+        $notice = t('mail.account_rejected.notice');
 
         $this->sendHtmlMessage(
             $recipientEmail,
-            'Twoje konto AssetFix AI nie zostało aktywowane',
-            '<p>Cześć ' . $safeFirstName . '!</p>'
-                . '<p>Twoje zgłoszenie rejestracji konta w AssetFix AI zostało odrzucone przez administratora.</p>'
-                . '<p><strong>Powód odrzucenia:</strong><br>' . $safeReason . '</p>'
-                . '<p>Nie możesz zalogować się na to konto. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem systemu.</p>',
-            'Cześć ' . $firstName . "!\n\n"
-                . "Twoje zgłoszenie rejestracji konta w AssetFix AI zostało odrzucone przez administratora.\n\n"
-                . "Powód odrzucenia:\n" . $reason . "\n\n"
-                . "Nie możesz zalogować się na to konto. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem systemu.\n",
+            t('mail.account_rejected.subject'),
+            '<p>' . t('mail.greeting', ['name' => $safeFirstName]) . '</p>'
+                . '<p>' . $body . '</p>'
+                . '<p><strong>' . $reasonLabel . '</strong><br>' . $safeReason . '</p>'
+                . '<p>' . $notice . '</p>',
+            t('mail.greeting', ['name' => $firstName]) . "\n\n"
+                . $body . "\n\n"
+                . $reasonLabel . "\n" . $reason . "\n\n"
+                . $notice . "\n",
             'Nie udało się wysłać e-maila o odrzuceniu konta.',
         );
     }
@@ -87,28 +93,32 @@ final class MailService implements InspectionReminderNotifierInterface
     ): void {
         $safeFirstName = htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8');
         $safeRole = htmlspecialchars($roleName, ENT_QUOTES, 'UTF-8');
+        $body = t('mail.account_activated.body');
+        $roleLabel = t('mail.account_activated.role_label');
+        $companyLabel = t('mail.account_activated.company_label');
+        $notice = t('mail.account_activated.notice');
         $companyHtml = '';
         $companyAlt = '';
 
         if ($companyName !== null && $companyName !== '') {
             $safeCompany = htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8');
-            $companyHtml = '<p><strong>Przypisana firma:</strong> ' . $safeCompany . '</p>';
-            $companyAlt = 'Przypisana firma: ' . $companyName . "\n";
+            $companyHtml = '<p><strong>' . $companyLabel . '</strong> ' . $safeCompany . '</p>';
+            $companyAlt = $companyLabel . ' ' . $companyName . "\n";
         }
 
         $this->sendHtmlMessage(
             $recipientEmail,
-            'Twoje konto AssetFix AI zostało aktywowane',
-            '<p>Cześć ' . $safeFirstName . '!</p>'
-                . '<p>Twoje konto w AssetFix AI zostało aktywowane.</p>'
-                . '<p><strong>Rola w systemie:</strong> ' . $safeRole . '</p>'
+            t('mail.account_activated.subject'),
+            '<p>' . t('mail.greeting', ['name' => $safeFirstName]) . '</p>'
+                . '<p>' . $body . '</p>'
+                . '<p><strong>' . $roleLabel . '</strong> ' . $safeRole . '</p>'
                 . $companyHtml
-                . '<p>Możesz już zalogować się do panelu AssetFix AI.</p>',
-            'Cześć ' . $firstName . "!\n\n"
-                . "Twoje konto w AssetFix AI zostało aktywowane.\n\n"
-                . 'Rola w systemie: ' . $roleName . "\n"
+                . '<p>' . $notice . '</p>',
+            t('mail.greeting', ['name' => $firstName]) . "\n\n"
+                . $body . "\n\n"
+                . $roleLabel . ' ' . $roleName . "\n"
                 . $companyAlt
-                . "Możesz już zalogować się do panelu AssetFix AI.\n",
+                . $notice . "\n",
             'Nie udało się wysłać e-maila o aktywacji konta.',
         );
     }
@@ -130,31 +140,43 @@ final class MailService implements InspectionReminderNotifierInterface
         $safeChangedBy = htmlspecialchars($changedByName, ENT_QUOTES, 'UTF-8');
         $ticketUrl = $this->appUrl() . '/tickets/' . $ticketId;
         $safeTicketUrl = htmlspecialchars($ticketUrl, ENT_QUOTES, 'UTF-8');
+        $statusLabel = t('mail.ticket_status.status_label');
+        $changedByLabel = t('mail.ticket_status.changed_by_label');
+        $noteLabel = t('mail.ticket_status.note_label');
+        $linkLabel = t('mail.ticket_status.link');
+        $introHtml = t('mail.ticket_status.body_html', [
+            'id' => $ticketId,
+            'title' => $safeTitle,
+        ]);
+        $introPlain = t('mail.ticket_status.body_plain', [
+            'id' => $ticketId,
+            'title' => $ticketTitle,
+        ]);
 
         $noteHtml = '';
         $noteAlt = '';
         if ($note !== null && trim($note) !== '') {
-            $noteHtml = '<p><strong>Notatka serwisowa:</strong><br>'
+            $noteHtml = '<p><strong>' . $noteLabel . '</strong><br>'
                 . nl2br(htmlspecialchars($note, ENT_QUOTES, 'UTF-8'))
                 . '</p>';
-            $noteAlt = "Notatka serwisowa:\n" . $note . "\n\n";
+            $noteAlt = $noteLabel . "\n" . $note . "\n\n";
         }
 
         $this->sendHtmlMessage(
             $recipientEmail,
-            'Zmiana statusu zgłoszenia #WO-' . $ticketId . ': ' . $newStatusLabel,
-            '<p>Cześć ' . $safeFirstName . '!</p>'
-                . '<p>Status Twojego zgłoszenia <strong>#WO-' . $ticketId . ' – ' . $safeTitle . '</strong> został zmieniony.</p>'
-                . '<p><strong>Status:</strong> ' . $safeOldStatus . ' &rarr; ' . $safeNewStatus . '</p>'
-                . '<p><strong>Zmienił(a):</strong> ' . $safeChangedBy . '</p>'
+            t('mail.ticket_status.subject', ['id' => $ticketId, 'status' => $newStatusLabel]),
+            '<p>' . t('mail.greeting', ['name' => $safeFirstName]) . '</p>'
+                . '<p>' . $introHtml . '</p>'
+                . '<p><strong>' . $statusLabel . '</strong> ' . $safeOldStatus . ' &rarr; ' . $safeNewStatus . '</p>'
+                . '<p><strong>' . $changedByLabel . '</strong> ' . $safeChangedBy . '</p>'
                 . $noteHtml
-                . '<p><a href="' . $safeTicketUrl . '">Zobacz zgłoszenie w AssetFix AI</a></p>',
-            'Cześć ' . $firstName . "!\n\n"
-                . 'Status Twojego zgłoszenia #WO-' . $ticketId . ' – ' . $ticketTitle . " został zmieniony.\n\n"
-                . 'Status: ' . $oldStatusLabel . ' -> ' . $newStatusLabel . "\n"
-                . 'Zmienił(a): ' . $changedByName . "\n\n"
+                . '<p><a href="' . $safeTicketUrl . '">' . $linkLabel . '</a></p>',
+            t('mail.greeting', ['name' => $firstName]) . "\n\n"
+                . $introPlain . "\n\n"
+                . $statusLabel . ' ' . $oldStatusLabel . ' -> ' . $newStatusLabel . "\n"
+                . $changedByLabel . ' ' . $changedByName . "\n\n"
                 . $noteAlt
-                . 'Zobacz zgłoszenie w AssetFix AI: ' . $ticketUrl . "\n",
+                . $linkLabel . ': ' . $ticketUrl . "\n",
             'Nie udało się wysłać e-maila o zmianie statusu zgłoszenia.',
         );
     }
@@ -177,20 +199,22 @@ final class MailService implements InspectionReminderNotifierInterface
         $safeSerialNumber = htmlspecialchars($serialNumber, ENT_QUOTES, 'UTF-8');
         $assetUrl = $this->appUrl() . '/assets/' . $assetId;
         $safeAssetUrl = htmlspecialchars($assetUrl, ENT_QUOTES, 'UTF-8');
+        $linkLabel = t('mail.inspection.link');
 
         $greetingHtml = trim($firstName) !== ''
-            ? '<p>Cześć ' . $safeFirstName . '!</p>'
-            : '<p>Cześć!</p>';
+            ? '<p>' . t('mail.greeting', ['name' => $safeFirstName]) . '</p>'
+            : '<p>' . t('mail.greeting_generic') . '</p>';
         $greetingAlt = trim($firstName) !== ''
-            ? 'Cześć ' . $firstName . "!\n\n"
-            : "Cześć!\n\n";
+            ? t('mail.greeting', ['name' => $firstName]) . "\n\n"
+            : t('mail.greeting_generic') . "\n\n";
 
         $clientHtml = '';
         $clientAlt = '';
         if ($clientName !== null && trim($clientName) !== '') {
             $safeClientName = htmlspecialchars($clientName, ENT_QUOTES, 'UTF-8');
-            $clientHtml = '<p><strong>Klient:</strong> ' . $safeClientName . '</p>';
-            $clientAlt = 'Klient: ' . $clientName . "\n";
+            $clientLabel = t('mail.inspection.client_label');
+            $clientHtml = '<p><strong>' . $clientLabel . '</strong> ' . $safeClientName . '</p>';
+            $clientAlt = $clientLabel . ' ' . $clientName . "\n";
         }
 
         $itemsListHtml = '';
@@ -204,19 +228,25 @@ final class MailService implements InspectionReminderNotifierInterface
 
         $this->sendHtmlMessage(
             $recipientEmail,
-            'Przypomnienie o terminie: ' . $assetName . ' (za ' . $daysUntil . ' dni)',
+            t('mail.inspection.subject', ['asset' => $assetName, 'days' => $daysUntil]),
             $greetingHtml
-                . '<p>Przypominamy, że za ' . $daysUntil . ' dni upływa termin dla maszyny '
-                . '<strong>' . $safeAssetName . '</strong> (nr seryjny: ' . $safeSerialNumber . ').</p>'
+                . '<p>' . t('mail.inspection.body_html', [
+                    'asset' => $safeAssetName,
+                    'serial' => $safeSerialNumber,
+                    'days' => $daysUntil,
+                ]) . '</p>'
                 . $clientHtml
                 . '<ul>' . $itemsListHtml . '</ul>'
-                . '<p><a href="' . $safeAssetUrl . '">Zobacz kartę maszyny w AssetFix AI</a></p>',
+                . '<p><a href="' . $safeAssetUrl . '">' . $linkLabel . '</a></p>',
             $greetingAlt
-                . 'Przypominamy, że za ' . $daysUntil . ' dni upływa termin dla maszyny '
-                . $assetName . ' (nr seryjny: ' . $serialNumber . ").\n\n"
+                . t('mail.inspection.body_plain', [
+                    'asset' => $assetName,
+                    'serial' => $serialNumber,
+                    'days' => $daysUntil,
+                ]) . "\n\n"
                 . $clientAlt
                 . $itemsListAlt
-                . "\nZobacz kartę maszyny w AssetFix AI: " . $assetUrl . "\n",
+                . "\n" . $linkLabel . ': ' . $assetUrl . "\n",
             'Nie udało się wysłać e-maila z przypomnieniem o przeglądzie.',
         );
     }

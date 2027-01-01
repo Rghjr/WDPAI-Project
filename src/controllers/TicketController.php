@@ -452,8 +452,8 @@ final class TicketController extends AppController
                 $reporter->firstName,
                 $ticket->id,
                 $ticket->title,
-                $ticket->status->label(),
-                $newStatus->label(),
+                t('ticket_status.' . strtolower($ticket->status->value)),
+                t('ticket_status.' . strtolower($newStatus->value)),
                 $note,
                 $changedByName,
             );

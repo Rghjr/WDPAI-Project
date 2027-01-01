@@ -12,7 +12,6 @@ final class OllamaClient implements OllamaClientInterface
     public const DEFAULT_URL = 'http://ollama:11434';
     public const DEFAULT_MODEL = 'llama3';
     public const TIMEOUT_SECONDS = 90;
-    public const UNAVAILABLE_MESSAGE = 'Diagnoza jest niedostępna';
 
     private string $url;
     private string $model;
@@ -28,6 +27,11 @@ final class OllamaClient implements OllamaClientInterface
         $this->timeoutSeconds = $timeoutSeconds > 0 ? $timeoutSeconds : self::TIMEOUT_SECONDS;
     }
 
+    public static function unavailableMessage(): string
+    {
+        return t('diagnosis.unavailable');
+    }
+
     public function generate(string $prompt): string
     {
         $payload = json_encode(
@@ -40,7 +44,7 @@ final class OllamaClient implements OllamaClientInterface
         );
 
         if ($payload === false) {
-            return self::UNAVAILABLE_MESSAGE;
+            return self::unavailableMessage();
         }
 
         $handle = null;
@@ -48,7 +52,7 @@ final class OllamaClient implements OllamaClientInterface
         try {
             $handle = curl_init($this->url . '/api/generate');
             if ($handle === false) {
-                return self::UNAVAILABLE_MESSAGE;
+                return self::unavailableMessage();
             }
 
             curl_setopt_array(
@@ -65,7 +69,7 @@ final class OllamaClient implements OllamaClientInterface
             $body = curl_exec($handle);
             $statusCode = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         } catch (Throwable) {
-            return self::UNAVAILABLE_MESSAGE;
+            return self::unavailableMessage();
         } finally {
             if ($handle instanceof CurlHandle) {
                 curl_close($handle);
@@ -73,17 +77,17 @@ final class OllamaClient implements OllamaClientInterface
         }
 
         if (!is_string($body) || $statusCode < 200 || $statusCode >= 300) {
-            return self::UNAVAILABLE_MESSAGE;
+            return self::unavailableMessage();
         }
 
         $decoded = json_decode($body, true);
         if (!is_array($decoded)) {
-            return self::UNAVAILABLE_MESSAGE;
+            return self::unavailableMessage();
         }
 
         $response = $decoded['response'] ?? null;
         if (!is_string($response) || trim($response) === '') {
-            return self::UNAVAILABLE_MESSAGE;
+            return self::unavailableMessage();
         }
 
         return trim($response);

@@ -107,21 +107,21 @@ final class OllamaService implements TicketDiagnosisServiceInterface
         array $categoryAssets,
     ): string {
         $lines = [
-            'Jesteś doświadczonym diagnostą serwisowym maszyn przemysłowych.',
-            'Przygotuj wstępną diagnozę awarii na podstawie wyłącznie poniższych danych.',
-            'Nie masz dostępu do zdjęć ani wcześniejszych odpowiedzi AI.',
+            t('diagnosis.prompt.persona'),
+            t('diagnosis.prompt.task'),
+            t('diagnosis.prompt.no_photos'),
             '',
-            '## Zgłoszenie',
-            'Numer: #' . $ticket->id,
-            'Tytuł: ' . self::oneLine($ticket->title),
-            'Priorytet: ' . $ticket->priority->label(),
-            'Status: ' . $ticket->status->label(),
-            'Opis: ' . self::oneLine($ticket->description),
-            'Notatki zgłoszenia:',
+            t('diagnosis.prompt.section_ticket'),
+            t('diagnosis.prompt.ticket_number', ['id' => $ticket->id]),
+            t('diagnosis.prompt.ticket_title', ['title' => self::oneLine($ticket->title)]),
+            t('diagnosis.prompt.priority', ['priority' => self::ticketPriorityLabel($ticket->priority->value)]),
+            t('diagnosis.prompt.status', ['status' => self::ticketStatusLabel($ticket->status->value)]),
+            t('diagnosis.prompt.description', ['description' => self::oneLine($ticket->description)]),
+            t('diagnosis.prompt.ticket_notes'),
         ];
 
         if ($currentNotes === []) {
-            $lines[] = '- Brak notatek.';
+            $lines[] = t('diagnosis.prompt.no_notes');
         } else {
             foreach ($currentNotes as $note) {
                 $lines[] = '- ' . self::oneLine($note);
@@ -129,81 +129,91 @@ final class OllamaService implements TicketDiagnosisServiceInterface
         }
 
         $lines[] = '';
-        $lines[] = '## Karta maszyny';
+        $lines[] = t('diagnosis.prompt.section_asset');
         foreach (self::buildAssetCardLines($ticket, $asset) as $cardLine) {
             $lines[] = $cardLine;
         }
 
         $lines[] = '';
-        $lines[] = '## Historia zgłoszeń tej maszyny';
+        $lines[] = t('diagnosis.prompt.section_history');
         if ($assetHistory === []) {
-            $lines[] = 'Brak wcześniejszych zgłoszeń tej maszyny.';
+            $lines[] = t('diagnosis.prompt.no_history');
         } else {
             foreach ($assetHistory as $historyTicket) {
-                $lines[] = sprintf(
-                    '- #%d [%s, priorytet: %s, utworzone: %s%s] %s',
-                    (int) ($historyTicket['id'] ?? 0),
-                    self::ticketStatusLabel((string) ($historyTicket['status'] ?? '')),
-                    self::ticketPriorityLabel((string) ($historyTicket['priority'] ?? '')),
-                    self::shortTimestamp($historyTicket['created_at'] ?? null),
-                    isset($historyTicket['closed_at']) && $historyTicket['closed_at'] !== null
-                        ? ', zamknięte: ' . self::shortTimestamp($historyTicket['closed_at'])
-                        : '',
-                    self::oneLine((string) ($historyTicket['title'] ?? '')),
-                );
-                $lines[] = '  Opis: ' . self::oneLine((string) ($historyTicket['description'] ?? ''));
+                $closedAt = isset($historyTicket['closed_at']) && $historyTicket['closed_at'] !== null
+                    ? t('diagnosis.prompt.closed_at', ['date' => self::shortTimestamp($historyTicket['closed_at'])])
+                    : '';
+                $lines[] = t('diagnosis.prompt.history_item', [
+                    'id' => (int) ($historyTicket['id'] ?? 0),
+                    'status' => self::ticketStatusLabel((string) ($historyTicket['status'] ?? '')),
+                    'priority' => self::ticketPriorityLabel((string) ($historyTicket['priority'] ?? '')),
+                    'created' => self::shortTimestamp($historyTicket['created_at'] ?? null),
+                    'closed' => $closedAt,
+                    'title' => self::oneLine((string) ($historyTicket['title'] ?? '')),
+                ]);
+                $lines[] = t('diagnosis.prompt.item_description', [
+                    'value' => self::oneLine((string) ($historyTicket['description'] ?? '')),
+                ]);
                 $historyNotes = trim((string) ($historyTicket['notes'] ?? ''));
                 if ($historyNotes !== '') {
-                    $lines[] = '  Notatki: ' . self::oneLine($historyNotes);
+                    $lines[] = t('diagnosis.prompt.item_notes', [
+                        'value' => self::oneLine($historyNotes),
+                    ]);
                 }
             }
         }
 
         $lines[] = '';
-        $lines[] = '## Podobne zamknięte naprawy';
+        $lines[] = t('diagnosis.prompt.section_similar');
         if ($similarTickets === []) {
-            $lines[] = 'Brak podobnych zamkniętych napraw.';
+            $lines[] = t('diagnosis.prompt.no_similar');
         } else {
             foreach ($similarTickets as $similarTicket) {
-                $lines[] = sprintf(
-                    '- #%d [kategoria: %s, maszyna: %s, zamknięte: %s] %s',
-                    (int) ($similarTicket['id'] ?? 0),
-                    self::oneLine((string) ($similarTicket['category_name'] ?? '')),
-                    self::oneLine((string) ($similarTicket['asset_name'] ?? '')),
-                    self::shortTimestamp($similarTicket['closed_at'] ?? null),
-                    self::oneLine((string) ($similarTicket['title'] ?? '')),
-                );
-                $lines[] = '  Opis: ' . self::oneLine((string) ($similarTicket['description'] ?? ''));
+                $lines[] = t('diagnosis.prompt.similar_item', [
+                    'id' => (int) ($similarTicket['id'] ?? 0),
+                    'category' => self::oneLine((string) ($similarTicket['category_name'] ?? '')),
+                    'asset' => self::oneLine((string) ($similarTicket['asset_name'] ?? '')),
+                    'closed' => self::shortTimestamp($similarTicket['closed_at'] ?? null),
+                    'title' => self::oneLine((string) ($similarTicket['title'] ?? '')),
+                ]);
+                $lines[] = t('diagnosis.prompt.item_description', [
+                    'value' => self::oneLine((string) ($similarTicket['description'] ?? '')),
+                ]);
                 $similarNotes = trim((string) ($similarTicket['notes'] ?? ''));
                 if ($similarNotes !== '') {
-                    $lines[] = '  Notatki: ' . self::oneLine($similarNotes);
+                    $lines[] = t('diagnosis.prompt.item_notes', [
+                        'value' => self::oneLine($similarNotes),
+                    ]);
                 }
             }
         }
 
         $lines[] = '';
-        $lines[] = '## Inne maszyny z tej samej kategorii (skrót)';
+        $lines[] = t('diagnosis.prompt.section_category_assets');
         if ($categoryAssets === []) {
-            $lines[] = 'Brak innych maszyn w tej kategorii.';
+            $lines[] = t('diagnosis.prompt.no_category_assets');
         } else {
             foreach ($categoryAssets as $categoryAsset) {
-                $lines[] = sprintf(
-                    '- Nazwa: %s; producent: %s; model: %s; status: %s; godziny pracy: %d',
-                    self::oneLine((string) ($categoryAsset['name'] ?? '')),
-                    self::display(isset($categoryAsset['manufacturer']) ? (string) $categoryAsset['manufacturer'] : null),
-                    self::display(isset($categoryAsset['model']) ? (string) $categoryAsset['model'] : null),
-                    self::assetStatusLabel((string) ($categoryAsset['status'] ?? '')),
-                    (int) ($categoryAsset['operating_hours'] ?? 0),
-                );
+                $lines[] = t('diagnosis.prompt.category_asset_item', [
+                    'name' => self::oneLine((string) ($categoryAsset['name'] ?? '')),
+                    'manufacturer' => self::display(
+                        isset($categoryAsset['manufacturer']) ? (string) $categoryAsset['manufacturer'] : null
+                    ),
+                    'model' => self::display(
+                        isset($categoryAsset['model']) ? (string) $categoryAsset['model'] : null
+                    ),
+                    'status' => self::assetStatusLabel((string) ($categoryAsset['status'] ?? '')),
+                    'hours' => (int) ($categoryAsset['operating_hours'] ?? 0),
+                ]);
             }
         }
 
         $lines[] = '';
-        $lines[] = '## Polecenie';
-        $lines[] = 'Ustal najbardziej prawdopodobną przyczynę, czynności kontrolne i potrzebne części.';
-        $lines[] = 'Odpowiedz wyłącznie poprawnym JSON po polsku, bez markdown i komentarzy, w formacie:';
+        $lines[] = t('diagnosis.prompt.section_instruction');
+        $lines[] = t('diagnosis.prompt.instruction');
+        $lines[] = t('diagnosis.prompt.json_instruction');
         $lines[] = '{"cause":"...","checks":"...","parts":"..."}';
-        $lines[] = 'Wartości cause, checks i parts muszą być niepustymi tekstami.';
+        $lines[] = t('diagnosis.prompt.json_fields');
 
         return implode("\n", $lines);
     }
@@ -241,7 +251,7 @@ final class OllamaService implements TicketDiagnosisServiceInterface
     {
         $fallback = self::unavailableDiagnosis();
         $trimmed = trim($raw);
-        if ($trimmed === '' || $trimmed === OllamaClient::UNAVAILABLE_MESSAGE) {
+        if ($trimmed === '' || $trimmed === OllamaClient::unavailableMessage()) {
             return $fallback;
         }
 
@@ -291,28 +301,36 @@ final class OllamaService implements TicketDiagnosisServiceInterface
     {
         if ($asset === null) {
             return [
-                'Nazwa: ' . $ticket->assetName,
-                'Numer seryjny: ' . $ticket->assetSerialNumber,
-                'Kategoria: ' . $ticket->categoryName,
-                'Klient: ' . $ticket->clientName . ' (' . $ticket->clientCity . ')',
+                t('diagnosis.prompt.asset_name', ['value' => $ticket->assetName]),
+                t('diagnosis.prompt.asset_serial', ['value' => $ticket->assetSerialNumber]),
+                t('diagnosis.prompt.asset_category', ['value' => $ticket->categoryName]),
+                t('diagnosis.prompt.asset_client', [
+                    'value' => $ticket->clientName . ' (' . $ticket->clientCity . ')',
+                ]),
             ];
         }
 
         return [
-            'Nazwa: ' . $asset->name,
-            'Numer seryjny: ' . $asset->serialNumber,
-            'Kategoria: ' . $asset->categoryName,
-            'Producent: ' . self::display($asset->manufacturer),
-            'Model: ' . self::display($asset->model),
-            'Rok produkcji: ' . ($asset->productionYear === null ? 'brak danych' : (string) $asset->productionYear),
-            'Numer UDT: ' . self::display($asset->udtNumber),
-            'Lokalizacja: ' . self::display($asset->locationDetails),
-            'Status: ' . $asset->status->label(),
-            'Godziny pracy: ' . $asset->operatingHours,
-            'Ostatni przegląd: ' . self::shortTimestamp($asset->lastInspectionAt),
-            'Następny przegląd: ' . self::shortTimestamp($asset->nextInspectionAt),
-            'UDT ważny do: ' . self::shortTimestamp($asset->udtValidUntil),
-            'Klient: ' . $asset->clientName . ' (' . $asset->clientCity . ')',
+            t('diagnosis.prompt.asset_name', ['value' => $asset->name]),
+            t('diagnosis.prompt.asset_serial', ['value' => $asset->serialNumber]),
+            t('diagnosis.prompt.asset_category', ['value' => $asset->categoryName]),
+            t('diagnosis.prompt.asset_manufacturer', ['value' => self::display($asset->manufacturer)]),
+            t('diagnosis.prompt.asset_model', ['value' => self::display($asset->model)]),
+            t('diagnosis.prompt.asset_production_year', [
+                'value' => $asset->productionYear === null
+                    ? t('diagnosis.prompt.no_data')
+                    : (string) $asset->productionYear,
+            ]),
+            t('diagnosis.prompt.asset_udt_number', ['value' => self::display($asset->udtNumber)]),
+            t('diagnosis.prompt.asset_location', ['value' => self::display($asset->locationDetails)]),
+            t('diagnosis.prompt.asset_status', ['value' => self::assetStatusLabel($asset->status->value)]),
+            t('diagnosis.prompt.asset_operating_hours', ['value' => $asset->operatingHours]),
+            t('diagnosis.prompt.asset_last_inspection', ['value' => self::shortTimestamp($asset->lastInspectionAt)]),
+            t('diagnosis.prompt.asset_next_inspection', ['value' => self::shortTimestamp($asset->nextInspectionAt)]),
+            t('diagnosis.prompt.asset_udt_valid_until', ['value' => self::shortTimestamp($asset->udtValidUntil)]),
+            t('diagnosis.prompt.asset_client', [
+                'value' => $asset->clientName . ' (' . $asset->clientCity . ')',
+            ]),
         ];
     }
 
@@ -321,10 +339,12 @@ final class OllamaService implements TicketDiagnosisServiceInterface
      */
     private static function unavailableDiagnosis(): array
     {
+        $message = OllamaClient::unavailableMessage();
+
         return [
-            'cause' => OllamaClient::UNAVAILABLE_MESSAGE,
-            'checks' => OllamaClient::UNAVAILABLE_MESSAGE,
-            'parts' => OllamaClient::UNAVAILABLE_MESSAGE,
+            'cause' => $message,
+            'checks' => $message,
+            'parts' => $message,
         ];
     }
 
@@ -332,7 +352,7 @@ final class OllamaService implements TicketDiagnosisServiceInterface
     {
         $trimmed = $value === null ? '' : trim($value);
 
-        return $trimmed === '' ? 'brak danych' : $trimmed;
+        return $trimmed === '' ? t('diagnosis.prompt.no_data') : $trimmed;
     }
 
     private static function oneLine(string $value): string
@@ -345,7 +365,7 @@ final class OllamaService implements TicketDiagnosisServiceInterface
     private static function shortTimestamp(mixed $value): string
     {
         if (!is_string($value) || trim($value) === '') {
-            return 'brak danych';
+            return t('diagnosis.prompt.no_data');
         }
 
         return substr(trim($value), 0, 16);
@@ -353,16 +373,28 @@ final class OllamaService implements TicketDiagnosisServiceInterface
 
     private static function ticketStatusLabel(string $value): string
     {
-        return TicketStatus::tryFrom($value)?->label() ?? $value;
+        if (TicketStatus::tryFrom($value) === null) {
+            return $value;
+        }
+
+        return t('ticket_status.' . strtolower($value));
     }
 
     private static function ticketPriorityLabel(string $value): string
     {
-        return TicketPriority::tryFrom($value)?->label() ?? $value;
+        if (TicketPriority::tryFrom($value) === null) {
+            return $value;
+        }
+
+        return t('ticket_priority.' . strtolower($value));
     }
 
     private static function assetStatusLabel(string $value): string
     {
-        return AssetStatus::tryFrom($value)?->label() ?? $value;
+        if (AssetStatus::tryFrom($value) === null) {
+            return $value;
+        }
+
+        return t('asset_status.' . strtolower($value));
     }
 }
