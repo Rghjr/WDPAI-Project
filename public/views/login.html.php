@@ -28,7 +28,7 @@ declare(strict_types=1);
 
                 <div class="form-group">
                     <label for="email"><?= htmlspecialchars(t('auth.email_label'), ENT_QUOTES, 'UTF-8') ?></label>
-                    <input type="email" id="email" name="email" class="form-input" placeholder="nazwisko@assetfix.ai" value="<?= htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
+                    <input type="email" id="email" name="email" class="form-input" placeholder="<?= htmlspecialchars(t('login.email_placeholder'), ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
                 </div>
 
                 <div class="form-group">

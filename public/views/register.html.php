@@ -61,7 +61,7 @@ $requestsReporterRole = $requestedRole === 'REPORTER';
 
             <div class="form-group">
                 <label for="email"><?= htmlspecialchars(t('auth.email_label'), ENT_QUOTES, 'UTF-8') ?></label>
-                <input type="email" id="email" name="email" class="form-input" maxlength="150" placeholder="nazwisko@firma.pl" value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
+                <input type="email" id="email" name="email" class="form-input" maxlength="150" placeholder="<?= htmlspecialchars(t('register.email_placeholder'), ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
                 <?php if (isset($errors['email'])): ?><span class="form-error" role="alert"><?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
             </div>
 

@@ -59,7 +59,7 @@ final readonly class Asset
             nextInspectionAt: isset($row['next_inspection_at']) ? (string) $row['next_inspection_at'] : null,
             udtValidUntil: isset($row['udt_valid_until']) ? (string) $row['udt_valid_until'] : null,
             operatingHours: (int) ($row['operating_hours'] ?? 0),
-            technicianName: trim((string) ($row['technician_name'] ?? '')) ?: 'Nieprzypisany',
+            technicianName: trim((string) ($row['technician_name'] ?? '')) ?: t('assets.unassigned_technician'),
             technicianCode: isset($row['technician_code']) ? (string) $row['technician_code'] : null,
             activeTicketId: isset($row['active_ticket_id']) ? (int) $row['active_ticket_id'] : null,
             approvalStatus: AssetApprovalStatus::tryFrom((string) ($row['approval_status'] ?? '')) ?? AssetApprovalStatus::PENDING,

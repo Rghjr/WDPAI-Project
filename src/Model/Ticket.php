@@ -51,7 +51,7 @@ final readonly class Ticket
             reportedBy: (int) $row['reported_by'],
             reporterName: (string) $row['reporter_name'],
             assignedTo: isset($row['assigned_to']) ? (int) $row['assigned_to'] : null,
-            technicianName: trim((string) ($row['technician_name'] ?? '')) ?: 'Nieprzypisane',
+            technicianName: trim((string) ($row['technician_name'] ?? '')) ?: t('tickets.unassigned_technician'),
             title: (string) $row['title'],
             description: (string) $row['description'],
             priority: TicketPriority::from((string) $row['priority']),

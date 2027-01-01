@@ -23,7 +23,18 @@ declare(strict_types=1);
                 <?php
                 $employeeId = $user?->employeeCode ?? 'TECH-000';
                 $name = $user?->fullName() ?? t('dashboard.default_user');
-                $roleTitle = ($user?->isAdmin() ?? false) ? t('profile.role_admin') : t('profile.role_technician');
+                $roleTitle = match ($user?->roleName) {
+                    'ADMIN' => t('profile.role_admin'),
+                    'TECHNICIAN' => t('profile.role_technician'),
+                    'REPORTER' => t('profile.role_reporter'),
+                    default => '—',
+                };
+                $roleCaption = match ($user?->roleName) {
+                    'ADMIN' => t('profile.role_caption_admin'),
+                    'TECHNICIAN' => t('profile.role_caption_technician'),
+                    'REPORTER' => t('profile.role_caption_reporter'),
+                    default => '—',
+                };
                 $email = $user?->email ?? '—';
                 $phone = $user?->phone ?? '—';
                 $baseLocation = $user?->baseLocation ?? '—';
@@ -203,7 +214,7 @@ declare(strict_types=1);
                         </div>
                         <div class="telemetry-item">
                             <span class="telemetry-label"><?= htmlspecialchars(t('profile.kpi_role'), ENT_QUOTES, 'UTF-8') ?></span>
-                            <span class="telemetry-val"><?= htmlspecialchars($user?->roleName ?? 'TECHNICIAN') ?></span>
+                            <span class="telemetry-val"><?= htmlspecialchars($roleCaption) ?></span>
                         </div>
                     </div>
                 </div>
