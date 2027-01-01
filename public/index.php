@@ -18,6 +18,7 @@ use App\Database;
 use App\Repository\AiSuggestionRepository;
 use App\Repository\AssetCategoryRepository;
 use App\Repository\AssetRepository;
+use App\Repository\CertificateRepository;
 use App\Repository\ClientRepository;
 use App\Repository\LoginAttemptRepository;
 use App\Repository\PasswordResetTokenRepository;
@@ -63,6 +64,7 @@ $ticketInterestRepository = new TicketInterestRepository($database);
 $assetRepository = new AssetRepository($database);
 $userRepository = new UserRepository($database);
 $clientRepository = new ClientRepository($database);
+$certificateRepository = new CertificateRepository($database);
 $assetCategoryRepository = new AssetCategoryRepository($database);
 $loginThrottle = new LoginThrottle(new LoginAttemptRepository($database));
 $mailService = new MailService();
@@ -114,6 +116,7 @@ $routing->register(
         $userRepository,
         mailService: $mailService,
         clientRepository: $clientRepository,
+        certificateRepository: $certificateRepository,
     ),
 );
 $routing->register(
@@ -190,6 +193,8 @@ $routing->get('/admin/users', UserController::class, 'index');
 $routing->get('/admin/users/{id}', UserController::class, 'show');
 $routing->post('/admin/users/{id}/activate', UserController::class, 'activate');
 $routing->post('/admin/users/{id}/reject', UserController::class, 'reject');
+$routing->post('/admin/users/{id}/certificates', UserController::class, 'assignCertificate');
+$routing->post('/admin/users/{id}/certificates/{certificateId}/delete', UserController::class, 'deleteCertificate');
 $routing->get('/profile', UserController::class, 'profile');
 $routing->post('/profile/base-coordinates', UserController::class, 'updateBaseLocation');
 
