@@ -26,6 +26,19 @@ $oldCompanyAddress = (string) ($oldActivation['company_address'] ?? '');
 $oldCompanyCity = (string) ($oldActivation['company_city'] ?? '');
 $oldCompanyLatitude = (string) ($oldActivation['company_latitude'] ?? '');
 $oldCompanyLongitude = (string) ($oldActivation['company_longitude'] ?? '');
+$certificates = $certificates ?? [];
+$certificateTypes = $certificateTypes ?? [];
+$oldCertificate = $oldCertificate ?? [];
+$certificateSaved = $certificateSaved ?? false;
+$certificateDeleted = $certificateDeleted ?? false;
+$currentUserId = (int) ($currentUserId ?? 0);
+$isSelf = $currentUserId === $user->id;
+$canManageBlock = in_array($user->accountStatus, [\App\Model\AccountStatus::ACTIVE, \App\Model\AccountStatus::BLOCKED], true);
+$isBlocked = $user->accountStatus === \App\Model\AccountStatus::BLOCKED;
+$oldCertificateTypeId = (string) ($oldCertificate['certificate_type_id'] ?? '');
+$oldCertificateNumber = (string) ($oldCertificate['certificate_number'] ?? '');
+$oldCertificateIssuedOn = (string) ($oldCertificate['issued_on'] ?? '');
+$oldCertificateValidUntil = (string) ($oldCertificate['valid_until'] ?? '');
 ?>
         <div class="form-card">
             <header class="form-header">
@@ -53,6 +66,20 @@ $oldCompanyLongitude = (string) ($oldActivation['company_longitude'] ?? '');
                 <p class="form-success" role="status">
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                     <?= htmlspecialchars(t('user_card.rejected'), ENT_QUOTES, 'UTF-8') ?>
+                </p>
+            <?php endif; ?>
+
+            <?php if ($certificateSaved): ?>
+                <p class="form-success" role="status">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <?= htmlspecialchars(t('user_card.certificate_saved'), ENT_QUOTES, 'UTF-8') ?>
+                </p>
+            <?php endif; ?>
+
+            <?php if ($certificateDeleted): ?>
+                <p class="form-success" role="status">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <?= htmlspecialchars(t('user_card.certificate_deleted'), ENT_QUOTES, 'UTF-8') ?>
                 </p>
             <?php endif; ?>
 
@@ -104,6 +131,173 @@ $oldCompanyLongitude = (string) ($oldActivation['company_longitude'] ?? '');
                         <div class="meta-value"><?= htmlspecialchars(substr($user->createdAt, 0, 10) ?: '—', ENT_QUOTES, 'UTF-8') ?></div>
                     </div>
                 </div>
+            </section>
+
+            <section
+                class="card-block mt-lg"
+                id="user-card-app"
+                data-user-id="<?= $user->id ?>"
+                data-user-name="<?= htmlspecialchars($user->fullName(), ENT_QUOTES, 'UTF-8') ?>"
+                data-user-email="<?= htmlspecialchars($user->email, ENT_QUOTES, 'UTF-8') ?>"
+                data-is-blocked="<?= $isBlocked ? '1' : '0' ?>"
+                data-is-self="<?= $isSelf ? '1' : '0' ?>"
+                data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                data-i18n="<?= jsTranslations([
+                    'block' => 'users_js.block',
+                    'unblock' => 'users_js.unblock',
+                    'blockAccountAria' => 'users_js.block_account_aria',
+                    'unblockAccountAria' => 'users_js.unblock_account_aria',
+                    'delete' => 'users_js.delete',
+                    'deleteAccountAria' => 'users_js.delete_account_aria',
+                    'dialogOpenFailed' => 'users_js.dialog_open_failed',
+                    'noCandidates' => 'users_js.no_candidates',
+                    'dialogText' => 'users_js.dialog_text',
+                    'cannotBlockSelf' => 'users_js.cannot_block_self',
+                    'blockFailed' => 'users_js.block_failed',
+                    'blockedSuccess' => 'users_js.blocked_success',
+                    'unblockedSuccess' => 'users_js.unblocked_success',
+                    'deletedSuccess' => 'users_js.deleted_success',
+                    'deleteFailed' => 'users_js.delete_failed',
+                    'confirmDelete' => 'users_js.confirm_delete',
+                    'invalidTarget' => 'users_js.invalid_target',
+                    'cannotDeleteSelf' => 'users_js.cannot_delete_self',
+                    'loadFailed' => 'users_js.load_failed',
+                ]) ?>"
+                aria-labelledby="user-card-actions-heading"
+            >
+                <h2 id="user-card-actions-heading"><i class="fa-solid fa-user-shield text-blue" aria-hidden="true"></i> <?= htmlspecialchars(t('user_card.actions_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p class="text-xs text-muted mb-md">
+                    <?= htmlspecialchars(t('user_card.actions_hint'), ENT_QUOTES, 'UTF-8') ?>
+                </p>
+                <p id="user-card-action-message" class="form-success" role="status" aria-live="polite" hidden></p>
+                <?php if ($isSelf): ?>
+                    <p class="text-muted text-sm"><?= htmlspecialchars(t('user_card.actions_self'), ENT_QUOTES, 'UTF-8') ?></p>
+                <?php else: ?>
+                    <div class="table-actions user-actions">
+                        <?php if ($canManageBlock): ?>
+                            <button
+                                type="button"
+                                class="btn-secondary btn-sm user-block-btn"
+                                id="user-card-block"
+                            >
+                                <i class="fa-solid <?= $isBlocked ? 'fa-unlock' : 'fa-lock' ?>" aria-hidden="true"></i>
+                                <span class="user-card-block-label"><?= htmlspecialchars($isBlocked ? t('users_js.unblock') : t('users_js.block'), ENT_QUOTES, 'UTF-8') ?></span>
+                            </button>
+                        <?php endif; ?>
+                        <button
+                            type="button"
+                            class="btn-danger btn-sm user-delete-btn"
+                            id="user-card-delete"
+                        >
+                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                            <?= htmlspecialchars(t('users_js.delete'), ENT_QUOTES, 'UTF-8') ?>
+                        </button>
+                    </div>
+                <?php endif; ?>
+
+                <dialog id="reassign-dialog" class="user-dialog" aria-labelledby="reassign-dialog-title">
+                    <form id="reassign-form">
+                        <h2 id="reassign-dialog-title"><?= htmlspecialchars(t('users.reassign_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                        <p id="reassign-dialog-text" class="text-sm text-muted mb-md"></p>
+                        <div class="form-group">
+                            <label for="reassign-target"><?= htmlspecialchars(t('users.reassign_target'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <select id="reassign-target" class="form-select" required></select>
+                        </div>
+                        <p id="reassign-error" class="form-error" role="alert" hidden></p>
+                        <div class="form-actions">
+                            <button type="button" id="reassign-cancel" class="btn-secondary"><?= htmlspecialchars(t('users.cancel'), ENT_QUOTES, 'UTF-8') ?></button>
+                            <button type="submit" id="reassign-submit" class="btn-primary"><?= htmlspecialchars(t('users.reassign_submit'), ENT_QUOTES, 'UTF-8') ?></button>
+                        </div>
+                    </form>
+                </dialog>
+            </section>
+
+            <section class="card-block mt-lg" aria-labelledby="user-card-certificates-heading">
+                <h2 id="user-card-certificates-heading"><i class="fa-solid fa-certificate text-blue" aria-hidden="true"></i> <?= htmlspecialchars(t('user_card.certificates_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p class="text-xs text-muted mb-md">
+                    <?= htmlspecialchars(t('user_card.certificates_hint'), ENT_QUOTES, 'UTF-8') ?>
+                </p>
+                <?php if ($certificates === []): ?>
+                    <p class="text-muted"><?= htmlspecialchars(t('user_card.certificates_empty'), ENT_QUOTES, 'UTF-8') ?></p>
+                <?php else: ?>
+                    <div class="meta-grid mb-lg">
+                        <?php foreach ($certificates as $certificate): ?>
+                            <div class="meta-item">
+                                <div class="flex-between">
+                                    <span class="font-bold text-sm"><?= htmlspecialchars($certificate->typeName, ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php if ($certificate->isExpired()): ?>
+                                        <span class="badge-red text-xs"><?= htmlspecialchars(t('profile.cert_expired'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php elseif ($certificate->validUntil === null): ?>
+                                        <span class="badge-blue text-xs"><?= htmlspecialchars(t('profile.cert_permanent'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php else: ?>
+                                        <span class="badge-green text-xs"><?= htmlspecialchars(t('profile.cert_valid'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="text-xs text-muted mt-xs"><?= htmlspecialchars($certificate->issuer, ENT_QUOTES, 'UTF-8') ?><?php if ($certificate->description !== null && $certificate->description !== ''): ?> • <?= htmlspecialchars($certificate->description, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></div>
+                                <div class="text-xs font-semibold mt-xs"><?= htmlspecialchars(t('profile.cert_number', ['number' => $certificate->certificateNumber]), ENT_QUOTES, 'UTF-8') ?></div>
+                                <?php if ($certificate->validUntil !== null): ?>
+                                    <div class="text-xs font-semibold mt-xs <?= $certificate->isExpired() ? 'text-red' : 'text-green' ?>">
+                                        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                                        <?= htmlspecialchars(t('profile.cert_valid_until', ['date' => $certificate->validUntil]), ENT_QUOTES, 'UTF-8') ?>
+                                    </div>
+                                <?php endif; ?>
+                                <form action="/admin/users/<?= $user->id ?>/certificates/<?= $certificate->id ?>/delete" method="POST" class="mt-sm">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <button type="submit" class="btn-danger btn-sm">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                        <?= htmlspecialchars(t('user_card.certificate_delete'), ENT_QUOTES, 'UTF-8') ?>
+                                    </button>
+                                </form>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
+                <form action="/admin/users/<?= $user->id ?>/certificates" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if (isset($errors['form'])): ?>
+                        <p class="form-error" role="alert"><?= htmlspecialchars($errors['form'], ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php endif; ?>
+                    <div class="form-group">
+                        <label for="certificate-type-id"><?= htmlspecialchars(t('user_card.certificate_type_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                        <select id="certificate-type-id" name="certificate_type_id" class="form-select" required>
+                            <option value=""><?= htmlspecialchars(t('user_card.certificate_type_placeholder'), ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php foreach ($certificateTypes as $type): ?>
+                                <option value="<?= $type->id ?>" <?= $oldCertificateTypeId === (string) $type->id ? 'selected' : '' ?>><?= htmlspecialchars($type->name . ' — ' . $type->issuer, ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['certificate_type_id'])): ?>
+                            <span class="form-error" role="alert"><?= htmlspecialchars($errors['certificate_type_id'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="form-group">
+                        <label for="certificate-number"><?= htmlspecialchars(t('user_card.certificate_number_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                        <input type="text" id="certificate-number" name="certificate_number" class="form-input" maxlength="80" value="<?= htmlspecialchars($oldCertificateNumber, ENT_QUOTES, 'UTF-8') ?>" required>
+                        <?php if (isset($errors['certificate_number'])): ?>
+                            <span class="form-error" role="alert"><?= htmlspecialchars($errors['certificate_number'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="certificate-issued-on"><?= htmlspecialchars(t('user_card.certificate_issued_on_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <input type="date" id="certificate-issued-on" name="issued_on" class="form-input" value="<?= htmlspecialchars($oldCertificateIssuedOn, ENT_QUOTES, 'UTF-8') ?>">
+                            <?php if (isset($errors['issued_on'])): ?>
+                                <span class="form-error" role="alert"><?= htmlspecialchars($errors['issued_on'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="form-group">
+                            <label for="certificate-valid-until"><?= htmlspecialchars(t('user_card.certificate_valid_until_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <input type="date" id="certificate-valid-until" name="valid_until" class="form-input" value="<?= htmlspecialchars($oldCertificateValidUntil, ENT_QUOTES, 'UTF-8') ?>">
+                            <?php if (isset($errors['valid_until'])): ?>
+                                <span class="form-error" role="alert"><?= htmlspecialchars($errors['valid_until'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <?= htmlspecialchars(t('user_card.certificate_add'), ENT_QUOTES, 'UTF-8') ?>
+                    </button>
+                </form>
             </section>
 
             <?php if ($user->accountStatus === \App\Model\AccountStatus::REJECTED): ?>
@@ -248,3 +442,4 @@ $oldCompanyLongitude = (string) ($oldActivation['company_longitude'] ?? '');
             <?php endif; ?>
         </div>
         <script src="/js/account-activation.js" defer></script>
+        <script src="/js/user-card.js" defer></script>

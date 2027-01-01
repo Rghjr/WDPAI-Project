@@ -235,6 +235,26 @@ CREATE TABLE reminder_logs (
     CONSTRAINT reminder_logs_unique_asset_date_recipient UNIQUE (asset_id, reminder_for_date, recipient_email)
 );
 
+CREATE TABLE certificate_types (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(150) NOT NULL UNIQUE,
+    issuer VARCHAR(150) NOT NULL,
+    description TEXT NULL
+);
+
+CREATE TABLE user_certificates (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    certificate_type_id BIGINT NOT NULL REFERENCES certificate_types(id) ON DELETE RESTRICT,
+    certificate_number VARCHAR(80) NOT NULL,
+    issued_on DATE NULL,
+    valid_until DATE NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT user_certificates_unique_assignment UNIQUE (user_id, certificate_type_id, certificate_number),
+    CONSTRAINT user_certificates_dates_check
+        CHECK (valid_until IS NULL OR issued_on IS NULL OR valid_until >= issued_on)
+);
+
 CREATE TABLE login_attempts (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     email VARCHAR(150) NOT NULL,
@@ -270,3 +290,5 @@ CREATE INDEX idx_ticket_photos_ticket_id ON ticket_photos (ticket_id);
 CREATE INDEX idx_ai_suggestions_ticket_id ON ai_suggestions (ticket_id, created_at DESC);
 CREATE INDEX idx_login_attempts_lookup ON login_attempts (email, ip, success, attempted_at DESC);
 CREATE INDEX idx_password_reset_tokens_user_id ON password_reset_tokens (user_id);
+CREATE INDEX idx_user_certificates_user_id ON user_certificates (user_id);
+CREATE INDEX idx_user_certificates_type_id ON user_certificates (certificate_type_id);

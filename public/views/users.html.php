@@ -109,27 +109,10 @@ $pendingUsers = $pendingUsers ?? [];
                 'colRole' => 'users.col_system_role',
                 'colStatus' => 'users.col_status',
                 'colActions' => 'users.col_actions',
-                'block' => 'users_js.block',
-                'unblock' => 'users_js.unblock',
-                'blockAccountAria' => 'users_js.block_account_aria',
-                'unblockAccountAria' => 'users_js.unblock_account_aria',
-                'delete' => 'users_js.delete',
-                'deleteAccountAria' => 'users_js.delete_account_aria',
-                'dialogOpenFailed' => 'users_js.dialog_open_failed',
-                'noCandidates' => 'users_js.no_candidates',
-                'dialogText' => 'users_js.dialog_text',
-                'cannotBlockSelf' => 'users_js.cannot_block_self',
-                'blockFailed' => 'users_js.block_failed',
-                'blockedSuccess' => 'users_js.blocked_success',
-                'unblockedSuccess' => 'users_js.unblocked_success',
-                'deletedSuccess' => 'users_js.deleted_success',
-                'deleteFailed' => 'users_js.delete_failed',
-                'confirmDelete' => 'users_js.confirm_delete',
-                'invalidTarget' => 'users_js.invalid_target',
+                'accountCard' => 'users.account_card',
                 'loadFailed' => 'users_js.load_failed',
             ]) ?>"
         >
-            <p id="users-action-message" class="form-success" role="status" aria-live="polite" hidden></p>
             <div class="table-responsive">
                 <table class="data-table data-table--stack" aria-label="<?= htmlspecialchars(t('users.table_aria'), ENT_QUOTES, 'UTF-8') ?>">
                     <thead>
@@ -148,22 +131,6 @@ $pendingUsers = $pendingUsers ?? [];
                     </tbody>
                 </table>
             </div>
-
-            <dialog id="reassign-dialog" class="user-dialog" aria-labelledby="reassign-dialog-title">
-                <form id="reassign-form">
-                    <h2 id="reassign-dialog-title"><?= htmlspecialchars(t('users.reassign_title'), ENT_QUOTES, 'UTF-8') ?></h2>
-                    <p id="reassign-dialog-text" class="text-sm text-muted mb-md"></p>
-                    <div class="form-group">
-                        <label for="reassign-target"><?= htmlspecialchars(t('users.reassign_target'), ENT_QUOTES, 'UTF-8') ?></label>
-                        <select id="reassign-target" class="form-select" required></select>
-                    </div>
-                    <p id="reassign-error" class="form-error" role="alert" hidden></p>
-                    <div class="form-actions">
-                        <button type="button" id="reassign-cancel" class="btn-secondary"><?= htmlspecialchars(t('users.cancel'), ENT_QUOTES, 'UTF-8') ?></button>
-                        <button type="submit" id="reassign-submit" class="btn-primary"><?= htmlspecialchars(t('users.reassign_submit'), ENT_QUOTES, 'UTF-8') ?></button>
-                    </div>
-                </form>
-            </dialog>
         </section>
 
         <script src="/js/users.js" defer></script>

@@ -13,7 +13,7 @@ INSERT INTO roles (name, description) VALUES
     ('REPORTER', 'Zgłaszający awarie — rejestracja i podgląd zgłoszeń usterek');
 
 -- ============================================================================
--- 2. UŻYTKOWNICY (2 ADMIN, 6 TECHNICIAN)
+-- 2. UŻYTKOWNICY (2 ADMIN, 6 TECHNICIAN) — bazy w województwie małopolskim
 -- ============================================================================
 
 INSERT INTO users (
@@ -28,7 +28,7 @@ INSERT INTO users (
         'Wiśniewska',
         'MGR-001',
         '+48 600 100 200',
-        'Poznań (Centrala)',
+        'Kraków (Centrala)',
         TRUE,
         'ACTIVE'
     ),
@@ -52,7 +52,7 @@ INSERT INTO users (
         'Kowalski',
         'TECH-042',
         '+48 601 234 567',
-        'Poznań (Region Wielkopolska)',
+        'Kraków (Nowa Huta)',
         TRUE,
         'ACTIVE'
     ),
@@ -64,7 +64,7 @@ INSERT INTO users (
         'Nowak',
         'TECH-043',
         '+48 602 345 678',
-        'Bolechowo / Oborniki',
+        'Skawina (Region Małopolska)',
         TRUE,
         'ACTIVE'
     ),
@@ -76,7 +76,7 @@ INSERT INTO users (
         'Zielińska',
         'TECH-044',
         '+48 603 456 789',
-        'Kraków (Region Małopolska)',
+        'Kraków (Centrum)',
         TRUE,
         'ACTIVE'
     ),
@@ -88,7 +88,7 @@ INSERT INTO users (
         'Wójcik',
         'TECH-045',
         '+48 604 567 890',
-        'Wrocław (Region Dolny Śląsk)',
+        'Tarnów (Region Małopolska)',
         TRUE,
         'ACTIVE'
     ),
@@ -100,7 +100,7 @@ INSERT INTO users (
         'Mazur',
         'TECH-046',
         '+48 605 678 901',
-        'Gdańsk (Region Pomorze)',
+        'Nowy Sącz (Region Małopolska)',
         TRUE,
         'ACTIVE'
     ),
@@ -112,60 +112,60 @@ INSERT INTO users (
         'Lewandowski',
         'TECH-047',
         '+48 606 789 012',
-        'Łódź (Region Centralny)',
+        'Zakopane (Region Małopolska)',
         FALSE,
         'ACTIVE'
     );
 
 -- ============================================================================
--- 3. KLIENCI (8 LOKALIZACJI Z WSPÓŁRZĘDNYMI GIS)
+-- 3. KLIENCI (LOKALIZACJE W WOJEWÓDZTWIE MAŁOPOLSKIM, NAJWIĘCEJ W KRAKOWIE)
 -- ============================================================================
 
 INSERT INTO clients (name, address, city, contact_email, contact_phone, latitude, longitude) VALUES
     (
-        'Polenergia Farma Margonin S.A.',
-        'Wieża B-12, Park Wiatrowy Margonin',
-        'Margonin',
-        'utrzymanie@polenergia-demo.pl',
-        '+48 67 284 11 00',
-        52.973400,
-        16.992100
+        'Farma Wiatrowa Ciężkowice Sp. z o.o.',
+        'Wieża B-12, Pogórze Ciężkowickie',
+        'Ciężkowice',
+        'utrzymanie@ciezkowice-wind-demo.pl',
+        '+48 14 651 11 00',
+        49.785600,
+        20.973100
     ),
     (
-        'Biurowiec Pixel Poznań Sp. z o.o.',
-        'ul. Grunwaldzka 182',
-        'Poznań',
-        'administracja@pixel-demo.pl',
-        '+48 61 850 22 10',
-        52.398800,
-        16.875400
+        'Biurowiec High5ive Kraków Sp. z o.o.',
+        'ul. Pawia 21',
+        'Kraków',
+        'administracja@high5ive-demo.pl',
+        '+48 12 350 22 10',
+        50.067800,
+        19.947200
     ),
     (
-        'Solaris Bus & Coach Sp. z o.o.',
-        'ul. Obornicka 46, Bolechowo-Osiedle',
-        'Bolechowo',
-        'ur@solaris-demo.pl',
-        '+48 61 667 23 00',
-        52.536400,
-        16.941200
+        'Huta ArcelorMittal Kraków',
+        'ul. Ujastek 1',
+        'Kraków',
+        'ur@huta-krakow-demo.pl',
+        '+48 12 290 23 00',
+        50.078900,
+        20.055400
     ),
     (
-        'Zakład Produkcyjny Wielkopolska Sp. z o.o.',
+        'Zakład Produkcyjny Skawina Sp. z o.o.',
         'ul. Przemysłowa 15',
-        'Swarzędz',
-        'serwis@zpw-demo.pl',
-        '+48 61 817 44 55',
-        52.411200,
-        17.078900
+        'Skawina',
+        'serwis@skawina-demo.pl',
+        '+48 12 276 44 55',
+        49.975100,
+        19.828400
     ),
     (
-        'LG Energy Solution Wrocław Sp. z o.o.',
-        'ul. LG 1, Biskupice Podgórne',
-        'Wrocław',
-        'facility@lges-demo.pl',
-        '+48 71 733 90 00',
-        51.021500,
-        16.924800
+        'Centrum Logistyczne Niepołomice',
+        'ul. Grabska 8',
+        'Niepołomice',
+        'facility@niepolomice-demo.pl',
+        '+48 12 281 90 00',
+        50.040200,
+        20.217100
     ),
     (
         'Centrum Logistyczne Panattoni Kraków',
@@ -177,26 +177,44 @@ INSERT INTO clients (name, address, city, contact_email, contact_phone, latitude
         20.068100
     ),
     (
-        'Port Kontenerowy Baltic Hub Gdańsk',
-        'ul. Kontenerowa 7',
-        'Gdańsk',
-        'utrzymanie@baltichub-demo.pl',
-        '+48 58 737 60 00',
-        54.395800,
-        18.718600
+        'Terminal Cargo Kraków-Balice',
+        'ul. Kapitana Mieczysława Medweckiego 1',
+        'Balice',
+        'utrzymanie@balice-cargo-demo.pl',
+        '+48 12 639 60 00',
+        50.077700,
+        19.784800
     ),
     (
-        'Fabryka Opakowań FlexPack Łódź',
-        'ul. Techniczna 22',
-        'Łódź',
-        'utrzymanie@flexpack-demo.pl',
-        '+48 42 640 12 80',
-        51.745300,
-        19.512400
+        'Galeria Krakowska',
+        'ul. Pawia 5',
+        'Kraków',
+        'utrzymanie@galeria-demo.pl',
+        '+48 12 428 12 80',
+        50.067200,
+        19.945800
+    ),
+    (
+        'Szpital Uniwersytecki Kraków',
+        'ul. Jakubowskiego 2',
+        'Kraków',
+        'techniczny@su-krakow-demo.pl',
+        '+48 12 400 10 00',
+        50.087100,
+        19.987400
+    ),
+    (
+        'Azoty Tarnów Operations',
+        'ul. Kwiatkowskiego 8',
+        'Tarnów',
+        'utrzymanie@azoty-demo.pl',
+        '+48 14 637 20 00',
+        50.028400,
+        20.986200
     );
 
 -- ============================================================================
--- 3a. DODATKOWI UŻYTKOWNICY (1 AKTYWNY REPORTER + 1 KONTO PENDING TECHNICIAN)
+-- 3a. DODATKOWI UŻYTKOWNICY (REPORTER, PENDING, BLOCKED)
 -- ============================================================================
 
 INSERT INTO users (
@@ -205,14 +223,14 @@ INSERT INTO users (
 ) VALUES
     (
         (SELECT id FROM roles WHERE name = 'REPORTER'),
-        (SELECT id FROM clients WHERE name = 'Polenergia Farma Margonin S.A.'),
+        (SELECT id FROM clients WHERE name = 'Farma Wiatrowa Ciężkowice Sp. z o.o.'),
         'reporter@assetfix.ai',
         crypt('AssetFix2026!', gen_salt('bf', 10)),
         'Katarzyna',
         'Kowalczyk',
         NULL,
         '+48 607 890 123',
-        'Margonin (Polenergia)',
+        'Ciężkowice (Farma Wiatrowa)',
         TRUE,
         'ACTIVE',
         NULL
@@ -226,32 +244,46 @@ INSERT INTO users (
         'Szymański',
         NULL,
         '+48 608 901 234',
-        'Poznań',
+        'Kraków',
         FALSE,
         'PENDING',
         'TECHNICIAN'
+    ),
+    (
+        (SELECT id FROM roles WHERE name = 'TECHNICIAN'),
+        NULL,
+        'blocked.user@assetfix.ai',
+        crypt('AssetFix2026!', gen_salt('bf', 10)),
+        'Ewa',
+        'Kamińska',
+        'TECH-048',
+        '+48 609 012 345',
+        'Kraków (Podgórze)',
+        FALSE,
+        'BLOCKED',
+        NULL
     );
 
 -- ============================================================================
 -- 3b. OBECNOŚĆ TECHNIKÓW (WSPÓŁRZĘDNE GPS DO MAPY OPERACYJNEJ)
 -- ============================================================================
 
-UPDATE users SET base_latitude = 52.406400, base_longitude = 16.925200, last_latitude = 52.406400, last_longitude = 16.925200, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '4 minutes'
+UPDATE users SET base_latitude = 50.072200, base_longitude = 20.037800, last_latitude = 50.072200, last_longitude = 20.037800, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '4 minutes'
 WHERE email = 'piotr.kowalski@assetfix.ai';
 
-UPDATE users SET base_latitude = 52.536400, base_longitude = 16.941200, last_latitude = 52.536400, last_longitude = 16.941200, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '9 minutes'
+UPDATE users SET base_latitude = 49.975100, base_longitude = 19.828400, last_latitude = 49.975100, last_longitude = 19.828400, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '9 minutes'
 WHERE email = 'marek.nowak@assetfix.ai';
 
 UPDATE users SET base_latitude = 50.064700, base_longitude = 19.945000, last_latitude = 50.064700, last_longitude = 19.945000, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '12 minutes'
 WHERE email = 'anna.zielinska@assetfix.ai';
 
-UPDATE users SET base_latitude = 51.107900, base_longitude = 17.038500, last_latitude = 51.107900, last_longitude = 17.038500, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '7 minutes'
+UPDATE users SET base_latitude = 50.012100, base_longitude = 20.985800, last_latitude = 50.012100, last_longitude = 20.985800, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '7 minutes'
 WHERE email = 'lukasz.wojcik@assetfix.ai';
 
-UPDATE users SET base_latitude = 54.352000, base_longitude = 18.646600, last_latitude = 54.352000, last_longitude = 18.646600, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+UPDATE users SET base_latitude = 49.621800, base_longitude = 20.697000, last_latitude = 49.621800, last_longitude = 20.697000, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '15 minutes'
 WHERE email = 'karolina.mazur@assetfix.ai';
 
-UPDATE users SET base_latitude = 51.759200, base_longitude = 19.456000, last_latitude = 51.759200, last_longitude = 19.456000, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '20 minutes'
+UPDATE users SET base_latitude = 49.299200, base_longitude = 19.949600, last_latitude = 49.299200, last_longitude = 19.949600, last_seen_at = CURRENT_TIMESTAMP - INTERVAL '20 minutes'
 WHERE email = 'dawid.lewandowski@assetfix.ai';
 
 -- ============================================================================
@@ -277,7 +309,7 @@ INSERT INTO assets (
     udt_valid_until, operating_hours
 ) VALUES
     (
-        (SELECT id FROM clients WHERE name = 'Polenergia Farma Margonin S.A.'),
+        (SELECT id FROM clients WHERE name = 'Farma Wiatrowa Ciężkowice Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'OZE / Turbiny Wiatrowe'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
         'Turbina Wiatrowa V90 #04',
@@ -286,7 +318,7 @@ INSERT INTO assets (
         'Vestas Wind Systems A/S',
         'V90-2.0 MW Pitch Controlled',
         2021,
-        'UDT-POZ-7712/2021',
+        'UDT-KRK-7712/2021',
         'Wieża B-12, Gondola górna',
         CURRENT_DATE - INTERVAL '300 days',
         CURRENT_DATE + INTERVAL '3 days',
@@ -294,7 +326,7 @@ INSERT INTO assets (
         18420
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Biurowiec Pixel Poznań Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Biurowiec High5ive Kraków Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'Dźwigi i Windy Osobowe'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
         'Winda Osobowa KONE B3',
@@ -303,7 +335,7 @@ INSERT INTO assets (
         'KONE Corporation',
         'MonoSpace 500 DX',
         2022,
-        'UDT-POZ-ELEV-9941',
+        'UDT-KRK-ELEV-9941',
         'Szyb Pasażerski B3, Piętra -1 do +6',
         CURRENT_DATE - INTERVAL '180 days',
         CURRENT_DATE + INTERVAL '5 days',
@@ -311,7 +343,7 @@ INSERT INTO assets (
         9640
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Solaris Bus & Coach Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Huta ArcelorMittal Kraków'),
         (SELECT id FROM asset_categories WHERE name = 'Sprężarki Przemysłowe'),
         (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
         'Sprężarka Śrubowa Atlas Copco GA 75',
@@ -320,7 +352,7 @@ INSERT INTO assets (
         'Atlas Copco Airpower',
         'GA 75 VSD+ FF',
         2023,
-        'UDT-POZ-ZB-3129',
+        'UDT-KRK-ZB-3129',
         'Hala Montażowa H-4, Sprężarkownia Centralna',
         CURRENT_DATE - INTERVAL '90 days',
         CURRENT_DATE + INTERVAL '90 days',
@@ -328,7 +360,7 @@ INSERT INTO assets (
         12150
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Zakład Produkcyjny Wielkopolska Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Zakład Produkcyjny Skawina Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'Maszyny Produkcyjne CNC'),
         (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
         'Centrum Obróbcze DMG MORI CMX 1100 V',
@@ -345,7 +377,7 @@ INSERT INTO assets (
         7420
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Polenergia Farma Margonin S.A.'),
+        (SELECT id FROM clients WHERE name = 'Farma Wiatrowa Ciężkowice Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'OZE / Turbiny Wiatrowe'),
         (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
         'Turbina Wiatrowa V90 #07',
@@ -354,7 +386,7 @@ INSERT INTO assets (
         'Vestas Wind Systems A/S',
         'V90-2.0 MW Pitch Controlled',
         2021,
-        'UDT-POZ-7715/2021',
+        'UDT-KRK-7715/2021',
         'Wieża B-15',
         CURRENT_DATE - INTERVAL '200 days',
         CURRENT_DATE + INTERVAL '45 days',
@@ -362,7 +394,7 @@ INSERT INTO assets (
         17980
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Biurowiec Pixel Poznań Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Biurowiec High5ive Kraków Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'Dźwigi i Windy Osobowe'),
         (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
         'Dźwig Towarowy OTIS T2',
@@ -371,7 +403,7 @@ INSERT INTO assets (
         'OTIS Elevator Company',
         'Gen2 Robust 2500',
         2020,
-        'UDT-POZ-ELEV-5502',
+        'UDT-KRK-ELEV-5502',
         'Szyb Techniczny Zachodni',
         CURRENT_DATE - INTERVAL '330 days',
         CURRENT_DATE + INTERVAL '35 days',
@@ -379,7 +411,7 @@ INSERT INTO assets (
         11200
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Solaris Bus & Coach Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Huta ArcelorMittal Kraków'),
         (SELECT id FROM asset_categories WHERE name = 'Sprężarki Przemysłowe'),
         (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
         'Zbiornik Ciśnieniowy Airpol 2000L',
@@ -388,7 +420,7 @@ INSERT INTO assets (
         'Airpol Sp. z o.o.',
         'ZC-2000/11',
         2023,
-        'UDT-POZ-ZB-3130',
+        'UDT-KRK-ZB-3130',
         'Hala Montażowa H-4, Sekcja B',
         CURRENT_DATE - INTERVAL '60 days',
         CURRENT_DATE + INTERVAL '300 days',
@@ -396,7 +428,7 @@ INSERT INTO assets (
         12150
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Zakład Produkcyjny Wielkopolska Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Zakład Produkcyjny Skawina Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'Maszyny Produkcyjne CNC'),
         (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
         'Prasa Hydrauliczna Bystronic Xpert 150',
@@ -405,7 +437,7 @@ INSERT INTO assets (
         'Bystronic',
         'Xpert 150/3100',
         2019,
-        'UDT-POZ-PR-1190',
+        'UDT-KRK-PR-1190',
         'Hala B, Linia Gięcia',
         CURRENT_DATE - INTERVAL '150 days',
         CURRENT_DATE + INTERVAL '20 days',
@@ -413,7 +445,7 @@ INSERT INTO assets (
         14890
     ),
     (
-        (SELECT id FROM clients WHERE name = 'LG Energy Solution Wrocław Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Centrum Logistyczne Niepołomice'),
         (SELECT id FROM asset_categories WHERE name = 'Systemy HVAC i Chłodnictwo'),
         (SELECT id FROM users WHERE email = 'lukasz.wojcik@assetfix.ai'),
         'Chiller Trane Sintesis RTAF 350',
@@ -422,7 +454,7 @@ INSERT INTO assets (
         'Trane',
         'Sintesis RTAF 350',
         2022,
-        'UDT-WRO-CH-2201',
+        'UDT-NIP-CH-2201',
         'Dach Hali Produkcyjnej C2',
         CURRENT_DATE - INTERVAL '175 days',
         CURRENT_DATE + INTERVAL '4 days',
@@ -430,7 +462,7 @@ INSERT INTO assets (
         16340
     ),
     (
-        (SELECT id FROM clients WHERE name = 'LG Energy Solution Wrocław Sp. z o.o.'),
+        (SELECT id FROM clients WHERE name = 'Centrum Logistyczne Niepołomice'),
         (SELECT id FROM asset_categories WHERE name = 'Maszyny Produkcyjne CNC'),
         (SELECT id FROM users WHERE email = 'lukasz.wojcik@assetfix.ai'),
         'Tokarka CNC Mazak Quick Turn 250',
@@ -481,7 +513,7 @@ INSERT INTO assets (
         13400
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Port Kontenerowy Baltic Hub Gdańsk'),
+        (SELECT id FROM clients WHERE name = 'Terminal Cargo Kraków-Balice'),
         (SELECT id FROM asset_categories WHERE name = 'Wózki Widłowe i UTB'),
         (SELECT id FROM users WHERE email = 'karolina.mazur@assetfix.ai'),
         'Suwnica Bramowa Konecranes RTG #11',
@@ -490,15 +522,15 @@ INSERT INTO assets (
         'Konecranes',
         'Boxhunter RTG 16-wheel',
         2020,
-        'UDT-GDA-SUW-4011',
-        'Nabrzeże T2, Sektor Kontenerowy B',
+        'UDT-KRK-SUW-4011',
+        'Terminal Cargo, Stanowisko RTG',
         CURRENT_DATE - INTERVAL '210 days',
         CURRENT_DATE + INTERVAL '6 days',
         CURRENT_DATE + INTERVAL '155 days',
         21500
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Port Kontenerowy Baltic Hub Gdańsk'),
+        (SELECT id FROM clients WHERE name = 'Terminal Cargo Kraków-Balice'),
         (SELECT id FROM asset_categories WHERE name = 'Sprężarki Przemysłowe'),
         (SELECT id FROM users WHERE email = 'karolina.mazur@assetfix.ai'),
         'Sprężarka Kaeser CSD 125',
@@ -507,7 +539,7 @@ INSERT INTO assets (
         'Kaeser Kompressoren',
         'CSD 125 SFC',
         2024,
-        'UDT-GDA-ZB-5102',
+        'UDT-KRK-ZB-5102',
         'Warsztat Główny, Stanowisko 2',
         CURRENT_DATE - INTERVAL '30 days',
         CURRENT_DATE + INTERVAL '150 days',
@@ -515,7 +547,7 @@ INSERT INTO assets (
         2850
     ),
     (
-        (SELECT id FROM clients WHERE name = 'Fabryka Opakowań FlexPack Łódź'),
+        (SELECT id FROM clients WHERE name = 'Galeria Krakowska'),
         (SELECT id FROM asset_categories WHERE name = 'Maszyny Produkcyjne CNC'),
         (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
         'Wykrawarka Rewolwerowa Trumpf TruPunch 3000',
@@ -542,7 +574,7 @@ INSERT INTO assets (
     udt_valid_until, operating_hours
 ) VALUES
     (
-        (SELECT id FROM clients WHERE name = 'Polenergia Farma Margonin S.A.'),
+        (SELECT id FROM clients WHERE name = 'Farma Wiatrowa Ciężkowice Sp. z o.o.'),
         (SELECT id FROM asset_categories WHERE name = 'OZE / Turbiny Wiatrowe'),
         NULL,
         'Turbina Wiatrowa V90 #12',
@@ -552,7 +584,7 @@ INSERT INTO assets (
         'Vestas Wind Systems A/S',
         'V90-2.0 MW Pitch Controlled',
         2024,
-        'UDT-POZ-9012/2024',
+        'UDT-KRK-9012/2024',
         'Wieża B-19, Sektor Północny',
         NULL,
         CURRENT_DATE + INTERVAL '180 days',
@@ -561,7 +593,7 @@ INSERT INTO assets (
     );
 
 -- ============================================================================
--- 6. ZGŁOSZENIA AWARII (20 TICKETÓW)
+-- 6. ZGŁOSZENIA AWARII
 -- ============================================================================
 
 INSERT INTO tickets (
@@ -829,6 +861,282 @@ INSERT INTO tickets (
         CURRENT_TIMESTAMP - INTERVAL '39 days'
     );
 
+-- Dodatkowe firmy, maszyny i zgłoszenia w Krakowie i okolicach
+INSERT INTO clients (name, address, city, contact_email, contact_phone, latitude, longitude) VALUES
+    (
+        'TAURON Dystrybucja Kraków',
+        'ul. Dajwór 27',
+        'Kraków',
+        'utrzymanie@tauron-demo.pl',
+        '+48 12 390 10 10',
+        50.051200,
+        19.961800
+    ),
+    (
+        'Tauron Arena Kraków',
+        'ul. Stanisława Lema 7',
+        'Kraków',
+        'techniczny@arena-demo.pl',
+        '+48 12 349 11 00',
+        50.067900,
+        19.992000
+    ),
+    (
+        'Kampus UJ Kraków',
+        'ul. Gronostajowa 7',
+        'Kraków',
+        'serwis@uj-kampus-demo.pl',
+        '+48 12 664 50 00',
+        50.028600,
+        19.905000
+    );
+
+INSERT INTO assets (
+    client_id, category_id, assigned_technician_id,
+    name, serial_number, status, manufacturer, model, production_year,
+    udt_number, location_details, last_inspection_at, next_inspection_at,
+    udt_valid_until, operating_hours
+) VALUES
+    (
+        (SELECT id FROM clients WHERE name = 'Szpital Uniwersytecki Kraków'),
+        (SELECT id FROM asset_categories WHERE name = 'Dźwigi i Windy Osobowe'),
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        'Winda Szpitalna Schindler 5500',
+        'ELEV-SCH-5501',
+        'IN_REPAIR',
+        'Schindler',
+        '5500 AP',
+        2019,
+        'UDT-KRK-ELEV-2201',
+        'Pawilon C, Szyb ewakuacyjny',
+        CURRENT_DATE - INTERVAL '160 days',
+        CURRENT_DATE + INTERVAL '8 days',
+        CURRENT_DATE + INTERVAL '120 days',
+        22100
+    ),
+    (
+        (SELECT id FROM clients WHERE name = 'Galeria Krakowska'),
+        (SELECT id FROM asset_categories WHERE name = 'Systemy HVAC i Chłodnictwo'),
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        'Chiller Carrier 30XA 252',
+        'HVAC-CAR-0252',
+        'OPERATIONAL',
+        'Carrier',
+        'AquaForce 30XA 252',
+        2021,
+        NULL,
+        'Dach Galerii, maszynownia północna',
+        CURRENT_DATE - INTERVAL '80 days',
+        CURRENT_DATE + INTERVAL '50 days',
+        NULL,
+        15420
+    ),
+    (
+        (SELECT id FROM clients WHERE name = 'TAURON Dystrybucja Kraków'),
+        (SELECT id FROM asset_categories WHERE name = 'Sprężarki Przemysłowe'),
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        'Sprężarka Atlas Copco GA 37',
+        'COMP-AC-3704',
+        'OPERATIONAL',
+        'Atlas Copco Airpower',
+        'GA 37 VSD+',
+        2022,
+        'UDT-KRK-ZB-4401',
+        'Stacja transformatorowa, hala B',
+        CURRENT_DATE - INTERVAL '40 days',
+        CURRENT_DATE + INTERVAL '140 days',
+        CURRENT_DATE + INTERVAL '400 days',
+        6120
+    ),
+    (
+        (SELECT id FROM clients WHERE name = 'Tauron Arena Kraków'),
+        (SELECT id FROM asset_categories WHERE name = 'Dźwigi i Windy Osobowe'),
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        'Winda Panoramiczna Arena P1',
+        'ELEV-ARN-1001',
+        'OPERATIONAL',
+        'KONE Corporation',
+        'MonoSpace 700',
+        2014,
+        'UDT-KRK-ELEV-1001',
+        'Hol główny, szyb panoramiczny',
+        CURRENT_DATE - INTERVAL '200 days',
+        CURRENT_DATE + INTERVAL '18 days',
+        CURRENT_DATE + INTERVAL '90 days',
+        18800
+    ),
+    (
+        (SELECT id FROM clients WHERE name = 'Kampus UJ Kraków'),
+        (SELECT id FROM asset_categories WHERE name = 'Systemy HVAC i Chłodnictwo'),
+        (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
+        'Centrala Wentylacyjna Swegon Gold RX',
+        'HVAC-SWG-4410',
+        'OPERATIONAL',
+        'Swegon',
+        'GOLD RX 25',
+        2020,
+        NULL,
+        'Budynek D, maszynownia dachowa',
+        CURRENT_DATE - INTERVAL '70 days',
+        CURRENT_DATE + INTERVAL '110 days',
+        NULL,
+        9800
+    ),
+    (
+        (SELECT id FROM clients WHERE name = 'Azoty Tarnów Operations'),
+        (SELECT id FROM asset_categories WHERE name = 'Maszyny Produkcyjne CNC'),
+        (SELECT id FROM users WHERE email = 'lukasz.wojcik@assetfix.ai'),
+        'Tokarka CNC Okuma LB3000',
+        'CNC-OKU-3001',
+        'OPERATIONAL',
+        'Okuma',
+        'LB3000 EX II',
+        2018,
+        NULL,
+        'Wydział Utrzymania Ruchu, stanowisko 2',
+        CURRENT_DATE - INTERVAL '55 days',
+        CURRENT_DATE + INTERVAL '75 days',
+        NULL,
+        13440
+    );
+
+UPDATE assets SET approval_status = 'APPROVED' WHERE approval_status = 'PENDING' AND serial_number <> 'TURB-2026-9012';
+
+INSERT INTO tickets (
+    asset_id, reported_by, assigned_to,
+    title, description, priority, status, ai_suggestion, scheduled_for, created_at, closed_at
+) VALUES
+    (
+        (SELECT id FROM assets WHERE serial_number = 'ELEV-SCH-5501'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        'Zatrzymanie windy szpitalnej między piętrami',
+        'Kabina zatrzymała się między 2. a 3. piętrem pawilonu C, personel zgłasza brak reakcji na wezwanie.',
+        'CRITICAL',
+        'IN_PROGRESS',
+        'Sprawdzić obwód bezpieczeństwa drzwi szybowych oraz enkoder napędu.',
+        CURRENT_TIMESTAMP + INTERVAL '5 hours',
+        CURRENT_TIMESTAMP - INTERVAL '3 hours',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'HVAC-CAR-0252'),
+        (SELECT id FROM users WHERE email = 'tomasz.kaczmarek@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        'Spadek ciśnienia czynnika w chillerze galerii',
+        'Sterownik zgłasza alarm niskiego ciśnienia ssania obiegu 1 po nocnym postoju.',
+        'HIGH',
+        'OPEN',
+        'Wykonać próbę szczelności i sprawdzić zawór rozprężny.',
+        CURRENT_TIMESTAMP + INTERVAL '3 days',
+        CURRENT_TIMESTAMP - INTERVAL '7 hours',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'COMP-AC-3704'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        NULL,
+        'Nadmierne drgania sprężarki na stacji TAURON',
+        'Przy pełnym obciążeniu obudowa sprężarki wpada w rezonans, alarm wibracji co kilkanaście minut.',
+        'MEDIUM',
+        'OPEN',
+        NULL,
+        NULL,
+        CURRENT_TIMESTAMP - INTERVAL '9 hours',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'ELEV-ARN-1001'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        'Nierówne poziomowanie kabiny panoramicznej',
+        'Kabina zatrzymuje się 3 cm poniżej progu na poziomie 0, ryzyko potknięcia przy wsiadaniu.',
+        'HIGH',
+        'OPEN',
+        'Skalibrować czujniki poziomowania i sprawdzić naciąg lin.',
+        CURRENT_TIMESTAMP + INTERVAL '6 days',
+        CURRENT_TIMESTAMP - INTERVAL '11 hours',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'HVAC-SWG-4410'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
+        'Zatkany filtr nawiewu na kampusie UJ',
+        'Różnica ciśnień na filtrze F7 przekroczyła próg serwisowy, spadek wydajności nawiewu.',
+        'LOW',
+        'OPEN',
+        'Wymienić wkłady filtracyjne i sprawdzić presostat.',
+        CURRENT_TIMESTAMP + INTERVAL '5 days',
+        CURRENT_TIMESTAMP - INTERVAL '14 hours',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'CNC-OKU-3001'),
+        (SELECT id FROM users WHERE email = 'lukasz.wojcik@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'lukasz.wojcik@assetfix.ai'),
+        'Wyciek chłodziwa spod osłony wrzeciona',
+        'Podczas toczenia wycieka chłodziwo na prowadnice, stół roboczy jest mokry.',
+        'MEDIUM',
+        'IN_PROGRESS',
+        'Wymienić uszczelnienie osłony wrzeciona i oczyścić odpływ.',
+        CURRENT_TIMESTAMP + INTERVAL '8 days',
+        CURRENT_TIMESTAMP - INTERVAL '1 day',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'UTB-JGH-5160'),
+        (SELECT id FROM users WHERE email = 'tomasz.kaczmarek@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        'Uszkodzony czujnik wysokości wideł wózka EKX',
+        'Wózek przerywa cykl odkładania palety na 3. poziomie regału.',
+        'HIGH',
+        'RESOLVED',
+        'Wymieniono czujnik wysokości SICK i wykonano jazdę próbną.',
+        CURRENT_TIMESTAMP - INTERVAL '2 days',
+        CURRENT_TIMESTAMP - INTERVAL '3 days',
+        NULL
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'HVAC-VTS-9022'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        'Wymiana paska klinowego wentylatora wywiewnego',
+        'Pasek wywiewu centrali Panattoni wykazywał pęknięcia i poślizg.',
+        'MEDIUM',
+        'CLOSED',
+        'Zamontowano nowy pasek i wyregulowano naciąg.',
+        CURRENT_TIMESTAMP - INTERVAL '16 days',
+        CURRENT_TIMESTAMP - INTERVAL '17 days',
+        CURRENT_TIMESTAMP - INTERVAL '15 days'
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'ELEV-8832-K3'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        'Kontrola hamulca bezpieczeństwa po przeglądzie',
+        'Po interwencji drzwiowej wykonano test chwytaczy i ogranicznika prędkości.',
+        'LOW',
+        'CLOSED',
+        'Hamulec zadziałał w normie, wpis w dzienniku UDT.',
+        CURRENT_TIMESTAMP - INTERVAL '26 days',
+        CURRENT_TIMESTAMP - INTERVAL '27 days',
+        CURRENT_TIMESTAMP - INTERVAL '25 days'
+    ),
+    (
+        (SELECT id FROM assets WHERE serial_number = 'TURB-2024-9007'),
+        (SELECT id FROM users WHERE email = 'admin@assetfix.ai'),
+        NULL,
+        'Alarm komunikacji SCADA turbiny #07',
+        'Turbina na farmie w Ciężkowicach chwilowo nie raportuje mocy do systemu nadrzędnego.',
+        'MEDIUM',
+        'OPEN',
+        NULL,
+        NULL,
+        CURRENT_TIMESTAMP - INTERVAL '2 hours',
+        NULL
+    );
+
 -- ============================================================================
 -- 7. HISTORIA ZGŁOSZEŃ
 -- ============================================================================
@@ -963,4 +1271,109 @@ INSERT INTO reminder_logs (asset_id, reminder_for_date, recipient_email, status,
         'tomasz.kaczmarek@assetfix.ai',
         'FAILED',
         'SMTP connection timeout (symulacja błędu dla testów logowania CRON)'
+    );
+
+-- ============================================================================
+-- 10. TYPY CERTYFIKATÓW I PRZYPISANIA DO PRACOWNIKÓW
+-- ============================================================================
+
+INSERT INTO certificate_types (name, issuer, description) VALUES
+    (
+        'Świadectwo kwalifikacyjne SEP E1',
+        'SEP',
+        'Eksploatacja instalacji, urządzeń i sieci elektroenergetycznych do 1 kV'
+    ),
+    (
+        'Świadectwo kwalifikacyjne SEP D1',
+        'SEP',
+        'Dozór instalacji, urządzeń i sieci elektroenergetycznych do 1 kV'
+    ),
+    (
+        'Uprawnienia UDT – konserwator UTB',
+        'UDT',
+        'Konserwacja dźwigów osobowych, wciągników i żurawi stacjonarnych'
+    ),
+    (
+        'IRATA Level 1 – prace wysokościowe',
+        'IRATA',
+        'Dostęp linowy i asekuracja na masztach oraz konstrukcjach wysokich'
+    ),
+    (
+        'Certyfikat F-gaz',
+        'UDT',
+        'Obsługa urządzeń chłodniczych i klimatyzacyjnych zawierających fluorowane gazy cieplarniane'
+    );
+
+INSERT INTO user_certificates (
+    user_id, certificate_type_id, certificate_number, issued_on, valid_until
+) VALUES
+    (
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Świadectwo kwalifikacyjne SEP E1'),
+        'SEP-KRK-E1-1042',
+        DATE '2023-06-15',
+        DATE '2028-06-15'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'piotr.kowalski@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'IRATA Level 1 – prace wysokościowe'),
+        'IR-KRK-77291',
+        DATE '2024-11-04',
+        DATE '2027-11-04'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Świadectwo kwalifikacyjne SEP D1'),
+        'SEP-KRK-D1-2088',
+        DATE '2024-01-20',
+        DATE '2029-01-20'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'anna.zielinska@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Uprawnienia UDT – konserwator UTB'),
+        'UDT-W-4412',
+        DATE '2023-03-10',
+        DATE '2028-03-10'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Świadectwo kwalifikacyjne SEP E1'),
+        'SEP-KRK-E1-1190',
+        DATE '2022-09-01',
+        DATE '2027-09-01'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'marek.nowak@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Certyfikat F-gaz'),
+        'FGAZ-KRK-3301',
+        DATE '2023-04-12',
+        DATE '2028-04-12'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'lukasz.wojcik@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Uprawnienia UDT – konserwator UTB'),
+        'UDT-W-5508',
+        DATE '2021-08-18',
+        DATE '2026-08-18'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'karolina.mazur@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Świadectwo kwalifikacyjne SEP E1'),
+        'SEP-KRK-E1-2214',
+        DATE '2024-02-02',
+        DATE '2029-02-02'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'karolina.mazur@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Uprawnienia UDT – konserwator UTB'),
+        'UDT-W-6610',
+        DATE '2023-12-01',
+        DATE '2028-12-01'
+    ),
+    (
+        (SELECT id FROM users WHERE email = 'dawid.lewandowski@assetfix.ai'),
+        (SELECT id FROM certificate_types WHERE name = 'Certyfikat F-gaz'),
+        'FGAZ-KRK-4419',
+        DATE '2022-05-20',
+        DATE '2027-05-20'
     );

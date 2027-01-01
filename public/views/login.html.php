@@ -59,16 +59,7 @@ declare(strict_types=1);
             <!-- Konta demonstracyjne dla oceniającego (Kryterium 20 i 23) -->
             <?php if ($showDemoAccounts): ?>
             <?php
-            $demoAccounts = [
-                ['role' => 'ADMIN', 'name' => 'Janina Wiśniewska', 'email' => 'admin@assetfix.ai', 'badge' => 'badge-blue'],
-                ['role' => 'ADMIN', 'name' => 'Tomasz Kaczmarek', 'email' => 'tomasz.kaczmarek@assetfix.ai', 'badge' => 'badge-blue'],
-                ['role' => 'TECHNICIAN', 'name' => 'Piotr Kowalski', 'email' => 'piotr.kowalski@assetfix.ai', 'badge' => 'badge-green'],
-                ['role' => 'TECHNICIAN', 'name' => 'Marek Nowak', 'email' => 'marek.nowak@assetfix.ai', 'badge' => 'badge-green'],
-                ['role' => 'TECHNICIAN', 'name' => 'Anna Zielińska', 'email' => 'anna.zielinska@assetfix.ai', 'badge' => 'badge-green'],
-                ['role' => 'TECHNICIAN', 'name' => 'Łukasz Wójcik', 'email' => 'lukasz.wojcik@assetfix.ai', 'badge' => 'badge-green'],
-                ['role' => 'TECHNICIAN', 'name' => 'Karolina Mazur', 'email' => 'karolina.mazur@assetfix.ai', 'badge' => 'badge-green'],
-                ['role' => 'TECHNICIAN', 'name' => 'Dawid Lewandowski', 'email' => 'dawid.lewandowski@assetfix.ai', 'badge' => 'badge-green'],
-            ];
+            $demoAccounts = $demoAccounts ?? [];
             $demoPassword = 'AssetFix2026!';
             ?>
             <div class="demo-credentials">
@@ -78,18 +69,26 @@ declare(strict_types=1);
                 <p class="text-muted text-xs mb-sm text-center">
                     <?= htmlspecialchars(t('login.demo_shared_password'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($demoPassword, ENT_QUOTES, 'UTF-8') ?></strong>
                 </p>
+                <p class="text-muted text-xs mb-sm text-center">
+                    <?= htmlspecialchars(t('login.demo_all_accounts'), ENT_QUOTES, 'UTF-8') ?>
+                </p>
                 <div class="demo-badges">
                     <?php foreach ($demoAccounts as $account): ?>
-                        <div class="demo-account-pill" onclick="document.getElementById('email').value='<?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?>'; document.getElementById('password').value='<?= htmlspecialchars($demoPassword, ENT_QUOTES, 'UTF-8') ?>';">
+                        <button
+                            type="button"
+                            class="demo-account-pill"
+                            data-email="<?= htmlspecialchars((string) ($account['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        >
                             <div>
-                                <strong><?= htmlspecialchars($account['name'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($account['role'], ENT_QUOTES, 'UTF-8') ?>)</strong>
-                                <div class="text-muted text-xs"><?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?></div>
+                                <strong><?= htmlspecialchars((string) ($account['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string) ($account['role'] ?? ''), ENT_QUOTES, 'UTF-8') ?>)</strong>
+                                <div class="text-muted text-xs"><?= htmlspecialchars((string) ($account['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
-                            <span class="<?= htmlspecialchars($account['badge'], ENT_QUOTES, 'UTF-8') ?> text-xs"><?= htmlspecialchars(t('login.demo_insert'), ENT_QUOTES, 'UTF-8') ?></span>
-                        </div>
+                            <span class="<?= htmlspecialchars((string) ($account['badge'] ?? 'badge-blue'), ENT_QUOTES, 'UTF-8') ?> text-xs"><?= htmlspecialchars((string) ($account['statusLabel'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
+                        </button>
                     <?php endforeach; ?>
                 </div>
             </div>
+            <script src="/js/login-demo.js" defer></script>
             <?php endif; ?>
 
         </div>

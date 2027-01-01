@@ -465,13 +465,29 @@ final class SecurityController extends AppController
             $info = t('login.info_registered');
         }
 
+        $showDemoAccounts = $this->appEnvironment() !== 'production';
+        $demoAccounts = [];
+        if ($showDemoAccounts) {
+            foreach ($this->userRepository->findAll() as $account) {
+                $demoAccounts[] = [
+                    'name' => $account->fullName(),
+                    'email' => $account->email,
+                    'role' => $account->roleName,
+                    'status' => $account->accountStatus->value,
+                    'badge' => $account->accountStatus->badgeClass(),
+                    'statusLabel' => t('account_status.' . strtolower($account->accountStatus->value)),
+                ];
+            }
+        }
+
         $this->render('login', [
             'pageTitle' => t('page_title.login'),
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
             'info' => $info,
             'email' => $email,
-            'showDemoAccounts' => $this->appEnvironment() !== 'production',
+            'showDemoAccounts' => $showDemoAccounts,
+            'demoAccounts' => $demoAccounts,
         ]);
     }
 

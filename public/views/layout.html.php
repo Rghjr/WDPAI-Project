@@ -5,6 +5,8 @@ declare(strict_types=1);
 $pageTitle = $pageTitle ?? 'AssetFix AI';
 $content = $content ?? '';
 $leaflet = $leaflet ?? false;
+$styleCssVersion = (string) (@filemtime(__DIR__ . '/../css/style.css') ?: 1);
+$mapJsVersion = (string) (@filemtime(__DIR__ . '/../js/map.js') ?: 1);
 ?>
 <!doctype html>
 <html lang="<?= htmlspecialchars(currentLanguage(), ENT_QUOTES, 'UTF-8') ?>">
@@ -34,12 +36,12 @@ $leaflet = $leaflet ?? false;
                 : (systemPrefersDark ? 'dark' : 'light');
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css">
     <?php if ($leaflet): ?>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-    <script src="/js/map.js" defer></script>
+    <script src="/js/map.js?v=<?= htmlspecialchars($mapJsVersion, ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php endif; ?>
+    <link rel="stylesheet" href="/css/style.css?v=<?= htmlspecialchars($styleCssVersion, ENT_QUOTES, 'UTF-8') ?>">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <script src="https://kit.fontawesome.com/1c520e4603.js" crossorigin="anonymous"></script>
 </head>

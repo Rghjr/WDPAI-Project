@@ -10,9 +10,6 @@ declare(strict_types=1);
                 <button type="button" class="btn-secondary btn-sm" onclick="window.print()">
                     <i class="fa-solid fa-id-badge" aria-hidden="true"></i> <?= htmlspecialchars(t('profile.print'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
-                <a href="/login" class="btn-primary btn-sm">
-                    <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> <?= htmlspecialchars(t('nav.logout'), ENT_QUOTES, 'UTF-8') ?>
-                </a>
             </div>
         </div>
 
@@ -46,6 +43,7 @@ declare(strict_types=1);
                 $oldBaseLatitude = $oldBaseLatitude ?? '';
                 $oldBaseLongitude = $oldBaseLongitude ?? '';
                 $baseSaved = $baseSaved ?? false;
+                $certificates = $certificates ?? [];
                 $formatCoordinate = static fn (?float $value): string => $value === null
                     ? ''
                     : rtrim(rtrim(number_format($value, 6, '.', ''), '0'), '.');
@@ -157,43 +155,31 @@ declare(strict_types=1);
                         <?= htmlspecialchars(t('profile.certs_subtitle'), ENT_QUOTES, 'UTF-8') ?>
                     </p>
 
+                    <?php if ($certificates === []): ?>
+                        <p class="text-muted"><?= htmlspecialchars(t('profile.certs_empty'), ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php else: ?>
                     <div class="meta-grid">
+                        <?php foreach ($certificates as $certificate): ?>
                         <div class="meta-item">
                             <div class="flex-between">
-                                <span class="font-bold text-sm"><?= htmlspecialchars(t('profile.cert_sep_title'), ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="badge-green text-xs"><?= htmlspecialchars(t('profile.cert_valid'), ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="font-bold text-sm"><?= htmlspecialchars($certificate->typeName, ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php if ($certificate->isExpired()): ?>
+                                    <span class="badge-red text-xs"><?= htmlspecialchars(t('profile.cert_expired'), ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php elseif ($certificate->validUntil === null): ?>
+                                    <span class="badge-blue text-xs"><?= htmlspecialchars(t('profile.cert_permanent'), ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php else: ?>
+                                    <span class="badge-green text-xs"><?= htmlspecialchars(t('profile.cert_valid'), ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php endif; ?>
                             </div>
-                            <div class="text-xs text-muted mt-xs"><?= htmlspecialchars(t('profile.cert_sep_desc'), ENT_QUOTES, 'UTF-8') ?></div>
-                            <div class="text-xs font-semibold mt-xs text-green"><i class="fa-solid fa-calendar-check"></i> <?= htmlspecialchars(t('profile.cert_valid_until', ['date' => '2028-06-15']), ENT_QUOTES, 'UTF-8') ?></div>
+                            <div class="text-xs text-muted mt-xs"><?= htmlspecialchars($certificate->issuer, ENT_QUOTES, 'UTF-8') ?><?php if ($certificate->description !== null && $certificate->description !== ''): ?> • <?= htmlspecialchars($certificate->description, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></div>
+                            <div class="text-xs font-semibold mt-xs"><?= htmlspecialchars(t('profile.cert_number', ['number' => $certificate->certificateNumber]), ENT_QUOTES, 'UTF-8') ?></div>
+                            <?php if ($certificate->validUntil !== null): ?>
+                                <div class="text-xs font-semibold mt-xs <?= $certificate->isExpired() ? 'text-red' : 'text-green' ?>"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <?= htmlspecialchars(t('profile.cert_valid_until', ['date' => $certificate->validUntil]), ENT_QUOTES, 'UTF-8') ?></div>
+                            <?php endif; ?>
                         </div>
-
-                        <div class="meta-item">
-                            <div class="flex-between">
-                                <span class="font-bold text-sm"><?= htmlspecialchars(t('profile.cert_udt_title'), ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="badge-green text-xs"><?= htmlspecialchars(t('profile.cert_valid'), ENT_QUOTES, 'UTF-8') ?></span>
-                            </div>
-                            <div class="text-xs text-muted mt-xs"><?= htmlspecialchars(t('profile.cert_udt_desc'), ENT_QUOTES, 'UTF-8') ?></div>
-                            <div class="text-xs font-semibold mt-xs text-green"><i class="fa-solid fa-calendar-check"></i> <?= htmlspecialchars(t('profile.cert_valid_until', ['date' => '2029-01-20']), ENT_QUOTES, 'UTF-8') ?></div>
-                        </div>
-
-                        <div class="meta-item">
-                            <div class="flex-between">
-                                <span class="font-bold text-sm"><?= htmlspecialchars(t('profile.cert_irata_title'), ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="badge-green text-xs"><?= htmlspecialchars(t('profile.cert_valid'), ENT_QUOTES, 'UTF-8') ?></span>
-                            </div>
-                            <div class="text-xs text-muted mt-xs"><?= htmlspecialchars(t('profile.cert_irata_desc'), ENT_QUOTES, 'UTF-8') ?></div>
-                            <div class="text-xs font-semibold mt-xs text-green"><i class="fa-solid fa-calendar-check"></i> <?= htmlspecialchars(t('profile.cert_valid_until', ['date' => '2027-11-04']), ENT_QUOTES, 'UTF-8') ?></div>
-                        </div>
-
-                        <div class="meta-item">
-                            <div class="flex-between">
-                                <span class="font-bold text-sm"><?= htmlspecialchars(t('profile.cert_ai_title'), ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="badge-blue text-xs"><?= htmlspecialchars(t('profile.cert_b2b'), ENT_QUOTES, 'UTF-8') ?></span>
-                            </div>
-                            <div class="text-xs text-muted mt-xs"><?= htmlspecialchars(t('profile.cert_ai_desc'), ENT_QUOTES, 'UTF-8') ?></div>
-                            <div class="text-xs font-semibold mt-xs text-blue"><i class="fa-solid fa-brain"></i> <?= htmlspecialchars(t('profile.cert_permanent'), ENT_QUOTES, 'UTF-8') ?></div>
-                        </div>
+                        <?php endforeach; ?>
                     </div>
+                    <?php endif; ?>
                 </section>
 
             </div>

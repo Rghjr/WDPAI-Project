@@ -1,12 +1,14 @@
 (function () {
     const mapElement = document.getElementById('operational-map');
     const dataElement = document.getElementById('map-data');
+    const selectionElement = document.getElementById('map-selection');
 
     if (!mapElement || !dataElement) {
         return;
     }
 
     const statusElement = document.getElementById('map-status');
+    const emptySelectionText = selectionElement ? (selectionElement.dataset.empty || '') : '';
     const locale = document.documentElement.lang === 'en' ? 'en-GB' : 'pl-PL';
     const priorityClasses = ['low', 'medium', 'high', 'critical'];
     const statusClasses = ['open', 'in-progress', 'resolved', 'closed'];
@@ -84,9 +86,54 @@
         return line;
     }
 
+    function createKicker(text) {
+        const kicker = document.createElement('p');
+        kicker.className = 'map-popup__kicker';
+        kicker.textContent = text;
+        return kicker;
+    }
+
+    function renderEmptySelection() {
+        if (!selectionElement) {
+            return;
+        }
+
+        const empty = document.createElement('p');
+        empty.className = 'map-selection__empty';
+        empty.textContent = emptySelectionText;
+        selectionElement.replaceChildren(empty);
+    }
+
+    function renderSelection(content) {
+        if (!selectionElement) {
+            return;
+        }
+
+        selectionElement.replaceChildren(content);
+    }
+
+    function spreadOverlapping(latitude, longitude, occupancy) {
+        const key = latitude.toFixed(5) + ',' + longitude.toFixed(5);
+        const indexAtPoint = occupancy[key] || 0;
+        occupancy[key] = indexAtPoint + 1;
+
+        if (indexAtPoint === 0) {
+            return [latitude, longitude];
+        }
+
+        const angle = indexAtPoint * (Math.PI / 3);
+        const step = 0.0018 * Math.ceil(indexAtPoint / 6);
+
+        return [
+            latitude + (Math.sin(angle) * step),
+            longitude + (Math.cos(angle) * step),
+        ];
+    }
+
     function createJobPopup(ticket) {
         const container = document.createElement('div');
         container.className = 'map-popup';
+        container.appendChild(createKicker(translate('selectionTicket', 'Wybrane zlecenie')));
 
         const heading = document.createElement('strong');
         heading.className = 'map-popup__title';
@@ -110,6 +157,7 @@
     function createTechnicianPopup(technician) {
         const container = document.createElement('div');
         container.className = 'map-popup';
+        container.appendChild(createKicker(translate('selectionTechnician', 'Wybrany technik')));
 
         const heading = document.createElement('strong');
         heading.className = 'map-popup__title';
@@ -170,7 +218,7 @@
 
     const map = window.L.map(mapElement, {
         scrollWheelZoom: false,
-    }).setView([52, 19], 6);
+    }).setView([50.06, 19.94], 9);
 
     window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
@@ -184,8 +232,10 @@
         const technicians = Array.isArray(data.technicians) ? data.technicians : [];
 
         markerLayer.clearLayers();
+        renderEmptySelection();
 
         const bounds = window.L.latLngBounds();
+        const occupancy = {};
         let jobCount = 0;
         let technicianCount = 0;
 
@@ -197,16 +247,22 @@
                 return;
             }
 
+            const placed = spreadOverlapping(latitude, longitude, occupancy);
             const priority = normalizeClass(ticket.priority, priorityClasses, 'medium');
-            const marker = window.L.marker([latitude, longitude], {
+            const marker = window.L.marker(placed, {
                 icon: createJobIcon(ticket),
                 title: '#WO-' + ticket.id + ' · ' + ticket.title,
                 zIndexOffset: priority === 'critical' ? 500 : (priority === 'high' ? 400 : 300),
             });
 
-            marker.bindPopup(createJobPopup(ticket));
+            marker.bindPopup(createJobPopup(ticket), {
+                className: 'map-leaflet-popup',
+            });
+            marker.on('click', function () {
+                renderSelection(createJobPopup(ticket));
+            });
             marker.addTo(markerLayer);
-            bounds.extend([latitude, longitude]);
+            bounds.extend(placed);
             jobCount += 1;
         });
 
@@ -218,7 +274,8 @@
                 return;
             }
 
-            const marker = window.L.marker([latitude, longitude], {
+            const placed = spreadOverlapping(latitude, longitude, occupancy);
+            const marker = window.L.marker(placed, {
                 icon: createTechnicianIcon(),
                 title: technician.name,
                 zIndexOffset: 200,
@@ -227,10 +284,16 @@
             marker.bindTooltip(technician.name, {
                 direction: 'top',
                 offset: [0, -16],
+                className: 'map-pin-tooltip',
             });
-            marker.bindPopup(createTechnicianPopup(technician));
+            marker.bindPopup(createTechnicianPopup(technician), {
+                className: 'map-leaflet-popup',
+            });
+            marker.on('click', function () {
+                renderSelection(createTechnicianPopup(technician));
+            });
             marker.addTo(markerLayer);
-            bounds.extend([latitude, longitude]);
+            bounds.extend(placed);
             technicianCount += 1;
         });
 

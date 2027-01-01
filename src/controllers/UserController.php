@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\User;
+use App\Repository\CertificateRepository;
 use App\Repository\ClientRepository;
 use App\Repository\UserRepositoryInterface;
 use App\Service\BaseLocationService;
+use App\Service\CertificateValidationService;
 use App\Service\ClientValidationService;
 use App\Service\MailService;
 use App\Service\ValidationService;
+use PDOException;
 use Throwable;
 
 final class UserController extends AppController
@@ -20,6 +23,8 @@ final class UserController extends AppController
     private ClientRepository $clientRepository;
     private ClientValidationService $clientValidationService;
     private BaseLocationService $baseLocationService;
+    private CertificateRepository $certificateRepository;
+    private CertificateValidationService $certificateValidationService;
 
     public function __construct(
         private UserRepositoryInterface $userRepository,
@@ -28,12 +33,16 @@ final class UserController extends AppController
         ?ClientRepository $clientRepository = null,
         ?ClientValidationService $clientValidationService = null,
         ?BaseLocationService $baseLocationService = null,
+        ?CertificateRepository $certificateRepository = null,
+        ?CertificateValidationService $certificateValidationService = null,
     ) {
         $this->validationService = $validationService ?? new ValidationService();
         $this->mailService = $mailService ?? new MailService();
         $this->clientRepository = $clientRepository ?? new ClientRepository();
         $this->clientValidationService = $clientValidationService ?? new ClientValidationService();
         $this->baseLocationService = $baseLocationService ?? new BaseLocationService();
+        $this->certificateRepository = $certificateRepository ?? new CertificateRepository();
+        $this->certificateValidationService = $certificateValidationService ?? new CertificateValidationService();
     }
 
     // Trasa zwykła: /admin/users (Panel zarządzania zespołem i uprawnieniami)
@@ -278,6 +287,105 @@ final class UserController extends AppController
         $this->redirect('/admin/users/' . $id . '?activated=1');
     }
 
+    public function assignCertificate(int $id): void
+    {
+        $this->requireRole('ADMIN');
+
+        $user = $this->findUserOrFail($id);
+        if ($user === null) {
+            return;
+        }
+
+        $fields = array_map('trim', $this->readFormFields([
+            'certificate_type_id',
+            'certificate_number',
+            'issued_on',
+            'valid_until',
+        ]));
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($user, $fields): void {
+            $this->renderUserCard($user, ['form' => t('auth.csrf_error')], '', [], $fields);
+        })) {
+            return;
+        }
+
+        $typeIds = array_map(
+            static fn ($type): int => $type->id,
+            $this->certificateRepository->findTypes(),
+        );
+        $result = $this->certificateValidationService->validate($fields, $typeIds);
+
+        if ($result['errors'] !== [] || $result['values']['certificate_type_id'] === null) {
+            http_response_code(422);
+            $this->renderUserCard($user, $result['errors'], '', [], $fields);
+
+            return;
+        }
+
+        try {
+            $this->certificateRepository->assign(
+                $user->id,
+                $result['values']['certificate_type_id'],
+                $result['values']['certificate_number'],
+                $result['values']['issued_on'],
+                $result['values']['valid_until'],
+            );
+        } catch (PDOException $exception) {
+            if ((string) $exception->getCode() === '23505') {
+                http_response_code(422);
+                $this->renderUserCard(
+                    $user,
+                    ['certificate_number' => t('validation.certificate.duplicate')],
+                    '',
+                    [],
+                    $fields,
+                );
+
+                return;
+            }
+
+            throw $exception;
+        }
+
+        $this->redirect('/admin/users/' . $id . '?certificate_saved=1');
+    }
+
+    public function deleteCertificate(int $id, int $certificateId): void
+    {
+        $this->requireRole('ADMIN');
+
+        $user = $this->findUserOrFail($id);
+        if ($user === null) {
+            return;
+        }
+
+        if ($certificateId <= 0) {
+            http_response_code(400);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_certificate_id')]);
+
+            return;
+        }
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($user): void {
+            $this->renderUserCard($user, ['form' => t('auth.csrf_error')]);
+        })) {
+            return;
+        }
+
+        $certificate = $this->certificateRepository->findById($certificateId);
+        if ($certificate === null || $certificate->userId !== $user->id) {
+            http_response_code(404);
+            $this->render('not-found', ['pageTitle' => t('page_title.certificate_not_found')]);
+
+            return;
+        }
+
+        $this->certificateRepository->deleteForUser($user->id, $certificateId);
+        $this->redirect('/admin/users/' . $id . '?certificate_deleted=1');
+    }
+
     private function findUserOrFail(int $id): ?User
     {
         if ($id <= 0) {
@@ -330,13 +438,17 @@ final class UserController extends AppController
     /**
      * @param array<string, string> $errors
      * @param array<string, string> $oldActivation
+     * @param array<string, string> $oldCertificate
      */
     private function renderUserCard(
         User $user,
         array $errors = [],
         string $oldReason = '',
         array $oldActivation = [],
+        array $oldCertificate = [],
     ): void {
+        $currentUserId = $_SESSION['user_id'] ?? null;
+
         $this->render('user', [
             'pageTitle' => t('page_title.user_card', ['name' => $user->fullName()]),
             'user' => $user,
@@ -346,8 +458,14 @@ final class UserController extends AppController
             'rejected' => isset($_GET['rejected']) && $_GET['rejected'] === '1',
             'activated' => isset($_GET['activated']) && $_GET['activated'] === '1',
             'mailFailed' => isset($_GET['mail_failed']) && $_GET['mail_failed'] === '1',
+            'certificateSaved' => isset($_GET['certificate_saved']) && $_GET['certificate_saved'] === '1',
+            'certificateDeleted' => isset($_GET['certificate_deleted']) && $_GET['certificate_deleted'] === '1',
             'clients' => $this->clientRepository->findAll(),
             'oldActivation' => $oldActivation,
+            'oldCertificate' => $oldCertificate,
+            'certificates' => $this->certificateRepository->findByUserId($user->id),
+            'certificateTypes' => $this->certificateRepository->findTypes(),
+            'currentUserId' => is_int($currentUserId) ? $currentUserId : 0,
         ]);
     }
 
@@ -454,6 +572,7 @@ final class UserController extends AppController
             'oldBaseLatitude' => $oldBaseLatitude,
             'oldBaseLongitude' => $oldBaseLongitude,
             'baseSaved' => isset($_GET['base_saved']) && $_GET['base_saved'] === '1',
+            'certificates' => $user !== null ? $this->certificateRepository->findByUserId($user->id) : [],
         ]);
     }
 }
