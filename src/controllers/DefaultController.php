@@ -40,7 +40,7 @@ final class DefaultController extends AppController
             $reporterClientId = $currentUser->clientId;
             if ($reporterClientId === null) {
                 http_response_code(403);
-                $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+                $this->render('forbidden', ['pageTitle' => t('page_title.no_company')]);
 
                 return;
             }

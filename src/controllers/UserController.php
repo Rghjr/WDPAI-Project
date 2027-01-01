@@ -42,7 +42,7 @@ final class UserController extends AppController
         $this->requireRole('ADMIN');
 
         $this->render('users', [
-            'pageTitle' => 'Zarządzanie Zespołem i Uprawnieniami',
+            'pageTitle' => t('page_title.users'),
             'pendingUsers' => $this->userRepository->findPending(),
             'stats' => $this->userRepository->getStats(),
             'csrfToken' => $this->csrfToken(),
@@ -74,7 +74,7 @@ final class UserController extends AppController
 
         if (!$user->isPending()) {
             http_response_code(400);
-            $this->renderUserCard($user, ['form' => 'Odrzucić można wyłącznie konto oczekujące na aktywację.']);
+            $this->renderUserCard($user, ['form' => t('user_card.only_pending_reject')]);
 
             return;
         }
@@ -86,7 +86,7 @@ final class UserController extends AppController
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($user, $reason): void {
             $this->renderUserCard(
                 $user,
-                ['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'],
+                ['form' => t('auth.csrf_error')],
                 $reason,
             );
         })) {
@@ -114,7 +114,7 @@ final class UserController extends AppController
             http_response_code(400);
             $this->renderUserCard(
                 $freshUser,
-                ['form' => 'Konto nie oczekuje już na aktywację.'],
+                ['form' => t('user_card.not_pending_anymore')],
                 $reason,
             );
 
@@ -149,7 +149,7 @@ final class UserController extends AppController
 
         if (!$user->isPending()) {
             http_response_code(400);
-            $this->renderUserCard($user, ['form' => 'Aktywować można wyłącznie konto oczekujące na aktywację.']);
+            $this->renderUserCard($user, ['form' => t('user_card.only_pending_activate')]);
 
             return;
         }
@@ -172,7 +172,7 @@ final class UserController extends AppController
             function () use ($user, $oldActivation): void {
                 $this->renderUserCard(
                     $user,
-                    ['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'],
+                    ['form' => t('auth.csrf_error')],
                     '',
                     $oldActivation,
                 );
@@ -200,11 +200,11 @@ final class UserController extends AppController
                 $errors['company_mode'] = implode(' ', $modeErrors['company_mode']);
             } elseif ($fields['company_mode'] === 'existing') {
                 if ($fields['client_id'] === '' || !ctype_digit($fields['client_id']) || (int) $fields['client_id'] <= 0) {
-                    $errors['client_id'] = 'Wybierz firmę z listy.';
+                    $errors['client_id'] = t('user_card.select_company');
                 } else {
                     $client = $this->clientRepository->findById((int) $fields['client_id']);
                     if ($client === null) {
-                        $errors['client_id'] = 'Wybrana firma nie istnieje.';
+                        $errors['client_id'] = t('user_card.company_not_found');
                     } else {
                         $clientId = $client->id;
                         $clientName = $client->name;
@@ -249,7 +249,7 @@ final class UserController extends AppController
             http_response_code(400);
             $this->renderUserCard(
                 $freshUser,
-                ['form' => 'Konto nie oczekuje już na aktywację.'],
+                ['form' => t('user_card.not_pending_anymore')],
                 '',
                 $oldActivation,
             );
@@ -282,7 +282,7 @@ final class UserController extends AppController
     {
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID użytkownika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_user_id')]);
 
             return null;
         }
@@ -290,7 +290,7 @@ final class UserController extends AppController
         $user = $this->userRepository->findById($id);
         if ($user === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono użytkownika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.user_not_found')]);
 
             return null;
         }
@@ -338,7 +338,7 @@ final class UserController extends AppController
         array $oldActivation = [],
     ): void {
         $this->render('user', [
-            'pageTitle' => 'Karta konta – ' . $user->fullName(),
+            'pageTitle' => t('page_title.user_card', ['name' => $user->fullName()]),
             'user' => $user,
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
@@ -380,7 +380,7 @@ final class UserController extends AppController
         $user = $this->userRepository->findById($userId);
         if ($user === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono użytkownika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.user_not_found')]);
 
             return;
         }
@@ -393,7 +393,7 @@ final class UserController extends AppController
             function () use ($user, $fields): void {
                 $this->renderProfile(
                     $user,
-                    ['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'],
+                    ['form' => t('auth.csrf_error')],
                     $fields['base_latitude'],
                     $fields['base_longitude'],
                 );
@@ -426,7 +426,7 @@ final class UserController extends AppController
             http_response_code(400);
             $this->renderProfile(
                 $user,
-                ['form' => 'Nie udało się zapisać współrzędnych bazy.'],
+                ['form' => t('profile.base_save_failed')],
                 $fields['base_latitude'],
                 $fields['base_longitude'],
             );
@@ -447,7 +447,7 @@ final class UserController extends AppController
         string $oldBaseLongitude = '',
     ): void {
         $this->render('profile', [
-            'pageTitle' => 'Karta Serwisanta – ' . ($user !== null ? $user->fullName() : 'Profil'),
+            'pageTitle' => t('page_title.profile', ['name' => $user !== null ? $user->fullName() : t('profile.default_name')]),
             'user' => $user,
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,

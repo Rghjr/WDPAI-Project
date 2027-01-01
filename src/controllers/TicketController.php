@@ -81,7 +81,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
@@ -89,19 +89,19 @@ final class TicketController extends AppController
 
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
         if ($reporterClientId !== null && $ticket->clientId !== $reporterClientId) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
         if ($technicianId !== null && !$ticket->isVisibleToTechnician($technicianId)) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
@@ -213,14 +213,14 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
         $ticket = $this->ticketRepository->findById($id);
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
@@ -233,7 +233,7 @@ final class TicketController extends AppController
 
         if (!$isAdmin && !$isAssignedTechnician) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
@@ -291,40 +291,40 @@ final class TicketController extends AppController
 
         if ($id <= 0 || $photoId <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zdjęcia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_photo_id')]);
             return;
         }
 
         $ticket = $this->ticketRepository->findById($id);
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
         if ($reporterClientId !== null && $ticket->clientId !== $reporterClientId) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
         if ($technicianId !== null && !$ticket->isVisibleToTechnician($technicianId)) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
         $photo = $this->ticketRepository->findPhotoByTicketId($id, $photoId);
         if ($photo === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zdjęcia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.photo_not_found')]);
             return;
         }
 
         $filePath = $this->photoService->resolvePhotoPath((string) $photo['file_path']);
         if ($filePath === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono pliku zdjęcia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.photo_file_not_found')]);
             return;
         }
 
@@ -354,7 +354,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
@@ -362,7 +362,7 @@ final class TicketController extends AppController
 
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
@@ -374,7 +374,7 @@ final class TicketController extends AppController
 
         if (!$isAdmin && (!$isTechnician || !$isAssigned)) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
@@ -478,7 +478,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
@@ -486,7 +486,7 @@ final class TicketController extends AppController
 
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
@@ -571,7 +571,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
@@ -579,13 +579,13 @@ final class TicketController extends AppController
 
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
         if (!$ticket->isVisibleToTechnician($userId)) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
@@ -629,7 +629,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
@@ -637,7 +637,7 @@ final class TicketController extends AppController
 
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
@@ -760,7 +760,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
             return;
         }
 
@@ -768,7 +768,7 @@ final class TicketController extends AppController
 
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
             return;
         }
 
@@ -781,7 +781,7 @@ final class TicketController extends AppController
 
         if (!$isAdmin && !$isAssignedTechnician) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
@@ -868,7 +868,7 @@ final class TicketController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_ticket_id')]);
 
             return;
         }
@@ -876,14 +876,14 @@ final class TicketController extends AppController
         $ticket = $this->ticketRepository->findById($id);
         if ($ticket === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono zgłoszenia']);
+            $this->render('not-found', ['pageTitle' => t('page_title.ticket_not_found')]);
 
             return;
         }
 
         if ($ticket->assignedTo !== $userId) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
 
             return;
         }

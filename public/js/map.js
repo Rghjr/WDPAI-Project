@@ -7,8 +7,31 @@
     }
 
     const statusElement = document.getElementById('map-status');
+    const locale = document.documentElement.lang === 'en' ? 'en-GB' : 'pl-PL';
     const priorityClasses = ['low', 'medium', 'high', 'critical'];
     const statusClasses = ['open', 'in-progress', 'resolved', 'closed'];
+
+    function readTranslations() {
+        try {
+            const parsed = JSON.parse(mapElement.dataset.i18n || '{}');
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    const translations = readTranslations();
+
+    function translate(key, fallback, replacements) {
+        const template = typeof translations[key] === 'string' ? translations[key] : fallback;
+        if (!replacements) {
+            return template;
+        }
+
+        return template.replace(/:([a-zA-Z_]+)/g, function (match, name) {
+            return Object.prototype.hasOwnProperty.call(replacements, name) ? String(replacements[name]) : match;
+        });
+    }
 
     function setStatus(message) {
         if (statusElement) {
@@ -35,7 +58,7 @@
 
     function formatLastSeen(value) {
         if (!value) {
-            return 'brak danych';
+            return translate('noData', 'brak danych');
         }
 
         const date = new Date(value);
@@ -43,7 +66,7 @@
             return String(value);
         }
 
-        return new Intl.DateTimeFormat('pl-PL', {
+        return new Intl.DateTimeFormat(locale, {
             dateStyle: 'short',
             timeStyle: 'short',
         }).format(date);
@@ -70,15 +93,15 @@
         heading.textContent = '#WO-' + ticket.id + ' · ' + ticket.title;
         container.appendChild(heading);
 
-        container.appendChild(createLine('Klient', ticket.clientName + ', ' + ticket.clientCity));
-        container.appendChild(createLine('Priorytet', ticket.priorityLabel));
-        container.appendChild(createLine('Status', ticket.statusLabel));
-        container.appendChild(createLine('Technik', ticket.technicianName));
+        container.appendChild(createLine(translate('client', 'Klient'), ticket.clientName + ', ' + ticket.clientCity));
+        container.appendChild(createLine(translate('priority', 'Priorytet'), ticket.priorityLabel));
+        container.appendChild(createLine(translate('status', 'Status'), ticket.statusLabel));
+        container.appendChild(createLine(translate('technician', 'Technik'), ticket.technicianName));
 
         const link = document.createElement('a');
         link.href = ticket.url;
         link.className = 'btn-secondary btn-sm map-popup__link';
-        link.textContent = 'Otwórz zgłoszenie';
+        link.textContent = translate('openTicket', 'Otwórz zgłoszenie');
         container.appendChild(link);
 
         return container;
@@ -90,18 +113,18 @@
 
         const heading = document.createElement('strong');
         heading.className = 'map-popup__title';
-        heading.textContent = technician.name || 'Technik';
+        heading.textContent = technician.name || translate('technician', 'Technik');
         container.appendChild(heading);
 
         if (technician.employeeCode) {
-            container.appendChild(createLine('Kod', technician.employeeCode));
+            container.appendChild(createLine(translate('code', 'Kod'), technician.employeeCode));
         }
 
         if (technician.baseLocation) {
-            container.appendChild(createLine('Baza', technician.baseLocation));
+            container.appendChild(createLine(translate('base', 'Baza'), technician.baseLocation));
         }
 
-        container.appendChild(createLine('Ostatnia lokalizacja', formatLastSeen(technician.lastSeenAt)));
+        container.appendChild(createLine(translate('lastLocation', 'Ostatnia lokalizacja'), formatLastSeen(technician.lastSeenAt)));
 
         return container;
     }
@@ -132,7 +155,7 @@
 
     if (typeof window.L === 'undefined') {
         mapElement.classList.add('operational-map--unavailable');
-        setStatus('Nie udało się załadować biblioteki mapy. Sprawdź połączenie z internetem.');
+        setStatus(translate('libraryFailed', 'Nie udało się załadować biblioteki mapy. Sprawdź połączenie z internetem.'));
         return;
     }
 
@@ -141,7 +164,7 @@
         payload = JSON.parse(dataElement.textContent || '{}');
     } catch (error) {
         mapElement.classList.add('operational-map--unavailable');
-        setStatus('Nie udało się odczytać danych mapy.');
+        setStatus(translate('dataReadFailed', 'Nie udało się odczytać danych mapy.'));
         return;
     }
 
@@ -218,7 +241,11 @@
             });
         }
 
-        setStatus('Na mapie: zlecenia ' + jobCount + ' · technicy ' + technicianCount + '.');
+        setStatus(translate(
+            'summary',
+            'Na mapie: zlecenia :jobs · technicy :techs.',
+            { jobs: jobCount, techs: technicianCount },
+        ));
     }
 
     let requestId = 0;
@@ -228,7 +255,7 @@
         const currentRequest = requestId;
         const query = technicianId === '' ? '' : '?technician=' + encodeURIComponent(technicianId);
 
-        setStatus('Ładowanie danych mapy…');
+        setStatus(translate('loading', 'Ładowanie danych mapy…'));
         mapElement.setAttribute('aria-busy', 'true');
 
         try {
@@ -265,7 +292,7 @@
                 return;
             }
 
-            setStatus('Nie udało się załadować danych mapy. Spróbuj ponownie.');
+            setStatus(translate('loadFailed', 'Nie udało się załadować danych mapy. Spróbuj ponownie.'));
         } finally {
             if (currentRequest === requestId) {
                 mapElement.removeAttribute('aria-busy');

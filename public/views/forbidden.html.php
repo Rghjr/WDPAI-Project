@@ -8,12 +8,12 @@ declare(strict_types=1);
                 <i class="fa-solid fa-lock" aria-hidden="true"></i>
             </div>
             <h1 class="text-2xl font-extrabold mb-sm">403</h1>
-            <h2 class="text-lg font-bold mb-md">Brak dostępu</h2>
+            <h2 class="text-lg font-bold mb-md"><?= htmlspecialchars(t('page_title.forbidden'), ENT_QUOTES, 'UTF-8') ?></h2>
             <p class="text-muted text-base mb-lg">
-                Nie masz uprawnień wymaganych do wyświetlenia tej strony w systemie AssetFix AI.
+                <?= htmlspecialchars(t('forbidden.message'), ENT_QUOTES, 'UTF-8') ?>
             </p>
             <a href="/" class="btn-primary btn-full">
-                <i class="fa-solid fa-house" aria-hidden="true"></i> Wróć do pulpitu głównego
+                <i class="fa-solid fa-house" aria-hidden="true"></i> <?= htmlspecialchars(t('not_found.back'), ENT_QUOTES, 'UTF-8') ?>
             </a>
         </div>
 </div>

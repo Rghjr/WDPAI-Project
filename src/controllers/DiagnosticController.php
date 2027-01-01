@@ -22,7 +22,7 @@ final class DiagnosticController extends AppController
         $technicianId = $this->technicianIdOrFail();
 
         $this->render('diagnostics', [
-            'pageTitle' => 'Centrum Analityki Predykcyjnej – Smart Diagnosis AI (Ollama)',
+            'pageTitle' => t('page_title.diagnostics'),
             'criticalIncident' => $this->ticketRepository->findLatestCriticalIncident(null, $technicianId),
             'aiDiagnosedTickets' => $this->ticketRepository->findAiDiagnosed(8, null, $technicianId),
             'ticketStats' => $this->ticketRepository->getStats(null, $technicianId),

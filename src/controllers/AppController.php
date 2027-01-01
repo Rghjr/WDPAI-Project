@@ -132,7 +132,7 @@ abstract class AppController
         $clientId = $this->currentReporterClientId();
         if ($clientId === null) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.no_company')]);
             exit;
         }
 
@@ -164,7 +164,7 @@ abstract class AppController
         $technicianId = $this->currentTechnicianId();
         if ($technicianId === null) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             exit;
         }
 
@@ -179,7 +179,7 @@ abstract class AppController
 
         if (!is_string($role) || !in_array($role, $roles, true)) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             exit;
         }
     }

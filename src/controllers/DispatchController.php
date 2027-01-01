@@ -31,7 +31,7 @@ final class DispatchController extends AppController
         }
 
         $this->render('map', [
-            'pageTitle' => 'Centrum Dyspozytorskie – Mapa Operacyjna GIS',
+            'pageTitle' => t('page_title.map'),
             'leaflet' => true,
             'mapData' => $this->buildMapData($technicianId, $filterTechnicianId),
             'technicians' => $this->assetRepository->findTechnicians(),
@@ -121,14 +121,14 @@ final class DispatchController extends AppController
                     'id' => (int) $row['id'],
                     'title' => (string) $row['title'],
                     'priority' => $priority->value,
-                    'priorityLabel' => $priority->label(),
+                    'priorityLabel' => t('ticket_priority.' . strtolower($priority->value)),
                     'status' => $status->value,
-                    'statusLabel' => $status->label(),
+                    'statusLabel' => t('ticket_status.' . strtolower($status->value)),
                     'clientName' => (string) $row['client_name'],
                     'clientCity' => (string) $row['client_city'],
                     'latitude' => (float) $row['client_latitude'],
                     'longitude' => (float) $row['client_longitude'],
-                    'technicianName' => trim((string) ($row['technician_name'] ?? '')) ?: 'Nieprzypisane',
+                    'technicianName' => trim((string) ($row['technician_name'] ?? '')) ?: t('map.unassigned'),
                     'url' => '/tickets/' . (int) $row['id'],
                 ];
             }, $tickets),
@@ -154,7 +154,7 @@ final class DispatchController extends AppController
 
         if (!is_string($rawFilter) || !ctype_digit($rawFilter) || (int) $rawFilter <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr technika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_technician_filter')]);
 
             return false;
         }
@@ -163,7 +163,7 @@ final class DispatchController extends AppController
 
         if (!$this->assetRepository->technicianExists($filterTechnicianId)) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono technika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.technician_not_found')]);
 
             return false;
         }
@@ -197,7 +197,7 @@ final class DispatchController extends AppController
         }
 
         $this->render('schedule', [
-            'pageTitle' => 'Harmonogram i Dyspozycja Zespołu UR',
+            'pageTitle' => t('page_title.schedule'),
             'activeTab' => $activeTab,
             'upcomingInspections' => $this->assetRepository->findUpcomingInspections(90),
             'scheduledTickets' => $this->ticketRepository->findAll(
@@ -228,7 +228,7 @@ final class DispatchController extends AppController
 
         if (!is_string($rawFilter)) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr priorytetu']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_priority_filter')]);
 
             return false;
         }
@@ -237,7 +237,7 @@ final class DispatchController extends AppController
 
         if ($priority === null) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr priorytetu']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_priority_filter')]);
 
             return false;
         }
@@ -255,7 +255,7 @@ final class DispatchController extends AppController
 
         if (!is_string($rawFilter) || !ctype_digit($rawFilter) || (int) $rawFilter <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowy filtr technika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_technician_filter')]);
 
             return false;
         }
@@ -264,14 +264,14 @@ final class DispatchController extends AppController
 
         if ($currentTechnicianId !== null && $filterTechnicianId !== $currentTechnicianId) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
 
             return false;
         }
 
         if (!$this->assetRepository->technicianExists($filterTechnicianId)) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono technika']);
+            $this->render('not-found', ['pageTitle' => t('page_title.technician_not_found')]);
 
             return false;
         }

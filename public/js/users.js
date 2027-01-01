@@ -15,6 +15,28 @@
     const reassignCancel = document.getElementById('reassign-cancel');
     const reassignSubmit = document.getElementById('reassign-submit');
 
+    function readTranslations() {
+        try {
+            const parsed = JSON.parse(app.dataset.i18n || '{}');
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    const translations = readTranslations();
+
+    function translate(key, fallback, replacements) {
+        const template = typeof translations[key] === 'string' ? translations[key] : fallback;
+        if (!replacements) {
+            return template;
+        }
+
+        return template.replace(/:([a-zA-Z_]+)/g, function (match, name) {
+            return Object.prototype.hasOwnProperty.call(replacements, name) ? String(replacements[name]) : match;
+        });
+    }
+
     const COLUMN_COUNT = 5;
     let users = [];
     let pendingDeleteUser = null;
@@ -85,7 +107,9 @@
     function renderStatusBadge(isBlocked) {
         const badge = document.createElement('span');
         badge.className = isBlocked ? 'badge-red font-bold' : 'badge-green font-bold';
-        badge.textContent = isBlocked ? 'Zablokowany' : 'Aktywny';
+        badge.textContent = isBlocked
+            ? translate('statusBlocked', 'Zablokowany')
+            : translate('statusActive', 'Aktywny');
         return badge;
     }
 
@@ -118,7 +142,7 @@
 
     function renderUsers(list) {
         if (list.length === 0) {
-            renderMessage('Brak użytkowników.', 'text-muted');
+            renderMessage(translate('empty', 'Brak użytkowników.'), 'text-muted');
             return;
         }
 
@@ -129,15 +153,15 @@
             row.dataset.userId = String(user.id);
             row.dataset.userName = typeof user.name === 'string' ? user.name : '';
 
-            const nameCell = createCell('Imię i nazwisko', typeof user.name === 'string' ? user.name : '');
+            const nameCell = createCell(translate('colName', 'Imię i nazwisko'), typeof user.name === 'string' ? user.name : '');
             nameCell.className = 'font-bold';
             row.appendChild(nameCell);
 
-            const emailCell = createCell('E-mail', typeof user.email === 'string' ? user.email : '');
+            const emailCell = createCell(translate('colEmail', 'E-mail'), typeof user.email === 'string' ? user.email : '');
             emailCell.className = 'font-mono text-xs';
             row.appendChild(emailCell);
 
-            const roleCell = createCell('Rola systemowa', '');
+            const roleCell = createCell(translate('colRole', 'Rola systemowa'), '');
             const roleBadge = document.createElement('span');
             const role = typeof user.role === 'string' ? user.role : '';
             roleBadge.className = role === 'ADMIN' ? 'badge-red font-bold' : 'badge-blue font-bold';
@@ -145,23 +169,28 @@
             roleCell.appendChild(roleBadge);
             row.appendChild(roleCell);
 
-            const statusCell = createCell('Status konta', '');
+            const statusCell = createCell(translate('colStatus', 'Status konta'), '');
             statusCell.appendChild(renderStatusBadge(user.isBlocked === true));
             row.appendChild(statusCell);
 
-            const actionsCell = createCell('Akcje', '');
+            const actionsCell = createCell(translate('colActions', 'Akcje'), '');
             actionsCell.className = 'text-right';
 
             const actions = document.createElement('div');
             actions.className = 'table-actions user-actions';
 
-            const blockLabel = user.isBlocked === true ? 'Odblokuj' : 'Zablokuj';
+            const blockLabel = user.isBlocked === true
+                ? translate('unblock', 'Odblokuj')
+                : translate('block', 'Zablokuj');
             const blockIcon = user.isBlocked === true ? 'fa-unlock' : 'fa-lock';
+            const blockAriaLabel = user.isBlocked === true
+                ? translate('unblockAccountAria', 'Odblokuj konto :name', { name: row.dataset.userName })
+                : translate('blockAccountAria', 'Zablokuj konto :name', { name: row.dataset.userName });
             const blockButton = createIconButton(
                 'btn-secondary btn-sm',
                 blockIcon,
                 blockLabel,
-                blockLabel + ' konto ' + row.dataset.userName,
+                blockAriaLabel,
                 function () {
                     toggleBlock(user, blockButton);
                 },
@@ -172,8 +201,8 @@
             const deleteButton = createIconButton(
                 'btn-danger btn-sm',
                 'fa-trash',
-                'Usuń',
-                'Usuń konto ' + row.dataset.userName,
+                translate('delete', 'Usuń'),
+                translate('deleteAccountAria', 'Usuń konto :name', { name: row.dataset.userName }),
                 function () {
                     requestDeleteWithConfirmation(user);
                 },
@@ -216,7 +245,7 @@
 
     function openReassignDialog(user) {
         if (!reassignDialog || !reassignTarget || typeof reassignDialog.showModal !== 'function') {
-            const message = 'Nie udało się otworzyć okna wyboru konta docelowego.';
+            const message = translate('dialogOpenFailed', 'Nie udało się otworzyć okna wyboru konta docelowego.');
             showMessage(message, 'error');
             showRowError(user.id, message);
             return;
@@ -227,7 +256,7 @@
         });
 
         if (candidates.length === 0) {
-            const message = 'Brak innego konta, na które można przepiąć zgłoszenia.';
+            const message = translate('noCandidates', 'Brak innego konta, na które można przepiąć zgłoszenia.');
             showMessage(message, 'error');
             showRowError(user.id, message);
             return;
@@ -243,7 +272,11 @@
             reassignTarget.appendChild(option);
         });
 
-        reassignText.textContent = 'Konto ' + user.name + ' (' + user.email + ') ma zgłoszenia. Wskaż konto, na które zostaną przepięte przed usunięciem.';
+        reassignText.textContent = translate(
+            'dialogText',
+            'Konto :name (:email) ma zgłoszenia. Wskaż konto, na które zostaną przepięte przed usunięciem.',
+            { name: user.name, email: user.email },
+        );
         if (reassignSubmit) {
             reassignSubmit.disabled = false;
         }
@@ -278,8 +311,8 @@
 
             if (!response.ok) {
                 const message = response.status === 400
-                    ? 'Nie można zablokować własnego konta.'
-                    : 'Nie udało się zablokować konta.';
+                    ? translate('cannotBlockSelf', 'Nie można zablokować własnego konta.')
+                    : translate('blockFailed', 'Nie udało się zablokować konta.');
                 showMessage(message, 'error');
                 showRowError(user.id, message);
                 button.disabled = false;
@@ -297,11 +330,13 @@
 
             renderUsers(users);
             showMessage(
-                updated.isBlocked === true ? 'Konto zostało zablokowane.' : 'Konto zostało odblokowane.',
+                updated.isBlocked === true
+                    ? translate('blockedSuccess', 'Konto zostało zablokowane.')
+                    : translate('unblockedSuccess', 'Konto zostało odblokowane.'),
                 'success',
             );
         } catch (error) {
-            const message = 'Nie udało się zablokować konta.';
+            const message = translate('blockFailed', 'Nie udało się zablokować konta.');
             showMessage(message, 'error');
             showRowError(user.id, message);
             button.disabled = false;
@@ -336,7 +371,7 @@
                 });
                 closeReassignDialog();
                 renderUsers(users);
-                showMessage('Konto zostało usunięte.', 'success');
+                showMessage(translate('deletedSuccess', 'Konto zostało usunięte.'), 'success');
                 return;
             }
 
@@ -346,7 +381,7 @@
                 return;
             }
 
-            const message = 'Nie udało się usunąć konta.';
+            const message = translate('deleteFailed', 'Nie udało się usunąć konta.');
             setRowBusy(user.id, false);
             showMessage(message, 'error');
             if (reassignDialog && reassignDialog.open) {
@@ -358,7 +393,7 @@
                 showRowError(user.id, message);
             }
         } catch (error) {
-            const message = 'Nie udało się usunąć konta.';
+            const message = translate('deleteFailed', 'Nie udało się usunąć konta.');
             setRowBusy(user.id, false);
             showMessage(message, 'error');
             if (reassignDialog && reassignDialog.open) {
@@ -373,7 +408,7 @@
     }
 
     function requestDeleteWithConfirmation(user) {
-        const confirmed = window.confirm('Usunąć konto ' + user.name + ' (' + user.email + ')?');
+        const confirmed = window.confirm(translate('confirmDelete', 'Usunąć konto :name (:email)?', { name: user.name, email: user.email }));
         if (!confirmed) {
             return;
         }
@@ -391,7 +426,7 @@
 
             const targetId = Number.parseInt(reassignTarget.value, 10);
             if (!Number.isInteger(targetId) || targetId <= 0 || targetId === pendingDeleteUser.id) {
-                showDialogError('Wybierz poprawne konto docelowe.');
+                showDialogError(translate('invalidTarget', 'Wybierz poprawne konto docelowe.'));
                 return;
             }
 
@@ -415,7 +450,7 @@
         });
     }
 
-    renderMessage('Ładowanie użytkowników…', 'text-muted');
+    renderMessage(translate('loading', 'Ładowanie użytkowników…'), 'text-muted');
 
     fetch('/api/users', {
         headers: {
@@ -439,6 +474,6 @@
             renderUsers(users);
         })
         .catch(function () {
-            renderMessage('Nie udało się pobrać listy użytkowników.', 'form-error');
+            renderMessage(translate('loadFailed', 'Nie udało się pobrać listy użytkowników.'), 'form-error');
         });
 })();

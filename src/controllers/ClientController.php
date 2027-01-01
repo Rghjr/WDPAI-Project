@@ -25,7 +25,7 @@ final class ClientController extends AppController
         $this->requireRole('ADMIN');
 
         $this->render('clients', [
-            'pageTitle' => 'Rejestr Firm Klientów',
+            'pageTitle' => t('page_title.clients'),
             'clients' => $this->clientRepository->findAll(),
         ]);
     }
@@ -131,7 +131,7 @@ final class ClientController extends AppController
     {
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID firmy']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_client_id')]);
 
             return null;
         }
@@ -139,7 +139,7 @@ final class ClientController extends AppController
         $client = $this->clientRepository->findById($id);
         if ($client === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono firmy']);
+            $this->render('not-found', ['pageTitle' => t('page_title.client_not_found')]);
 
             return null;
         }
@@ -186,7 +186,7 @@ final class ClientController extends AppController
     private function renderAddClient(array $errors = [], array $old = []): void
     {
         $this->render('add-client', [
-            'pageTitle' => 'Dodaj nową firmę klienta',
+            'pageTitle' => t('page_title.client_add'),
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
             'old' => $old,
@@ -200,7 +200,7 @@ final class ClientController extends AppController
     private function renderEditClient(Client $client, array $errors = [], array $old = []): void
     {
         $this->render('edit-client', [
-            'pageTitle' => 'Edytuj firmę klienta',
+            'pageTitle' => t('page_title.client_edit'),
             'client' => $client,
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,

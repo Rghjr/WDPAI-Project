@@ -458,6 +458,16 @@ foreach ($interestedUsers as $interestedUser) {
                     id="ai-diagnosis-widget"
                     data-diagnose-url="/api/tickets/<?= $ticketId ?>/diagnose"
                     data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                    data-i18n="<?= jsTranslations([
+                        'saved' => 'ticket_diagnosis.saved',
+                        'similar' => 'ticket_diagnosis.similar',
+                        'noSimilar' => 'ticket_diagnosis.no_similar',
+                        'analysingStatus' => 'ticket_diagnosis.analysing_status',
+                        'analysingLabel' => 'ticket_diagnosis.analysing_label',
+                        'savedStatus' => 'ticket_diagnosis.saved_status',
+                        'failed' => 'ticket_diagnosis.failed',
+                        'defaultLabel' => 'ticket_detail.ai_run',
+                    ]) ?>"
                 >
                     <div class="ai-widget-header">
                         <div class="ai-widget-brand">

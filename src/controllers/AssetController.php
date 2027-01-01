@@ -44,7 +44,7 @@ final class AssetController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_asset_id')]);
             return;
         }
 
@@ -52,13 +52,13 @@ final class AssetController extends AppController
 
         if ($asset === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.asset_not_found')]);
             return;
         }
 
         if ($reporterClientId !== null && $asset->clientId !== $reporterClientId) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
@@ -204,7 +204,7 @@ final class AssetController extends AppController
     {
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_asset_id')]);
 
             return null;
         }
@@ -212,14 +212,14 @@ final class AssetController extends AppController
         $asset = $this->assetRepository->findById($id);
         if ($asset === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.asset_not_found')]);
 
             return null;
         }
 
         if ($asset->approvalStatus !== AssetApprovalStatus::PENDING) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Maszyna nie oczekuje na akceptację']);
+            $this->render('not-found', ['pageTitle' => t('page_title.asset_not_pending')]);
 
             return null;
         }

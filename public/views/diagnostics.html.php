@@ -16,7 +16,7 @@ $totalAssets = (int) ($assetStats['total'] ?? 0);
                         </div>
                         <div>
                             <div class="flex-row flex-wrap gap-xs mb-xs">
-                                <span class="badge-red text-xs font-bold uppercase tracking-wider">Priorytetowy Incydent #WO-<?= $criticalIncident->id ?></span>
+                                <span class="badge-red text-xs font-bold uppercase tracking-wider"><?= htmlspecialchars(t('diagnostics.priority_incident', ['id' => $criticalIncident->id]), ENT_QUOTES, 'UTF-8') ?></span>
                                 <span class="font-mono text-xs font-semibold"><?= htmlspecialchars($criticalIncident->assetSerialNumber) ?></span>
                                 <span class="text-muted">•</span>
                                 <span class="text-xs text-muted"><?= htmlspecialchars($criticalIncident->clientName) ?> (<?= htmlspecialchars($criticalIncident->clientCity) ?>)</span>
@@ -29,52 +29,52 @@ $totalAssets = (int) ($assetStats['total'] ?? 0);
 
                     <div class="ai-p1-actions">
                         <a href="/tickets/<?= $criticalIncident->id ?>" class="btn-primary btn-sm">
-                            <i class="fa-solid fa-wrench"></i> Otwórz zgłoszenie
+                            <i class="fa-solid fa-wrench"></i> <?= htmlspecialchars(t('diagnostics.open_ticket'), ENT_QUOTES, 'UTF-8') ?>
                         </a>
                     </div>
                 </div>
             </section>
         <?php endif; ?>
 
-        <section class="stats-grid mb-lg" aria-label="Wskaźniki AI">
+        <section class="stats-grid mb-lg" aria-label="<?= htmlspecialchars(t('diagnostics.stats_aria'), ENT_QUOTES, 'UTF-8') ?>">
             <div class="stat-card">
                 <div class="stat-card__top">
-                    <span class="stat-card__title">Zgłoszenia z diagnozą AI</span>
+                    <span class="stat-card__title"><?= htmlspecialchars(t('diagnostics.ai_diagnosed'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="stat-card__icon"><i class="fa-solid fa-brain"></i></span>
                 </div>
                 <div class="stat-card__value text-blue"><?= count($aiDiagnosedTickets) ?></div>
-                <div class="stat-card__desc text-muted">Zapisane w bazie PostgreSQL</div>
+                <div class="stat-card__desc text-muted"><?= htmlspecialchars(t('diagnostics.stored_postgres'), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
 
             <div class="stat-card critical">
                 <div class="stat-card__top">
-                    <span class="stat-card__title">Incydenty Krytyczne</span>
+                    <span class="stat-card__title"><?= htmlspecialchars(t('diagnostics.critical_incidents'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="stat-card__icon"><i class="fa-solid fa-bug"></i></span>
                 </div>
                 <div class="stat-card__value text-red"><?= $criticalCount ?></div>
-                <div class="stat-card__desc text-red">Wymagana pilna interwencja</div>
+                <div class="stat-card__desc text-red"><?= htmlspecialchars(t('diagnostics.urgent_required'), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-card__top">
-                    <span class="stat-card__title">Monitorowane Maszyny</span>
+                    <span class="stat-card__title"><?= htmlspecialchars(t('diagnostics.monitored_machines'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="stat-card__icon"><i class="fa-solid fa-server"></i></span>
                 </div>
                 <div class="stat-card__value text-green"><?= $totalAssets ?></div>
-                <div class="stat-card__desc text-muted">Aktywne zlecenia: <?= $activeCount ?></div>
+                <div class="stat-card__desc text-muted"><?= htmlspecialchars(t('diagnostics.active_tickets', ['count' => $activeCount]), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
         </section>
 
         <section class="data-table-container">
             <div class="table-responsive">
-                <table class="data-table" aria-label="Historia rekomendacji Smart Diagnosis AI">
+                <table class="data-table" aria-label="<?= htmlspecialchars(t('diagnostics.table_aria'), ENT_QUOTES, 'UTF-8') ?>">
                     <thead>
                         <tr>
-                            <th scope="col">Zlecenie</th>
-                            <th scope="col">Maszyna</th>
-                            <th scope="col">Rekomendacja AI (Ollama)</th>
-                            <th scope="col">Status</th>
-                            <th scope="col" class="text-right">Akcja</th>
+                            <th scope="col"><?= htmlspecialchars(t('diagnostics.col_ticket'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('diagnostics.col_machine'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('diagnostics.col_ai'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('diagnostics.col_status'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col" class="text-right"><?= htmlspecialchars(t('diagnostics.col_action'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -86,9 +86,9 @@ $totalAssets = (int) ($assetStats['total'] ?? 0);
                                     <div class="text-xs font-mono text-muted"><?= htmlspecialchars($item->assetSerialNumber) ?></div>
                                 </td>
                                 <td class="text-sm"><?= htmlspecialchars($item->aiSuggestion ?? '') ?></td>
-                                <td><span class="<?= $item->status->badgeClass() ?>"><?= htmlspecialchars($item->status->label()) ?></span></td>
+                                <td><span class="<?= $item->status->badgeClass() ?>"><?= htmlspecialchars(t('ticket_status.' . strtolower($item->status->value)), ENT_QUOTES, 'UTF-8') ?></span></td>
                                 <td class="text-right">
-                                    <a href="/tickets/<?= $item->id ?>" class="btn-secondary btn-sm">Szczegóły</a>
+                                    <a href="/tickets/<?= $item->id ?>" class="btn-secondary btn-sm"><?= htmlspecialchars(t('tickets.details'), ENT_QUOTES, 'UTF-8') ?></a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

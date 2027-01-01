@@ -20,7 +20,7 @@ final class BaseLocationService
             $input['latitude'] ?? '',
             -90.0,
             90.0,
-            'Szerokość geograficzna',
+            t('validation.base.latitude'),
             $errors,
             'latitude',
         );
@@ -28,7 +28,7 @@ final class BaseLocationService
             $input['longitude'] ?? '',
             -180.0,
             180.0,
-            'Długość geograficzna',
+            t('validation.base.longitude'),
             $errors,
             'longitude',
         );
@@ -56,25 +56,24 @@ final class BaseLocationService
         $value = is_string($raw) ? trim($raw) : '';
 
         if ($value === '') {
-            $errors[$field] = $label . ' jest wymagana.';
+            $errors[$field] = t('validation.base.required', ['label' => $label]);
 
             return null;
         }
 
         if (preg_match('/^[+-]?\d+(?:[.,]\d+)?$/', $value) !== 1) {
-            $errors[$field] = $label . ' musi być liczbą.';
+            $errors[$field] = t('validation.base.number', ['label' => $label]);
 
             return null;
         }
 
         $number = (float) str_replace(',', '.', $value);
         if ($number < $min || $number > $max) {
-            $errors[$field] = sprintf(
-                '%s musi mieścić się w zakresie od %s do %s.',
-                $label,
-                $this->formatBound($min),
-                $this->formatBound($max),
-            );
+            $errors[$field] = t('validation.base.range', [
+                'label' => $label,
+                'min' => $this->formatBound($min),
+                'max' => $this->formatBound($max),
+            ]);
 
             return null;
         }

@@ -392,7 +392,7 @@ final class SecurityController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function (): void {
-            $this->render('forbidden', ['pageTitle' => 'Nieprawidłowy token bezpieczeństwa']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.invalid_csrf_token')]);
         })) {
             return;
         }

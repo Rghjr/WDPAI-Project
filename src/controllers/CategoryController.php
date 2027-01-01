@@ -19,7 +19,7 @@ final class CategoryController extends AppController
         $this->requireRole('ADMIN');
 
         $this->render('categories', [
-            'pageTitle' => 'Kategorie Maszyn',
+            'pageTitle' => t('page_title.categories'),
             'categories' => $this->categoryRepository->findAll(),
         ]);
     }
@@ -43,7 +43,7 @@ final class CategoryController extends AppController
         $csrfToken = $_POST['csrf_token'] ?? '';
 
         if (!$this->validateCsrfOrFail(is_string($csrfToken) ? $csrfToken : '', function () use ($old): void {
-            $this->renderAddCategory(['form' => 'Nieprawidłowy token bezpieczeństwa. Odśwież formularz i spróbuj ponownie.'], $old);
+            $this->renderAddCategory(['form' => t('auth.csrf_error')], $old);
         })) {
             return;
         }
@@ -73,12 +73,12 @@ final class CategoryController extends AppController
     {
         $errors = [];
 
-        $name = $this->validatedText('name', 100, $errors, 'Nazwa kategorii jest wymagana i może mieć maksymalnie 100 znaków.');
+        $name = $this->validatedText('name', 100, $errors, t('category_form.name_error'));
         if (!isset($errors['name']) && $this->categoryRepository->nameExists($name)) {
-            $errors['name'] = 'Kategoria o tej nazwie już istnieje.';
+            $errors['name'] = t('category_form.name_exists');
         }
 
-        $description = $this->validatedOptionalText('description', 255, $errors, 'Opis może mieć maksymalnie 255 znaków.');
+        $description = $this->validatedOptionalText('description', 255, $errors, t('category_form.description_error'));
 
         return [
             'errors' => $errors,
@@ -130,7 +130,7 @@ final class CategoryController extends AppController
     private function renderAddCategory(array $errors = [], array $old = []): void
     {
         $this->render('add-category', [
-            'pageTitle' => 'Dodaj nową kategorię maszyny',
+            'pageTitle' => t('page_title.category_add'),
             'csrfToken' => $this->csrfToken(),
             'errors' => $errors,
             'old' => $old,
