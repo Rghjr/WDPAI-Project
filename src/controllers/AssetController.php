@@ -27,7 +27,7 @@ final class AssetController extends AppController
         $search = isset($_GET['q']) && is_string($_GET['q']) ? $_GET['q'] : null;
 
         $this->render('assets', [
-            'pageTitle' => 'EAM – Park Maszynowy i Urządzenia',
+            'pageTitle' => t('page_title.assets'),
             'assets' => $this->assetRepository->findAll($category, $status, $search, clientId: $reporterClientId),
             'categories' => $this->assetRepository->findCategories(),
             'stats' => $this->assetRepository->getStats($reporterClientId),
@@ -44,7 +44,7 @@ final class AssetController extends AppController
 
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_asset_id')]);
             return;
         }
 
@@ -52,18 +52,18 @@ final class AssetController extends AppController
 
         if ($asset === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.asset_not_found')]);
             return;
         }
 
         if ($reporterClientId !== null && $asset->clientId !== $reporterClientId) {
             http_response_code(403);
-            $this->render('forbidden', ['pageTitle' => 'Brak dostępu']);
+            $this->render('forbidden', ['pageTitle' => t('page_title.forbidden')]);
             return;
         }
 
         $this->render('asset', [
-            'pageTitle' => 'Paszport EAM – ' . $asset->name,
+            'pageTitle' => t('page_title.asset_detail', ['name' => $asset->name]),
             'asset' => $asset,
         ]);
     }
@@ -204,7 +204,7 @@ final class AssetController extends AppController
     {
         if ($id <= 0) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Nieprawidłowe ID maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.invalid_asset_id')]);
 
             return null;
         }
@@ -212,14 +212,14 @@ final class AssetController extends AppController
         $asset = $this->assetRepository->findById($id);
         if ($asset === null) {
             http_response_code(404);
-            $this->render('not-found', ['pageTitle' => 'Nie znaleziono maszyny']);
+            $this->render('not-found', ['pageTitle' => t('page_title.asset_not_found')]);
 
             return null;
         }
 
         if ($asset->approvalStatus !== AssetApprovalStatus::PENDING) {
             http_response_code(400);
-            $this->render('not-found', ['pageTitle' => 'Maszyna nie oczekuje na akceptację']);
+            $this->render('not-found', ['pageTitle' => t('page_title.asset_not_pending')]);
 
             return null;
         }
@@ -323,7 +323,7 @@ final class AssetController extends AppController
         }
 
         $this->render('add-asset', [
-            'pageTitle' => 'Rejestracja Nowej Maszyny w EAM',
+            'pageTitle' => t('page_title.asset_add'),
             'categories' => $this->assetRepository->findCategories(),
             'clients' => $clients,
             'lockedClientId' => $lockedClientId,
@@ -339,7 +339,7 @@ final class AssetController extends AppController
     private function renderReviewAsset(Asset $asset, array $errors = [], array $old = []): void
     {
         $this->render('review-asset', [
-            'pageTitle' => 'Weryfikacja Maszyny #' . $asset->id,
+            'pageTitle' => t('page_title.asset_review', ['id' => $asset->id]),
             'asset' => $asset,
             'categories' => $this->assetRepository->findCategories(),
             'clients' => $this->assetRepository->findClientLocations(),

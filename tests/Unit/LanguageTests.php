@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Test;
 
 use App\Model\TicketPriority;
+use App\Service\BaseLocationService;
 use App\Service\ClientValidationService;
 use App\Service\PriorityChangeService;
 use App\Service\TicketPhotoService;
@@ -170,5 +171,52 @@ final class LanguageTests extends TestCase
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('A ticket may contain at most 3 photos.', $exception->getMessage());
         }
+    }
+
+    #[Test]
+    public function baseLocationMessagesUseSelectedCatalog(): void
+    {
+        $service = new BaseLocationService();
+
+        $polish = $service->validate(['latitude' => '', 'longitude' => '181']);
+        $this->assertSame('Szerokość geograficzna jest wymagana.', $polish['errors']['latitude']);
+        $this->assertSame('Długość geograficzna musi mieścić się w zakresie od -180 do 180.', $polish['errors']['longitude']);
+
+        $_SESSION['lang'] = 'en';
+
+        $english = $service->validate(['latitude' => 'abc', 'longitude' => '181']);
+        $this->assertSame('Latitude must be a number.', $english['errors']['latitude']);
+        $this->assertSame('Longitude must be between -180 and 180.', $english['errors']['longitude']);
+    }
+
+    #[Test]
+    public function jsTranslationsEncodeSafeJsonForHtmlAttribute(): void
+    {
+        $_SESSION['lang'] = 'en';
+
+        $attribute = jsTranslations([
+            'deleteAccountAria' => 'users_js.delete_account_aria',
+            'dataReadFailed' => 'map_js.data_read_failed',
+        ]);
+
+        $this->assertStringNotContainsString('<', $attribute);
+        $this->assertStringNotContainsString('"', $attribute);
+        $this->assertSame(
+            [
+                'deleteAccountAria' => 'Delete account :name',
+                'dataReadFailed' => 'Could not read the map data.',
+            ],
+            json_decode(html_entity_decode($attribute, ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    #[Test]
+    public function forbiddenPageTitleUsesSelectedCatalog(): void
+    {
+        $this->assertSame('Brak dostępu', t('page_title.forbidden'));
+
+        $_SESSION['lang'] = 'en';
+
+        $this->assertSame('Access denied', t('page_title.forbidden'));
     }
 }

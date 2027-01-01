@@ -9,7 +9,8 @@ declare(strict_types=1);
                     <?= htmlspecialchars($pageTitle) ?>
                 </h1>
                 <p>
-                    Wypełnij formularz awarii. Dane zostaną natychmiast przekazane do analizy silnikowi <strong>Ollama Smart Diagnosis AI</strong>.
+                    <?= htmlspecialchars(t('add_ticket.subtitle'), ENT_QUOTES, 'UTF-8') ?>
+                    <strong>Ollama Smart Diagnosis AI</strong>.
                 </p>
             </header>
 
@@ -21,9 +22,9 @@ declare(strict_types=1);
                 <?php endif; ?>
 
                 <div class="form-group">
-                    <label for="asset_id">Wybierz urządzenie / maszynę z bazy:</label>
+                    <label for="asset_id"><?= htmlspecialchars(t('add_ticket.asset_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <select id="asset_id" name="asset_id" class="form-select" required>
-                        <option value="">-- Wybierz maszynę z rejestru EAM --</option>
+                        <option value=""><?= htmlspecialchars(t('add_ticket.asset_placeholder'), ENT_QUOTES, 'UTF-8') ?></option>
                         <?php foreach ($assets as $asset): ?>
                             <option value="<?= $asset->id ?>" <?= ($old['asset_id'] ?? '') === (string) $asset->id ? 'selected' : '' ?>>
                                 #<?= $asset->id ?> – <?= htmlspecialchars($asset->name) ?> (<?= htmlspecialchars($asset->clientName) ?> • S/N: <?= htmlspecialchars($asset->serialNumber) ?>)
@@ -33,16 +34,16 @@ declare(strict_types=1);
                     <?php if (isset($errors['asset_id'])): ?>
                         <span class="form-error" role="alert"><?= htmlspecialchars($errors['asset_id']) ?></span>
                     <?php endif; ?>
-                    <span class="form-hint">Możesz też zeskanować kod QR na maszynie kamerą telefonu.</span>
+                    <span class="form-hint"><?= htmlspecialchars(t('add_ticket.asset_hint'), ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
 
                 <div class="form-group">
-                    <label for="priority">Poziom pilności / SLA:</label>
+                    <label for="priority"><?= htmlspecialchars(t('add_ticket.priority_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <select id="priority" name="priority" class="form-select" required>
-                        <option value="CRITICAL" <?= ($old['priority'] ?? 'MEDIUM') === 'CRITICAL' ? 'selected' : '' ?>>Krytyczny (Zatrzymanie produkcji • Czas reakcji &lt; 2h)</option>
-                        <option value="HIGH" <?= ($old['priority'] ?? 'MEDIUM') === 'HIGH' ? 'selected' : '' ?>>Wysoki (Ograniczona wydajność • Czas reakcji &lt; 6h)</option>
-                        <option value="MEDIUM" <?= ($old['priority'] ?? 'MEDIUM') === 'MEDIUM' ? 'selected' : '' ?>>Standardowy (Usterka bieżąca • Czas reakcji &lt; 24h)</option>
-                        <option value="LOW" <?= ($old['priority'] ?? 'MEDIUM') === 'LOW' ? 'selected' : '' ?>>Niski (Planowany przegląd lub drobna regulacja)</option>
+                        <option value="CRITICAL" <?= ($old['priority'] ?? 'MEDIUM') === 'CRITICAL' ? 'selected' : '' ?>><?= htmlspecialchars(t('add_ticket.priority_critical'), ENT_QUOTES, 'UTF-8') ?></option>
+                        <option value="HIGH" <?= ($old['priority'] ?? 'MEDIUM') === 'HIGH' ? 'selected' : '' ?>><?= htmlspecialchars(t('add_ticket.priority_high'), ENT_QUOTES, 'UTF-8') ?></option>
+                        <option value="MEDIUM" <?= ($old['priority'] ?? 'MEDIUM') === 'MEDIUM' ? 'selected' : '' ?>><?= htmlspecialchars(t('add_ticket.priority_medium'), ENT_QUOTES, 'UTF-8') ?></option>
+                        <option value="LOW" <?= ($old['priority'] ?? 'MEDIUM') === 'LOW' ? 'selected' : '' ?>><?= htmlspecialchars(t('add_ticket.priority_low'), ENT_QUOTES, 'UTF-8') ?></option>
                     </select>
                     <?php if (isset($errors['priority'])): ?>
                         <span class="form-error" role="alert"><?= htmlspecialchars($errors['priority']) ?></span>
@@ -50,38 +51,38 @@ declare(strict_types=1);
                 </div>
 
                 <div class="form-group">
-                    <label for="title">Tytuł zgłoszenia / krótki opis problemu:</label>
-                    <input type="text" id="title" name="title" class="form-input" maxlength="120" value="<?= htmlspecialchars($old['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="np. Spadek ciśnienia oleju w przekładni, nietypowe wibracje" required>
+                    <label for="title"><?= htmlspecialchars(t('add_ticket.title_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                    <input type="text" id="title" name="title" class="form-input" maxlength="120" value="<?= htmlspecialchars($old['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="<?= htmlspecialchars(t('add_ticket.title_placeholder'), ENT_QUOTES, 'UTF-8') ?>" required>
                     <?php if (isset($errors['title'])): ?>
                         <span class="form-error" role="alert"><?= htmlspecialchars($errors['title']) ?></span>
                     <?php endif; ?>
                 </div>
 
                 <div class="form-group">
-                    <label for="description">Szczegółowy opis objawów (dane dla modelu AI Ollama):</label>
-                    <textarea id="description" name="description" class="form-textarea" rows="5" placeholder="Opisz objawy, kody błędów z falownika/sterownika PLC, odczyty wibracji i temperatury..." required><?= htmlspecialchars($old['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                    <label for="description"><?= htmlspecialchars(t('add_ticket.description_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                    <textarea id="description" name="description" class="form-textarea" rows="5" placeholder="<?= htmlspecialchars(t('add_ticket.description_placeholder'), ENT_QUOTES, 'UTF-8') ?>" required><?= htmlspecialchars($old['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
                     <?php if (isset($errors['description'])): ?>
                         <span class="form-error" role="alert"><?= htmlspecialchars($errors['description']) ?></span>
                     <?php endif; ?>
                     <span class="form-hint">
                         <i class="fa-solid fa-brain text-ai"></i>
-                        Im dokładniejszy opis parametrów, tym trafniejsze sugestie wygeneruje lokalny model Ollama.
+                        <?= htmlspecialchars(t('add_ticket.description_hint'), ENT_QUOTES, 'UTF-8') ?>
                     </span>
                 </div>
 
                 <div class="form-group">
-                    <label for="photos">Załącz zdjęcia uszkodzenia / tabliczki znamionowej (opcjonalnie):</label>
+                    <label for="photos"><?= htmlspecialchars(t('add_ticket.photos_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input type="file" id="photos" name="photos[]" class="form-input" accept="image/jpeg,image/png" multiple>
-                    <span class="form-hint">Maksymalnie 3 pliki JPG lub PNG, każdy do 5 MB. Zdjęcia są opcjonalne.</span>
+                    <span class="form-hint"><?= htmlspecialchars(t('add_ticket.photos_hint'), ENT_QUOTES, 'UTF-8') ?></span>
                     <?php if (isset($errors['photos'])): ?>
                         <span class="form-error" role="alert"><?= htmlspecialchars($errors['photos']) ?></span>
                     <?php endif; ?>
                 </div>
 
                 <div class="form-actions">
-                    <a href="/tickets" class="btn-secondary">Anuluj</a>
+                    <a href="/tickets" class="btn-secondary"><?= htmlspecialchars(t('add_ticket.cancel'), ENT_QUOTES, 'UTF-8') ?></a>
                     <button type="submit" class="btn-ai">
-                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generuj diagnozę AI i Wyślij
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <?= htmlspecialchars(t('add_ticket.submit'), ENT_QUOTES, 'UTF-8') ?>
                     </button>
                 </div>
             </form>

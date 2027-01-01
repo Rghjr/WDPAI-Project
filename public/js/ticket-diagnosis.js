@@ -17,9 +17,31 @@
         return;
     }
 
+    function readTranslations() {
+        try {
+            const parsed = JSON.parse(widget.dataset.i18n || '{}');
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    const translations = readTranslations();
+
+    function translate(key, fallback, replacements) {
+        const template = typeof translations[key] === 'string' ? translations[key] : fallback;
+        if (!replacements) {
+            return template;
+        }
+
+        return template.replace(/:([a-zA-Z_]+)/g, function (match, name) {
+            return Object.prototype.hasOwnProperty.call(replacements, name) ? String(replacements[name]) : match;
+        });
+    }
+
     const endpoint = widget.dataset.diagnoseUrl || '';
     const csrfToken = widget.dataset.csrfToken || '';
-    const defaultLabel = label.textContent || 'Uruchom diagnozę AI';
+    const defaultLabel = translate('defaultLabel', label.textContent || 'Uruchom diagnozę AI');
 
     function showError(message) {
         if (!errorBox) {
@@ -41,7 +63,7 @@
             return;
         }
 
-        let text = 'Zapisano diagnozę #' + data.id + '.';
+        let text = translate('saved', 'Zapisano diagnozę #:id.', { id: data.id });
         if (Array.isArray(data.similarTicketIds) && data.similarTicketIds.length > 0) {
             const ids = data.similarTicketIds
                 .filter(function (id) {
@@ -52,10 +74,10 @@
                 });
 
             if (ids.length > 0) {
-                text += ' Podobne zgłoszenia: ' + ids.join(', ') + '.';
+                text += ' ' + translate('similar', 'Podobne zgłoszenia: :ids.', { ids: ids.join(', ') });
             }
         } else {
-            text += ' Brak podobnych zgłoszeń.';
+            text += ' ' + translate('noSimilar', 'Brak podobnych zgłoszeń.');
         }
 
         meta.textContent = text;
@@ -67,10 +89,10 @@
         }
 
         showError('');
-        setStatus('Analizuję dane zgłoszenia...');
+        setStatus(translate('analysingStatus', 'Analizuję dane zgłoszenia...'));
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
-        label.textContent = 'Analizuję...';
+        label.textContent = translate('analysingLabel', 'Analizuję...');
 
         try {
             const response = await fetch(endpoint, {
@@ -103,10 +125,10 @@
             checks.textContent = payload.checks;
             parts.textContent = payload.parts;
             updateMeta(payload);
-            setStatus('Diagnoza została zapisana.');
+            setStatus(translate('savedStatus', 'Diagnoza została zapisana.'));
         } catch (error) {
             setStatus('');
-            showError('Nie udało się uzyskać diagnozy AI. Spróbuj ponownie.');
+            showError(translate('failed', 'Nie udało się uzyskać diagnozy AI. Spróbuj ponownie.'));
         } finally {
             button.disabled = false;
             button.removeAttribute('aria-busy');

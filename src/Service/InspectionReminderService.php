@@ -139,11 +139,11 @@ final class InspectionReminderService
         $items = [];
 
         if ($asset['next_inspection_at'] === $targetDate) {
-            $items[] = ['label' => 'Przegląd okresowy', 'date' => $targetDate];
+            $items[] = ['label' => t('mail.inspection.item_inspection'), 'date' => $targetDate];
         }
 
         if ($asset['udt_valid_until'] === $targetDate) {
-            $items[] = ['label' => 'Ważność UDT', 'date' => $targetDate];
+            $items[] = ['label' => t('mail.inspection.item_udt'), 'date' => $targetDate];
         }
 
         return $items;

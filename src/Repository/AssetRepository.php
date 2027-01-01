@@ -165,6 +165,16 @@ final class AssetRepository
         return $stmt->fetchAll();
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findClientLocations(): array
+    {
+        $stmt = $this->pdo->query('SELECT id, name, city FROM clients ORDER BY name ASC');
+
+        return $stmt->fetchAll();
+    }
+
     public function categoryExists(int $id): bool
     {
         return $this->recordExists('asset_categories', $id);

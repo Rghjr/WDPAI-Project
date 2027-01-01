@@ -56,3 +56,21 @@ function t(string $key, array $replacements = []): string
 
     return strtr($message, $pairs);
 }
+
+/**
+ * @param array<string, string> $messages JavaScript key => translation catalog key
+ */
+function jsTranslations(array $messages): string
+{
+    $translated = [];
+    foreach ($messages as $key => $catalogKey) {
+        $translated[$key] = t($catalogKey);
+    }
+
+    $json = json_encode(
+        $translated,
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+    );
+
+    return htmlspecialchars($json, ENT_QUOTES, 'UTF-8');
+}

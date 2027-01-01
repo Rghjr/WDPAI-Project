@@ -40,7 +40,7 @@ final class DefaultController extends AppController
             $reporterClientId = $currentUser->clientId;
             if ($reporterClientId === null) {
                 http_response_code(403);
-                $this->render('forbidden', ['pageTitle' => 'Brak przypisanej firmy']);
+                $this->render('forbidden', ['pageTitle' => t('page_title.no_company')]);
 
                 return;
             }
@@ -49,7 +49,7 @@ final class DefaultController extends AppController
         $technicianId = $this->technicianIdOrFail();
 
         $this->render('home', [
-            'pageTitle' => 'Pulpit Operacyjny | AssetFix AI',
+            'pageTitle' => t('page_title.dashboard'),
             'currentUser' => $currentUser,
             'ticketStats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
             'assetStats' => $this->assetRepository->getStats($reporterClientId),
