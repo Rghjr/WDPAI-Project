@@ -957,7 +957,7 @@ final class TicketController extends AppController
             $this->ticketRepository->findPhotosByTicketId($id),
         );
         $context = [
-            'pageTitle' => 'Szczegóły Awarii #' . $id,
+            'pageTitle' => t('page_title.ticket_detail', ['id' => $id]),
             'ticket' => $ticket,
             'history' => $this->ticketRepository->findHistoryByTicketId($id),
             'priorityHistory' => $this->ticketRepository->findPriorityHistoryByTicketId($id),
@@ -1011,7 +1011,7 @@ final class TicketController extends AppController
     private function renderAddTicket(array $errors = [], array $old = [], ?int $reporterClientId = null): void
     {
         $this->render('add-ticket', [
-            'pageTitle' => 'Zgłoś Nową Awarię',
+            'pageTitle' => t('page_title.ticket_add'),
             'assets' => $this->assetRepository->findAll(
                 approvalStatus: AssetApprovalStatus::APPROVED,
                 clientId: $reporterClientId,

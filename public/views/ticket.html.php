@@ -24,9 +24,9 @@ $canMarkArrival = $isAssignedTechnician && $ticket->isActive();
 $canDiagnose = $canDiagnose ?? false;
 $latestAiSuggestion = $latestAiSuggestion ?? null;
 $hasLegacyAiSuggestion = $ticket->aiSuggestion !== null && trim($ticket->aiSuggestion) !== '';
-$diagnosisCause = $latestAiSuggestion?->cause ?? ($hasLegacyAiSuggestion ? $ticket->aiSuggestion : 'Brak wygenerowanej diagnozy AI dla tego zgłoszenia.');
-$diagnosisChecks = $latestAiSuggestion?->checks ?? 'Uruchom diagnozę AI, aby uzyskać listę czynności kontrolnych.';
-$diagnosisParts = $latestAiSuggestion?->parts ?? 'Uruchom diagnozę AI, aby uzyskać listę potrzebnych części.';
+$diagnosisCause = $latestAiSuggestion?->cause ?? ($hasLegacyAiSuggestion ? $ticket->aiSuggestion : t('ticket_detail.ai_default_cause'));
+$diagnosisChecks = $latestAiSuggestion?->checks ?? t('ticket_detail.ai_default_checks');
+$diagnosisParts = $latestAiSuggestion?->parts ?? t('ticket_detail.ai_default_parts');
 $hasOwnInterest = $hasOwnInterest ?? false;
 $canViewInterestedUsers = $currentRole === 'ADMIN';
 $interestedUsers = $interestedUsers ?? [];
@@ -52,11 +52,11 @@ foreach ($interestedUsers as $interestedUser) {
 ?>
         <div class="flex-between mb-lg">
             <a href="/tickets" class="btn-secondary btn-sm">
-                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Wróć do rejestru zleceń
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.back'), ENT_QUOTES, 'UTF-8') ?>
             </a>
             <div class="flex-row">
                 <button type="button" class="btn-secondary btn-sm" onclick="window.print()">
-                    <i class="fa-solid fa-print" aria-hidden="true"></i> Drukuj protokół
+                    <i class="fa-solid fa-print" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.print'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </div>
         </div>
@@ -66,51 +66,51 @@ foreach ($interestedUsers as $interestedUser) {
                 <article class="card-block">
                     <div class="flex-between mb-md">
                         <div>
-                            <span class="task-id">Zlecenie serwisowe #WO-<?= $ticketId ?></span>
+                            <span class="task-id"><?= htmlspecialchars(t('ticket_detail.order_code', ['id' => $ticketId]), ENT_QUOTES, 'UTF-8') ?></span>
                             <h1 class="text-xl font-extrabold">
                                 <?= htmlspecialchars($ticket->title) ?>
                             </h1>
                             <div class="mt-xs">
                                 <a href="/assets/<?= $ticket->assetId ?>" class="text-xs text-blue font-semibold">
-                                    <i class="fa-solid fa-passport"></i> Otwórz paszport techniczny maszyny: <?= htmlspecialchars($ticket->assetName) ?> &rarr;
+                                    <i class="fa-solid fa-passport"></i> <?= htmlspecialchars(t('ticket_detail.open_passport', ['name' => $ticket->assetName]), ENT_QUOTES, 'UTF-8') ?> &rarr;
                                 </a>
                             </div>
                         </div>
                         <div>
-                            <span class="<?= $ticket->status->badgeClass() ?>"><i class="fa-solid <?= $ticket->status->iconClass() ?>"></i> <?= htmlspecialchars($ticket->status->label()) ?></span>
+                            <span class="<?= $ticket->status->badgeClass() ?>"><i class="fa-solid <?= $ticket->status->iconClass() ?>"></i> <?= htmlspecialchars(t('ticket_status.' . strtolower($statusValue)), ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
 
                     <div class="meta-grid">
                         <div class="meta-item">
-                            <div class="meta-label">Numer seryjny maszyny</div>
+                            <div class="meta-label"><?= htmlspecialchars(t('ticket_detail.serial_label'), ENT_QUOTES, 'UTF-8') ?></div>
                             <div class="meta-value font-mono"><?= htmlspecialchars($ticket->assetSerialNumber) ?></div>
                         </div>
                         <div class="meta-item">
-                            <div class="meta-label">Data i czas zgłoszenia</div>
+                            <div class="meta-label"><?= htmlspecialchars(t('ticket_detail.created_label'), ENT_QUOTES, 'UTF-8') ?></div>
                             <div class="meta-value"><?= htmlspecialchars(substr($ticket->createdAt, 0, 16)) ?></div>
                         </div>
                         <div class="meta-item">
-                            <div class="meta-label">Poziom SLA / Priorytet</div>
-                            <div class="meta-value text-red"><i class="fa-solid fa-fire"></i> <?= htmlspecialchars($ticket->priority->slaLabel()) ?></div>
+                            <div class="meta-label"><?= htmlspecialchars(t('ticket_detail.sla_label'), ENT_QUOTES, 'UTF-8') ?></div>
+                            <div class="meta-value text-red"><i class="fa-solid fa-fire"></i> <?= htmlspecialchars(t('ticket_priority.sla_' . strtolower($ticket->priority->value)), ENT_QUOTES, 'UTF-8') ?></div>
                         </div>
                         <div class="meta-item">
-                            <div class="meta-label">Przypisany technik</div>
+                            <div class="meta-label"><?= htmlspecialchars(t('ticket_detail.technician_label'), ENT_QUOTES, 'UTF-8') ?></div>
                             <div class="meta-value"><?= htmlspecialchars($ticket->technicianName) ?></div>
                         </div>
                         <div class="meta-item">
-                            <div class="meta-label">Początek wizyty</div>
-                            <div class="meta-value"><?= htmlspecialchars($visitStartDisplay !== '' ? $visitStartDisplay : 'Nie zaplanowano') ?></div>
+                            <div class="meta-label"><?= htmlspecialchars(t('ticket_detail.visit_start_label'), ENT_QUOTES, 'UTF-8') ?></div>
+                            <div class="meta-value"><?= htmlspecialchars($visitStartDisplay !== '' ? $visitStartDisplay : t('ticket_detail.visit_not_scheduled'), ENT_QUOTES, 'UTF-8') ?></div>
                         </div>
                         <div class="meta-item">
-                            <div class="meta-label">Czas wizyty</div>
+                            <div class="meta-label"><?= htmlspecialchars(t('ticket_detail.visit_duration_label'), ENT_QUOTES, 'UTF-8') ?></div>
                             <div class="meta-value"><?= $ticket->visitDurationMinutes ?> min</div>
                         </div>
                     </div>
 
                     <div class="mt-md">
                         <h2 class="text-sm font-bold text-muted">
-                            <i class="fa-solid fa-align-left" aria-hidden="true"></i> Opis usterki wprowadzony przez operatora
+                            <i class="fa-solid fa-align-left" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.description_title'), ENT_QUOTES, 'UTF-8') ?>
                         </h2>
                         <div class="description-box">
                             <?= htmlspecialchars($ticket->description) ?>
@@ -119,44 +119,44 @@ foreach ($interestedUsers as $interestedUser) {
                 </article>
 
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-align-left" aria-hidden="true"></i> Ostatnia notatka serwisowa</h2>
+                    <h2><i class="fa-solid fa-align-left" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.last_note_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if ($latestRepairNote !== null && $latestRepairNote !== ''): ?>
                         <div class="description-box"><?= htmlspecialchars($latestRepairNote) ?></div>
                     <?php else: ?>
-                        <p class="text-muted text-sm">Brak notatki serwisowej.</p>
+                        <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.no_note'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                 </section>
 
                 <?php if ($canUpdateStatus): ?>
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Aktualizacja statusu przez serwisanta</h2>
+                    <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.status_update_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if ($statusMailFailed): ?>
                         <p class="form-error" role="alert">
                             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                            Status został zmieniony, ale nie udało się wysłać e-maila do zgłaszającego. Sprawdź konfigurację poczty.
+                            <?= htmlspecialchars(t('ticket_detail.status_mail_failed'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                     <?php endif; ?>
                     <form action="/tickets/<?= $ticketId ?>" method="POST">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                         <div class="form-group">
-                            <label for="status">Zmień bieżący status zlecenia:</label>
+                            <label for="status"><?= htmlspecialchars(t('ticket_detail.status_select_label'), ENT_QUOTES, 'UTF-8') ?></label>
                             <select id="status" name="status" class="form-select">
-                                <option value="OPEN" <?= $statusValue === 'OPEN' ? 'selected' : '' ?>>Otwarte (Oczekuje na podjęcie)</option>
-                                <option value="IN_PROGRESS" <?= $statusValue === 'IN_PROGRESS' ? 'selected' : '' ?>>W trakcie naprawy</option>
-                                <option value="RESOLVED" <?= $statusValue === 'RESOLVED' ? 'selected' : '' ?>>Rozwiązane (Zakończono serwis)</option>
-                                <option value="CLOSED" <?= $statusValue === 'CLOSED' ? 'selected' : '' ?>>Zamknięte</option>
+                                <option value="OPEN" <?= $statusValue === 'OPEN' ? 'selected' : '' ?>><?= htmlspecialchars(t('ticket_detail.status_option_open'), ENT_QUOTES, 'UTF-8') ?></option>
+                                <option value="IN_PROGRESS" <?= $statusValue === 'IN_PROGRESS' ? 'selected' : '' ?>><?= htmlspecialchars(t('ticket_detail.status_option_in_progress'), ENT_QUOTES, 'UTF-8') ?></option>
+                                <option value="RESOLVED" <?= $statusValue === 'RESOLVED' ? 'selected' : '' ?>><?= htmlspecialchars(t('ticket_detail.status_option_resolved'), ENT_QUOTES, 'UTF-8') ?></option>
+                                <option value="CLOSED" <?= $statusValue === 'CLOSED' ? 'selected' : '' ?>><?= htmlspecialchars(t('ticket_detail.status_option_closed'), ENT_QUOTES, 'UTF-8') ?></option>
                             </select>
                             <?php if (isset($statusError)): ?>
                                 <p class="text-red" role="alert"><?= htmlspecialchars($statusError) ?></p>
                             <?php endif; ?>
                         </div>
                         <div class="form-group">
-                            <label for="notes">Notatka serwisowa / podsumowanie podjętych czynności:</label>
-                            <textarea id="notes" name="notes" class="form-textarea" placeholder="Wprowadź wykonane czynności serwisowe, wymienione części lub uwagi..."></textarea>
+                            <label for="notes"><?= htmlspecialchars(t('ticket_detail.notes_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <textarea id="notes" name="notes" class="form-textarea" placeholder="<?= htmlspecialchars(t('ticket_detail.notes_placeholder'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
                         </div>
                         <button type="submit" class="btn-primary">
-                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz zmianę statusu
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.status_submit'), ENT_QUOTES, 'UTF-8') ?>
                         </button>
                     </form>
                 </section>
@@ -164,7 +164,7 @@ foreach ($interestedUsers as $interestedUser) {
 
                 <?php if ($currentRole === 'ADMIN'): ?>
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-fire" aria-hidden="true"></i> Zmiana priorytetu</h2>
+                    <h2><i class="fa-solid fa-fire" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.priority_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (!empty($priorityError)): ?>
                         <p class="text-red" role="alert"><?= htmlspecialchars((string) $priorityError) ?></p>
                     <?php endif; ?>
@@ -172,33 +172,33 @@ foreach ($interestedUsers as $interestedUser) {
                         <form action="/tickets/<?= $ticketId ?>/priority" method="POST">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                             <div class="form-group">
-                                <label for="priority">Nowy priorytet zlecenia:</label>
+                                <label for="priority"><?= htmlspecialchars(t('ticket_detail.priority_select_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <select id="priority" name="priority" class="form-select" required>
                                     <?php foreach (TicketPriority::cases() as $priorityOption): ?>
                                         <option value="<?= htmlspecialchars($priorityOption->value) ?>" <?= $priorityOption === $ticket->priority ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($priorityOption->label()) ?>
+                                            <?= htmlspecialchars(t('ticket_priority.' . strtolower($priorityOption->value)), ENT_QUOTES, 'UTF-8') ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="priority_note">Krótka notatka z powodem zmiany (wymagana):</label>
+                                <label for="priority_note"><?= htmlspecialchars(t('ticket_detail.priority_note_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <input type="text" id="priority_note" name="priority_note" class="form-input" maxlength="<?= PriorityChangeService::MAX_NOTE_LENGTH ?>" required>
-                                <p class="text-muted text-xs">Maksymalnie <?= PriorityChangeService::MAX_NOTE_LENGTH ?> znaków.</p>
+                                <p class="text-muted text-xs"><?= htmlspecialchars(t('ticket_detail.priority_note_hint', ['max' => PriorityChangeService::MAX_NOTE_LENGTH]), ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                             <button type="submit" class="btn-primary">
-                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz priorytet
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.priority_submit'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         </form>
                     <?php else: ?>
-                        <p class="text-muted text-sm">Zmiana priorytetu jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                        <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.priority_inactive'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>
 
                 <?php if ($canEditVisit || ($canSeeVisitForm && !empty($visitError))): ?>
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Termin wizyty</h2>
+                    <h2><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.visit_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (!empty($visitError)): ?>
                         <p class="text-red" role="alert"><?= htmlspecialchars((string) $visitError) ?></p>
                     <?php endif; ?>
@@ -206,41 +206,41 @@ foreach ($interestedUsers as $interestedUser) {
                         <form action="/tickets/<?= $ticketId ?>/visit" method="POST">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                             <div class="form-group">
-                                <label for="visit_start">Początek wizyty (czas polski, opcjonalnie):</label>
+                                <label for="visit_start"><?= htmlspecialchars(t('ticket_detail.visit_start_input_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <input type="datetime-local" id="visit_start" name="visit_start" class="form-input" value="<?= htmlspecialchars($visitStartInput, ENT_QUOTES, 'UTF-8') ?>">
                             </div>
                             <div class="form-group">
-                                <label for="visit_duration_minutes">Czas wizyty w minutach:</label>
+                                <label for="visit_duration_minutes"><?= htmlspecialchars(t('ticket_detail.visit_duration_input_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <input type="number" id="visit_duration_minutes" name="visit_duration_minutes" class="form-input" min="1" step="1" value="<?= $ticket->visitDurationMinutes ?>">
-                                <p class="text-muted text-xs">Domyślnie 120 minut; wartość musi być większa od zera.</p>
+                                <p class="text-muted text-xs"><?= htmlspecialchars(t('ticket_detail.visit_duration_hint'), ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                             <button type="submit" class="btn-primary">
-                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz termin wizyty
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.visit_submit'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         </form>
                     <?php else: ?>
-                        <p class="text-muted text-sm">Zmiana terminu wizyty jest dostępna tylko dla aktywnych zgłoszeń.</p>
+                        <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.visit_inactive'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>
 
                 <?php if ($canMarkArrival || !empty($arrivalError)): ?>
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Potwierdzenie przyjazdu</h2>
+                    <h2><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.arrival_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (!empty($arrivalError)): ?>
                         <p class="text-red" role="alert"><?= htmlspecialchars((string) $arrivalError) ?></p>
                     <?php endif; ?>
                     <?php if ($arrived): ?>
-                        <p class="text-green" role="status">Zapisano Twoją pozycję na mapie.</p>
+                        <p class="text-green" role="status"><?= htmlspecialchars(t('ticket_detail.arrived'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                     <?php if ($canMarkArrival): ?>
                         <p class="text-muted text-sm">
-                            Po dotarciu na miejsce potwierdź przyjazd. Twoja pinezka na mapie zostanie przeniesiona do lokalizacji klienta.
+                            <?= htmlspecialchars(t('ticket_detail.arrival_hint'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                         <form action="/tickets/<?= $ticketId ?>/arrive" method="POST">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                             <button type="submit" class="btn-primary">
-                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i> Jestem na miejscu
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.arrival_submit'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         </form>
                     <?php endif; ?>
@@ -249,23 +249,23 @@ foreach ($interestedUsers as $interestedUser) {
 
                 <?php if ($canVolunteer): ?>
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-hand" aria-hidden="true"></i> Chcę to wziąć</h2>
+                    <h2><i class="fa-solid fa-hand" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.volunteer_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (!empty($interestError)): ?>
                         <p class="text-red" role="alert"><?= htmlspecialchars((string) $interestError) ?></p>
                     <?php endif; ?>
                     <p class="text-muted text-sm">
-                        Zgłoszenie jest wolne. Możesz zgłosić chęć jego podjęcia albo wycofać ją później.
+                        <?= htmlspecialchars(t('ticket_detail.volunteer_hint'), ENT_QUOTES, 'UTF-8') ?>
                     </p>
                     <form action="/tickets/<?= $ticketId ?>/interest" method="POST">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <?php if ($hasOwnInterest): ?>
-                            <p><strong>Wyraziłeś chęć wzięcia tego zgłoszenia.</strong></p>
+                            <p><strong><?= htmlspecialchars(t('ticket_detail.volunteer_active'), ENT_QUOTES, 'UTF-8') ?></strong></p>
                             <button type="submit" class="btn-secondary">
-                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Wycofaj chęć
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.volunteer_withdraw'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         <?php else: ?>
                             <button type="submit" class="btn-primary">
-                                <i class="fa-solid fa-hand" aria-hidden="true"></i> Chcę to wziąć
+                                <i class="fa-solid fa-hand" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.volunteer_submit'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         <?php endif; ?>
                     </form>
@@ -278,12 +278,12 @@ foreach ($interestedUsers as $interestedUser) {
 
                 <?php if ($canViewInterestedUsers): ?>
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-users" aria-hidden="true"></i> Chętni technicy (<?= count($interestedUsers) ?>)</h2>
+                    <h2><i class="fa-solid fa-users" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.interested_title', ['count' => count($interestedUsers)]), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (!empty($assignmentError)): ?>
                         <p class="text-red" role="alert"><?= htmlspecialchars((string) $assignmentError) ?></p>
                     <?php endif; ?>
                     <?php if (empty($interestedUsers)): ?>
-                        <p class="text-muted text-sm">Brak chętnych do tego zgłoszenia.</p>
+                        <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.interested_empty'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php else: ?>
                         <ul class="asset-meta-list">
                             <?php foreach ($interestedUsers as $interestedUser): ?>
@@ -299,60 +299,60 @@ foreach ($interestedUsers as $interestedUser) {
                         <form action="/tickets/<?= $ticketId ?>/assign" method="POST" class="mt-md">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                             <div class="form-group">
-                                <label for="technician_id">Przypisz technika (z listy chętnych albo spoza niej):</label>
+                                <label for="technician_id"><?= htmlspecialchars(t('ticket_detail.assign_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <select id="technician_id" name="technician_id" class="form-select">
-                                    <option value="">— Oddaj do puli (bez technika) —</option>
+                                    <option value=""><?= htmlspecialchars(t('ticket_detail.assign_pool'), ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php foreach ($technicians as $technician): ?>
                                         <?php $technicianId = (int) $technician['id']; ?>
                                         <option value="<?= $technicianId ?>" <?= $ticket->assignedTo === $technicianId ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars((string) $technician['name']) ?><?= isset($interestedIds[$technicianId]) ? ' (chętny)' : '' ?>
+                                            <?= htmlspecialchars((string) $technician['name']) ?><?= isset($interestedIds[$technicianId]) ? htmlspecialchars(t('ticket_detail.assign_interested_suffix'), ENT_QUOTES, 'UTF-8') : '' ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="assign_visit_start">Początek wizyty (czas polski, opcjonalnie):</label>
+                                <label for="assign_visit_start"><?= htmlspecialchars(t('ticket_detail.visit_start_input_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <input type="datetime-local" id="assign_visit_start" name="visit_start" class="form-input" value="<?= htmlspecialchars($visitStartInput, ENT_QUOTES, 'UTF-8') ?>">
                             </div>
                             <div class="form-group">
-                                <label for="assign_visit_duration_minutes">Czas wizyty w minutach:</label>
+                                <label for="assign_visit_duration_minutes"><?= htmlspecialchars(t('ticket_detail.visit_duration_input_label'), ENT_QUOTES, 'UTF-8') ?></label>
                                 <input type="number" id="assign_visit_duration_minutes" name="visit_duration_minutes" class="form-input" min="1" step="1" value="<?= $ticket->visitDurationMinutes ?>">
-                                <p class="text-muted text-xs">Domyślnie 120 minut; wartość musi być większa od zera.</p>
+                                <p class="text-muted text-xs"><?= htmlspecialchars(t('ticket_detail.visit_duration_hint'), ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                             <div class="flex-row flex-wrap gap-sm">
                                 <button type="submit" class="btn-primary">
-                                    <i class="fa-solid fa-user-check" aria-hidden="true"></i> Zapisz przypisanie
+                                    <i class="fa-solid fa-user-check" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.assign_submit'), ENT_QUOTES, 'UTF-8') ?>
                                 </button>
                                 <?php if ($ticket->assignedTo !== null): ?>
                                     <button type="submit" name="assignment_action" value="clear" class="btn-secondary">
-                                        <i class="fa-solid fa-user-minus" aria-hidden="true"></i> Zdejmij i oddaj do puli
+                                        <i class="fa-solid fa-user-minus" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.assign_unassign'), ENT_QUOTES, 'UTF-8') ?>
                                     </button>
                                 <?php endif; ?>
                             </div>
                         </form>
                     <?php elseif (!$ticket->isActive()): ?>
-                        <p class="text-muted text-sm mt-md">Przypisywanie technika jest dostępne tylko dla aktywnych zgłoszeń.</p>
+                        <p class="text-muted text-sm mt-md"><?= htmlspecialchars(t('ticket_detail.assign_inactive'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>
 
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-arrow-up-short-wide" aria-hidden="true"></i> Historia zmian priorytetu (<?= count($priorityHistory) ?>)</h2>
+                    <h2><i class="fa-solid fa-arrow-up-short-wide" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.priority_history_title', ['count' => count($priorityHistory)]), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (empty($priorityHistory)): ?>
-                        <p class="text-muted text-sm">Brak zmian priorytetu.</p>
+                        <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.priority_history_empty'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php else: ?>
                         <ul class="asset-meta-list">
                             <?php foreach ($priorityHistory as $entry): ?>
                                 <li class="flex-between">
                                     <div>
                                         <strong>
-                                            <?= htmlspecialchars(TicketPriority::from((string) $entry['old_priority'])->label()) ?>
+                                            <?= htmlspecialchars(t('ticket_priority.' . strtolower((string) $entry['old_priority'])), ENT_QUOTES, 'UTF-8') ?>
                                             &rarr;
-                                            <?= htmlspecialchars(TicketPriority::from((string) $entry['new_priority'])->label()) ?>
+                                            <?= htmlspecialchars(t('ticket_priority.' . strtolower((string) $entry['new_priority'])), ENT_QUOTES, 'UTF-8') ?>
                                         </strong>
                                         <div class="text-muted text-xs">
                                             <?= htmlspecialchars((string) ($entry['note'] ?? '')) ?>
-                                            • <?= htmlspecialchars(trim((string) ($entry['changed_by_name'] ?? '')) ?: 'System') ?>
+                                            • <?= htmlspecialchars(trim((string) ($entry['changed_by_name'] ?? '')) ?: t('common.system'), ENT_QUOTES, 'UTF-8') ?>
                                         </div>
                                     </div>
                                     <span class="text-muted text-xs font-mono"><?= htmlspecialchars(substr((string) $entry['created_at'], 0, 16)) ?></span>
@@ -363,21 +363,21 @@ foreach ($interestedUsers as $interestedUser) {
                 </section>
 
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historia zmian statusu (<?= count($history) ?>)</h2>
+                    <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.status_history_title', ['count' => count($history)]), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if (empty($history)): ?>
-                        <p class="text-muted text-sm">Brak wpisów w historii.</p>
+                        <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.status_history_empty'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php else: ?>
                         <ul class="asset-meta-list">
                             <?php foreach ($history as $entry): ?>
                                 <li class="flex-between">
                                     <div>
-                                        <strong><?= htmlspecialchars((string) $entry['new_status']) ?></strong>
+                                        <strong><?= htmlspecialchars(t('ticket_status.' . strtolower((string) $entry['new_status'])), ENT_QUOTES, 'UTF-8') ?></strong>
                                         <?php if (!empty($entry['old_status'])): ?>
-                                            <span class="text-muted text-xs">(z <?= htmlspecialchars((string) $entry['old_status']) ?>)</span>
+                                            <span class="text-muted text-xs">(<?= htmlspecialchars(t('ticket_detail.history_from', ['status' => t('ticket_status.' . strtolower((string) $entry['old_status']))]), ENT_QUOTES, 'UTF-8') ?>)</span>
                                         <?php endif; ?>
                                         <div class="text-muted text-xs">
                                             <?= htmlspecialchars((string) ($entry['note'] ?? '')) ?>
-                                            • <?= htmlspecialchars(trim((string) ($entry['changed_by_name'] ?? '')) ?: 'System') ?>
+                                            • <?= htmlspecialchars(trim((string) ($entry['changed_by_name'] ?? '')) ?: t('common.system'), ENT_QUOTES, 'UTF-8') ?>
                                         </div>
                                     </div>
                                     <span class="text-muted text-xs font-mono"><?= htmlspecialchars(substr((string) $entry['created_at'], 0, 16)) ?></span>
@@ -388,11 +388,11 @@ foreach ($interestedUsers as $interestedUser) {
                 </section>
 
                 <section class="card-block">
-                    <h2><i class="fa-solid fa-camera" aria-hidden="true"></i> Dokumentacja fotograficzna (<?= count($photos) ?>/3)</h2>
+                    <h2><i class="fa-solid fa-camera" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.photos_title', ['count' => count($photos)]), ENT_QUOTES, 'UTF-8') ?></h2>
                     <?php if ($photosFailed): ?>
                         <p class="form-error" role="alert">
                             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                            Zgłoszenie zostało utworzone, ale nie udało się zapisać zdjęć. Możesz dodać je ponownie z karty zgłoszenia.
+                            <?= htmlspecialchars(t('ticket_detail.photos_failed'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                     <?php endif; ?>
                     <?php if (!empty($photoError)): ?>
@@ -414,19 +414,19 @@ foreach ($interestedUsers as $interestedUser) {
                                     <?php else: ?>
                                         <span class="photo-missing">
                                             <i class="fa-regular fa-image" aria-hidden="true"></i>
-                                            Brak pliku demo
+                                            <?= htmlspecialchars(t('ticket_detail.photo_missing_demo'), ENT_QUOTES, 'UTF-8') ?>
                                         </span>
                                     <?php endif; ?>
                                     <div class="photo-meta">
                                         <strong><?= htmlspecialchars((string) $photo['original_name']) ?></strong>
                                         <span class="text-muted text-xs">(<?= htmlspecialchars((string) $photo['mime_type']) ?>, <?= number_format((int) $photo['size_bytes'] / 1024, 1) ?> KB)</span>
-                                        <span class="text-muted text-xs"><?= htmlspecialchars(trim((string) ($photo['uploaded_by_name'] ?? '')) ?: 'Zgłaszający') ?></span>
+                                        <span class="text-muted text-xs"><?= htmlspecialchars(trim((string) ($photo['uploaded_by_name'] ?? '')) ?: t('ticket_detail.uploaded_by_fallback'), ENT_QUOTES, 'UTF-8') ?></span>
                                     </div>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
                     <?php else: ?>
-                        <p class="text-muted text-sm mb-md">Brak zdjęć.</p>
+                        <p class="text-muted text-sm mb-md"><?= htmlspecialchars(t('ticket_detail.no_photos'), ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                     <?php if ($canUpdateStatus): ?>
                         <?php if ($remainingPhotoSlots > 0): ?>
@@ -435,17 +435,17 @@ foreach ($interestedUsers as $interestedUser) {
                                 <div class="upload-dropzone">
                                     <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
                                     <label for="ticket-photos" class="font-semibold text-sm">
-                                        Dodaj zdjęcia JPG/PNG (do 5 MB każde, pozostało: <?= $remainingPhotoSlots ?>)
+                                        <?= htmlspecialchars(t('ticket_detail.photo_upload_label', ['count' => $remainingPhotoSlots]), ENT_QUOTES, 'UTF-8') ?>
                                     </label>
                                     <input type="file" id="ticket-photos" name="photos[]" multiple accept="image/jpeg,image/png" class="mt-sm">
-                                    <p class="text-muted text-xs">Możesz dodać maksymalnie 3 zdjęcia łącznie na zgłoszenie.</p>
+                                    <p class="text-muted text-xs"><?= htmlspecialchars(t('ticket_detail.photo_upload_hint'), ENT_QUOTES, 'UTF-8') ?></p>
                                 </div>
                                 <button type="submit" class="btn-primary mt-md">
-                                    <i class="fa-solid fa-upload" aria-hidden="true"></i> Dodaj zdjęcia
+                                    <i class="fa-solid fa-upload" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.photo_upload_submit'), ENT_QUOTES, 'UTF-8') ?>
                                 </button>
                             </form>
                         <?php else: ?>
-                            <p class="text-muted text-sm">Osiągnięto limit 3 zdjęć na zgłoszenie.</p>
+                            <p class="text-muted text-sm"><?= htmlspecialchars(t('ticket_detail.photo_limit'), ENT_QUOTES, 'UTF-8') ?></p>
                         <?php endif; ?>
                     <?php endif; ?>
                 </section>
@@ -464,42 +464,42 @@ foreach ($interestedUsers as $interestedUser) {
                             <span class="ai-widget-icon"><i class="fa-solid fa-brain" aria-hidden="true"></i></span>
                             <div>
                                 <div class="ai-widget-title">Smart Diagnosis AI</div>
-                                <div class="ai-widget-subtitle">Moduł Ollama (Lokalny LLM)</div>
+                                <div class="ai-widget-subtitle"><?= htmlspecialchars(t('ticket_detail.ai_subtitle'), ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
                         </div>
-                        <span class="ai-badge">Analiza AI</span>
+                        <span class="ai-badge"><?= htmlspecialchars(t('ticket_detail.ai_badge'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
 
                     <div class="ai-suggestion-box" id="ai-diagnosis-result" aria-live="polite">
                         <div class="ai-result-section">
-                            <strong>Prawdopodobna przyczyna</strong>
+                            <strong><?= htmlspecialchars(t('ticket_detail.ai_cause_title'), ENT_QUOTES, 'UTF-8') ?></strong>
                             <p id="ai-diagnosis-cause"><?= htmlspecialchars($diagnosisCause) ?></p>
                         </div>
                         <div class="ai-result-section">
-                            <strong>Co sprawdzić</strong>
+                            <strong><?= htmlspecialchars(t('ticket_detail.ai_checks_title'), ENT_QUOTES, 'UTF-8') ?></strong>
                             <p id="ai-diagnosis-checks"><?= htmlspecialchars($diagnosisChecks) ?></p>
                         </div>
                         <div class="ai-result-section">
-                            <strong>Potrzebne części</strong>
+                            <strong><?= htmlspecialchars(t('ticket_detail.ai_parts_title'), ENT_QUOTES, 'UTF-8') ?></strong>
                             <p id="ai-diagnosis-parts"><?= htmlspecialchars($diagnosisParts) ?></p>
                         </div>
                     </div>
 
                     <p class="text-muted text-xs ai-diagnosis-meta" id="ai-diagnosis-meta">
                         <?php if ($latestAiSuggestion !== null): ?>
-                            Ostatnia diagnoza #<?= $latestAiSuggestion->id ?> z <?= htmlspecialchars(substr($latestAiSuggestion->createdAt, 0, 16)) ?>.
+                            <?= htmlspecialchars(t('ticket_detail.ai_last_diagnosis', ['id' => $latestAiSuggestion->id, 'date' => substr($latestAiSuggestion->createdAt, 0, 16)]), ENT_QUOTES, 'UTF-8') ?>
                             <?php if ($latestAiSuggestion->similarTicketIds !== []): ?>
-                                Podobne zgłoszenia: <?= htmlspecialchars(implode(', ', array_map(static fn (int $similarId): string => '#' . $similarId, $latestAiSuggestion->similarTicketIds))) ?>.
+                                <?= htmlspecialchars(t('ticket_detail.ai_similar', ['ids' => implode(', ', array_map(static fn (int $similarId): string => '#' . $similarId, $latestAiSuggestion->similarTicketIds))]), ENT_QUOTES, 'UTF-8') ?>
                             <?php endif; ?>
                         <?php else: ?>
-                            Każde kliknięcie zapisuje nowy wiersz w tabeli ai_suggestions.
+                            <?= htmlspecialchars(t('ticket_detail.ai_no_history'), ENT_QUOTES, 'UTF-8') ?>
                         <?php endif; ?>
                     </p>
 
                     <div class="ai-diagnosis-actions">
                         <button type="button" id="ai-diagnose-button" class="btn-ai btn-full">
                             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                            <span id="ai-diagnose-label">Uruchom diagnozę AI</span>
+                            <span id="ai-diagnose-label"><?= htmlspecialchars(t('ticket_detail.ai_run'), ENT_QUOTES, 'UTF-8') ?></span>
                         </button>
                     </div>
 
@@ -508,34 +508,34 @@ foreach ($interestedUsers as $interestedUser) {
 
                     <div class="text-muted text-xs mt-sm">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                        Analiza obejmuje opis, notatki, kartę maszyny, historię maszyny, podobne zamknięte naprawy i skrót maszyn z kategorii. Bez zdjęć i starszych odpowiedzi AI.
+                        <?= htmlspecialchars(t('ticket_detail.ai_scope_note'), ENT_QUOTES, 'UTF-8') ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <div class="card-block">
-                    <h2><i class="fa-solid fa-industry" aria-hidden="true"></i> Karta maszyny</h2>
+                    <h2><i class="fa-solid fa-industry" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.machine_card_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     <div class="asset-meta-list">
                         <div class="flex-between">
-                            <span class="text-muted">Nazwa:</span>
+                            <span class="text-muted"><?= htmlspecialchars(t('ticket_detail.field_name'), ENT_QUOTES, 'UTF-8') ?></span>
                             <strong><?= htmlspecialchars($ticket->assetName) ?></strong>
                         </div>
                         <div class="flex-between">
-                            <span class="text-muted">Numer seryjny:</span>
+                            <span class="text-muted"><?= htmlspecialchars(t('ticket_detail.field_serial'), ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="font-mono"><?= htmlspecialchars($ticket->assetSerialNumber) ?></span>
                         </div>
                         <div class="flex-between">
-                            <span class="text-muted">Klient / Miasto:</span>
+                            <span class="text-muted"><?= htmlspecialchars(t('ticket_detail.field_client_city'), ENT_QUOTES, 'UTF-8') ?></span>
                             <span><?= htmlspecialchars($ticket->clientName) ?> (<?= htmlspecialchars($ticket->clientCity) ?>)</span>
                         </div>
                         <div class="flex-between">
-                            <span class="text-muted">Kategoria:</span>
+                            <span class="text-muted"><?= htmlspecialchars(t('ticket_detail.field_category'), ENT_QUOTES, 'UTF-8') ?></span>
                             <span><?= htmlspecialchars($ticket->categoryName) ?></span>
                         </div>
                     </div>
                     <div class="mt-md pt-md border-top">
                         <a href="/assets/<?= $ticket->assetId ?>" class="btn-secondary btn-full">
-                            <i class="fa-solid fa-circle-nodes" aria-hidden="true"></i> Otwórz w EAM maszyn
+                            <i class="fa-solid fa-circle-nodes" aria-hidden="true"></i> <?= htmlspecialchars(t('ticket_detail.open_eam'), ENT_QUOTES, 'UTF-8') ?>
                         </a>
                     </div>
                 </div>

@@ -63,7 +63,7 @@ final class AssetController extends AppController
         }
 
         $this->render('asset', [
-            'pageTitle' => 'Paszport EAM – ' . $asset->name,
+            'pageTitle' => t('page_title.asset_detail', ['name' => $asset->name]),
             'asset' => $asset,
         ]);
     }
@@ -323,7 +323,7 @@ final class AssetController extends AppController
         }
 
         $this->render('add-asset', [
-            'pageTitle' => 'Rejestracja Nowej Maszyny w EAM',
+            'pageTitle' => t('page_title.asset_add'),
             'categories' => $this->assetRepository->findCategories(),
             'clients' => $clients,
             'lockedClientId' => $lockedClientId,
@@ -339,7 +339,7 @@ final class AssetController extends AppController
     private function renderReviewAsset(Asset $asset, array $errors = [], array $old = []): void
     {
         $this->render('review-asset', [
-            'pageTitle' => 'Weryfikacja Maszyny #' . $asset->id,
+            'pageTitle' => t('page_title.asset_review', ['id' => $asset->id]),
             'asset' => $asset,
             'categories' => $this->assetRepository->findCategories(),
             'clients' => $this->assetRepository->findClientLocations(),
