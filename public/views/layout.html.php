@@ -51,7 +51,7 @@ $leaflet = $leaflet ?? false;
     </main>
 
     <footer class="site-footer container">
-        <p>&copy; <?= date('Y') ?> AssetFix AI — System zarządzania serwisem i parkiem maszynowym</p>
+        <p>&copy; <?= date('Y') ?> AssetFix AI — <?= htmlspecialchars(t('footer.tagline'), ENT_QUOTES, 'UTF-8') ?></p>
     </footer>
 </body>
 </html>

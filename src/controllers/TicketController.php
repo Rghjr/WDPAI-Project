@@ -63,7 +63,7 @@ final class TicketController extends AppController
         $search = isset($_GET['q']) && is_string($_GET['q']) ? $_GET['q'] : null;
 
         $this->render('tickets', [
-            'pageTitle' => 'AssetFix AI – Lista Zgłoszeń Awarii',
+            'pageTitle' => t('page_title.tickets'),
             'tickets' => $this->ticketRepository->findAll($status, $priority, $search, $filter, $reporterClientId, $technicianId),
             'stats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
             'activeStatus' => $status,

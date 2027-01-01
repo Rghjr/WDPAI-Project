@@ -27,7 +27,7 @@ final class AssetController extends AppController
         $search = isset($_GET['q']) && is_string($_GET['q']) ? $_GET['q'] : null;
 
         $this->render('assets', [
-            'pageTitle' => 'EAM – Park Maszynowy i Urządzenia',
+            'pageTitle' => t('page_title.assets'),
             'assets' => $this->assetRepository->findAll($category, $status, $search, clientId: $reporterClientId),
             'categories' => $this->assetRepository->findCategories(),
             'stats' => $this->assetRepository->getStats($reporterClientId),

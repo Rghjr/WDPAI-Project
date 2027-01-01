@@ -49,7 +49,7 @@ final class DefaultController extends AppController
         $technicianId = $this->technicianIdOrFail();
 
         $this->render('home', [
-            'pageTitle' => 'Pulpit Operacyjny | AssetFix AI',
+            'pageTitle' => t('page_title.dashboard'),
             'currentUser' => $currentUser,
             'ticketStats' => $this->ticketRepository->getStats($reporterClientId, $technicianId),
             'assetStats' => $this->assetRepository->getStats($reporterClientId),
